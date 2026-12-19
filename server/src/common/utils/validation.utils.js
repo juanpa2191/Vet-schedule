@@ -3,6 +3,7 @@
 import { body, header, query } from "express-validator";
 import { EDITABLE_STATUS_VALUES } from "../constants/status.constants.js";
 import { IDEMPOTENCY_HEADER } from "../services/idempotency.service.js";
+import { isId } from "./id.utils.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -17,17 +18,34 @@ export const paginationRules = () => [
   body("staId").optional({ values: "null" }).isIn(EDITABLE_STATUS_VALUES).withMessage("Estado inválido.").toInt(),
 ];
 
+// Ids de las tablas de datos: UUID v7 en texto (ADR-0014). Los catálogos con id fijo (permisos,
+// páginas, estados) siguen siendo enteros: ver idArrayRule y statusRule.
+const toLowerId = (value) => (typeof value === "string" ? value.trim().toLowerCase() : value);
+
 export const requiredId = (location, field, label = field) =>
-  location(field).isInt({ min: 1 }).withMessage(`${label} es requerido.`).toInt();
+  location(field)
+    .customSanitizer(toLowerId)
+    .custom((value) => isId(value))
+    .withMessage(`${label} es requerido.`);
 
-/** ¿El id del body indica un registro nuevo? (0, vacío o ausente → crear). */
-export const isNewRecord = (value) => {
-  const id = Number(value);
-  return !Number.isInteger(id) || id < 1;
-};
+/** Id opcional (filtros, selectores): si viene, debe ser un UUID. */
+export const optionalIdRule = (location, field, label = field) =>
+  location(field)
+    .optional({ values: "falsy" })
+    .customSanitizer(toLowerId)
+    .custom((value) => isId(value))
+    .withMessage(`${label} inválido.`);
 
-/** Id que vale 0 o no viene al crear, y mayor que 0 al editar. */
-export const saveId = (field) => body(field).optional({ values: "null" }).isInt({ min: 0 }).withMessage(`${field} inválido.`).toInt();
+/** ¿El id del body indica un registro nuevo? (vacío o ausente → crear). */
+export const isNewRecord = (value) => value === undefined || value === null || value === "";
+
+/** Id que no viene al crear y es un UUID al editar. */
+export const saveId = (field) =>
+  body(field)
+    .optional({ values: "null" })
+    .customSanitizer(toLowerId)
+    .custom((value) => value === "" || isId(value))
+    .withMessage(`${field} inválido.`);
 
 export const requiredText = (field, label, max = 100) =>
   body(field)
@@ -67,6 +85,7 @@ export const passwordRule = (field, { optional = false } = {}) => {
 export const statusRule = (field = "staId") =>
   body(field).isIn(EDITABLE_STATUS_VALUES).withMessage("Estado inválido: solo activo o inactivo.").toInt();
 
+/** Lista de ids enteros de un catálogo fijo (por ejemplo, per_id). */
 export const idArrayRule = (field, label) => [
   body(field).isArray({ max: 500 }).withMessage(`${label} debe ser una lista.`),
   body(`${field}.*`).isInt({ min: 1 }).withMessage(`${label} contiene un id inválido.`).toInt(),

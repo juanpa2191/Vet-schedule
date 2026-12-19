@@ -19,7 +19,7 @@ Cómo garantizar atomicidad, aislamiento y ausencia de duplicados en todas las e
 3. **Protocolo de bloqueo** en toda operación sobre un registro existente:
    - La raíz del agregado se bloquea con `SELECT … FOR UPDATE` como **primera sentencia**, antes de cualquier lectura.
    - **Orden fijo entre entidades** (`LOCK_ORDER`): las raíces del dominio de la más externa a la más interna (el contenedor antes que lo contenido) → documentos → perfil → usuario → catálogos ([DEC-019](../decisiones/DEC-019-catalogos-orden-bloqueo.md)) → configuración.
-   - **Id ascendente** dentro de una entidad.
+   - **Id ascendente** dentro de una entidad. *2026-12-19:* con ids UUID v7, el orden es el del texto ([ADR-0014](0014-domainIds.md), [DEC-044](../decisiones/DEC-044-uuid-todas-las-tablas.md)).
    - El service **declara** qué bloquear (`withLockedTransaction({ ENTIDAD: ids }, fn)`); la utilidad ordena y bloquea. Toda raíz nueva se registra en `LOCKABLE`; una entidad fuera de `LOCK_ORDER` hace fallar la llamada.
 4. **`REPEATABLE READ` declarado** en cada transacción. En ese nivel la instantánea se fija en la primera lectura: bloquear antes de leer es lo que hace que las sumas vean lo confirmado por otros. Leer fuera de la transacción y luego bloquear tampoco vale.
 5. **Ningún efecto externo dentro de la transacción**: correo, sockets, archivos y llamadas HTTP van después del `COMMIT`.

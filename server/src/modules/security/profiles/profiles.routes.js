@@ -1,4 +1,5 @@
 import express from "express";
+import { isNewRecord } from "../../../common/utils/validation.utils.js";
 import { verifyToken } from "../../../common/middlewares/authjwt.middleware.js";
 import { requirePermission } from "../../../common/middlewares/requirePermission.middleware.js";
 import { validate } from "../../../common/middlewares/validate.middleware.js";
@@ -30,7 +31,7 @@ routes.get("/get_profiles_select", verifyToken, getProfilesSelectSchema, validat
 routes.post(
   "/save_profile",
   verifyToken,
-  requirePermission((req) => (Number(req.body.proId) > 0 ? P.edit : P.create)),
+  requirePermission((req) => (isNewRecord(req.body.proId) ? P.create : P.edit)),
   saveProfileSchema,
   validate,
   saveProfileController

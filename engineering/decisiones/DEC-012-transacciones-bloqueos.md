@@ -13,7 +13,7 @@ Sin `SELECT … FOR UPDATE` ni aislamiento declarado había carreras reales: eli
 - **Protocolo de bloqueo**, aplicado por la utilidad:
   1. `SELECT … FOR UPDATE` como **primera sentencia**, antes de cualquier lectura.
   2. **Orden fijo entre entidades** (`LOCK_ORDER`).
-  3. **Id ascendente** dentro de cada entidad.
+  3. **Id ascendente** dentro de cada entidad (los UUID, en orden de texto: [DEC-044](DEC-044-uuid-todas-las-tablas.md)).
 
   El service declara qué bloquear: `withLockedTransaction({ ENTIDAD: [7, 3] }, fn)`. La utilidad ordena, bloquea y después entrega el `tx` (y `locked`, con lo bloqueado).
 - **Espera de bloqueo de 3 s** (`SET innodb_lock_wait_timeout`), por debajo del límite de transacción de Prisma. Espera agotada → **503**; interbloqueo → **409**.

@@ -11,7 +11,7 @@ datasource db {
 }
 
 model tbl_audit_log {
-  aud_id           BigInt     @id @default(autoincrement())
+  aud_id           String     @id @db.Char(36)
   aud_operation_id String     @db.Char(36)
   aud_entity       String     @db.VarChar(50)
   aud_record_id    String?    @db.VarChar(50)
@@ -19,7 +19,7 @@ model tbl_audit_log {
   aud_old_value    String?    @db.Text
   aud_new_value    String?    @db.Text
   aud_operation    String     @db.VarChar(40)
-  use_id           Int?
+  use_id           String?    @db.Char(36)
   aud_ip           String?    @db.VarChar(45)
   aud_create_at    DateTime   @default(now()) @db.Timestamp(3)
   tbl_users        tbl_users? @relation(fields: [use_id], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_audit_log_use_id")
@@ -30,14 +30,14 @@ model tbl_audit_log {
 }
 
 model tbl_login_attempts {
-  lat_id           Int       @id @default(autoincrement())
-  use_id           Int       @unique(map: "uq_login_attempts_user")
+  lat_id           String    @id @db.Char(36)
+  use_id           String    @unique(map: "uq_login_attempts_user") @db.Char(36)
   lat_failed_count Int       @default(0)
   lat_lock_count   Int       @default(0)
   lat_locked_until DateTime? @db.DateTime(0)
-  lat_create_by    Int?
+  lat_create_by    String?   @db.Char(36)
   lat_create_at    DateTime? @default(now()) @db.Timestamp(0)
-  lat_update_by    Int?
+  lat_update_by    String?   @db.Char(36)
   lat_update_at    DateTime? @default(now()) @db.Timestamp(0)
   tbl_users        tbl_users @relation(fields: [use_id], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_login_attempts_use_id")
 }
@@ -83,7 +83,7 @@ model tbl_permissions {
 }
 
 model tbl_profile_permissions {
-  pro_id          Int
+  pro_id          String          @db.Char(36)
   per_id          Int
   tbl_permissions tbl_permissions @relation(fields: [per_id], references: [per_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_profile_permissions_per_id")
   tbl_profiles    tbl_profiles    @relation(fields: [pro_id], references: [pro_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_profile_permissions_pro_id")
@@ -93,17 +93,17 @@ model tbl_profile_permissions {
 }
 
 model tbl_profiles {
-  pro_id                  Int                       @id @default(autoincrement())
+  pro_id                  String                    @id @db.Char(36)
   pro_name                String                    @db.VarChar(100)
   pro_description         String?                   @db.VarChar(255)
   sta_id                  Int                       @default(1)
   /// Columna generada (VIRTUAL): unicidad del nombre entre no eliminados. Nunca se escribe.
   pro_name_active         String?                   @unique(map: "uq_profiles_name_active") @db.VarChar(100)
-  pro_create_by           Int?
+  pro_create_by           String?                   @db.Char(36)
   pro_create_at           DateTime?                 @default(now()) @db.Timestamp(0)
-  pro_update_by           Int?
+  pro_update_by           String?                   @db.Char(36)
   pro_update_at           DateTime?                 @default(now()) @db.Timestamp(0)
-  pro_delete_by           Int?
+  pro_delete_by           String?                   @db.Char(36)
   pro_delete_at           DateTime?                 @db.Timestamp(0)
   pro_idempotency_key     String?                   @unique(map: "uq_profiles_idempotency_key") @db.Char(36)
   pro_idempotency_hash    String?                   @db.Char(64)
@@ -121,25 +121,25 @@ model tbl_profiles {
 }
 
 model tbl_schema_migrations {
-  scm_id         Int      @id @default(autoincrement())
+  scm_id         String   @id @db.Char(36)
   scm_name       String   @unique(map: "uq_schema_migrations_name") @db.VarChar(255)
   scm_checksum   String   @db.Char(64)
   scm_applied_at DateTime @default(now()) @db.Timestamp(0)
 }
 
 model tbl_sessions {
-  ses_id            Int       @id @default(autoincrement())
+  ses_id            String    @id @db.Char(36)
   ses_key           String    @unique(map: "uq_sessions_key") @db.Char(36)
-  use_id            Int
+  use_id            String    @db.Char(36)
   ses_refresh_hash  String    @unique(map: "uq_sessions_refresh_hash") @db.Char(64)
   ses_previous_hash String?   @db.Char(64)
   ses_rotated_at    DateTime?
   ses_expires_at    DateTime  @db.DateTime(0)
   ses_ip            String?   @db.VarChar(45)
   ses_user_agent    String?   @db.VarChar(255)
-  ses_create_by     Int?
+  ses_create_by     String?   @db.Char(36)
   ses_create_at     DateTime? @default(now()) @db.Timestamp(0)
-  ses_update_by     Int?
+  ses_update_by     String?   @db.Char(36)
   ses_update_at     DateTime? @default(now()) @db.Timestamp(0)
   tbl_users         tbl_users @relation(fields: [use_id], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_sessions_use_id")
 
@@ -157,7 +157,7 @@ model tbl_status {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model tbl_user_permissions {
-  use_id          Int
+  use_id          String          @db.Char(36)
   per_id          Int
   usp_granted     Int             @db.TinyInt
   tbl_permissions tbl_permissions @relation(fields: [per_id], references: [per_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_user_permissions_per_id")
@@ -169,21 +169,21 @@ model tbl_user_permissions {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model tbl_users {
-  use_id               Int                    @id @default(autoincrement())
+  use_id               String                 @id @db.Char(36)
   use_name             String                 @db.VarChar(100)
   use_lastname         String                 @db.VarChar(100)
   use_email            String                 @db.VarChar(150)
   use_password         String                 @db.VarChar(100)
-  pro_id               Int
+  pro_id               String                 @db.Char(36)
   sta_id               Int                    @default(1)
   use_theme_mode       String                 @default("light") @db.VarChar(5)
   /// Columna generada (VIRTUAL): unicidad del correo entre no eliminados. Nunca se escribe.
   use_email_active     String?                @unique(map: "uq_users_email_active") @db.VarChar(150)
-  use_create_by        Int?
+  use_create_by        String?                @db.Char(36)
   use_create_at        DateTime?              @default(now()) @db.Timestamp(0)
-  use_update_by        Int?
+  use_update_by        String?                @db.Char(36)
   use_update_at        DateTime?              @default(now()) @db.Timestamp(0)
-  use_delete_by        Int?
+  use_delete_by        String?                @db.Char(36)
   use_delete_at        DateTime?              @db.Timestamp(0)
   use_idempotency_key  String?                @unique(map: "uq_users_idempotency_key") @db.Char(36)
   use_idempotency_hash String?                @db.Char(64)

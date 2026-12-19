@@ -9,6 +9,11 @@
 -- (engineering/standards/DATABASE_STANDARD.md, regla 1). Este archivo no
 -- se edita después de la primera instalación de un proyecto.
 --
+-- Ids (ADR-0014, DEC-044): toda tabla de datos tiene clave char(36) con un
+-- UUID versión 7 que genera el servidor (newId()); las columnas que apuntan
+-- a ella también son char(36). Los catálogos versionados con el código
+-- (estados, páginas, permisos) conservan ids enteros fijos.
+--
 -- Convenciones: DEC-006 (autoría), DEC-009 (UTC), DEC-010 (prefijos),
 -- DEC-016 (idempotencia), DEC-025 (estados), DEC-026 (excepciones de
 -- permisos), ADR-0001 (sesiones), ADR-0002 (bitácora).
@@ -33,16 +38,16 @@ CREATE TABLE `tbl_status` (
 -- Perfiles (ADR-0003). Nombre único entre no eliminados.
 -- ---------------------------------------------------------------------
 CREATE TABLE `tbl_profiles` (
-  `pro_id` int NOT NULL AUTO_INCREMENT,
+  `pro_id` char(36) NOT NULL,
   `pro_name` varchar(100) NOT NULL,
   `pro_description` varchar(255) DEFAULT NULL,
   `sta_id` int NOT NULL DEFAULT 1,
   `pro_name_active` varchar(100) GENERATED ALWAYS AS (IF(`sta_id` <> 3, `pro_name`, NULL)) VIRTUAL,
-  `pro_create_by` int DEFAULT NULL,
+  `pro_create_by` char(36) DEFAULT NULL,
   `pro_create_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `pro_update_by` int DEFAULT NULL,
+  `pro_update_by` char(36) DEFAULT NULL,
   `pro_update_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `pro_delete_by` int DEFAULT NULL,
+  `pro_delete_by` char(36) DEFAULT NULL,
   `pro_delete_at` timestamp NULL DEFAULT NULL,
   `pro_idempotency_key` char(36) DEFAULT NULL,
   `pro_idempotency_hash` char(64) DEFAULT NULL,
@@ -56,20 +61,20 @@ CREATE TABLE `tbl_profiles` (
 -- Usuarios. Correo único entre no eliminados; login por correo.
 -- ---------------------------------------------------------------------
 CREATE TABLE `tbl_users` (
-  `use_id` int NOT NULL AUTO_INCREMENT,
+  `use_id` char(36) NOT NULL,
   `use_name` varchar(100) NOT NULL,
   `use_lastname` varchar(100) NOT NULL,
   `use_email` varchar(150) NOT NULL,
   `use_password` varchar(100) NOT NULL,
-  `pro_id` int NOT NULL,
+  `pro_id` char(36) NOT NULL,
   `sta_id` int NOT NULL DEFAULT 1,
   `use_theme_mode` varchar(5) NOT NULL DEFAULT 'light',
   `use_email_active` varchar(150) GENERATED ALWAYS AS (IF(`sta_id` <> 3, `use_email`, NULL)) VIRTUAL,
-  `use_create_by` int DEFAULT NULL,
+  `use_create_by` char(36) DEFAULT NULL,
   `use_create_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `use_update_by` int DEFAULT NULL,
+  `use_update_by` char(36) DEFAULT NULL,
   `use_update_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `use_delete_by` int DEFAULT NULL,
+  `use_delete_by` char(36) DEFAULT NULL,
   `use_delete_at` timestamp NULL DEFAULT NULL,
   `use_idempotency_key` char(36) DEFAULT NULL,
   `use_idempotency_hash` char(64) DEFAULT NULL,
@@ -114,7 +119,7 @@ CREATE TABLE `tbl_permissions` (
 -- Permisos del perfil: tabla de unión que expresa una decisión; se audita
 -- en la bitácora (ASIGNAR / REVOCAR), sin columnas de autoría.
 CREATE TABLE `tbl_profile_permissions` (
-  `pro_id` int NOT NULL,
+  `pro_id` char(36) NOT NULL,
   `per_id` int NOT NULL,
   PRIMARY KEY (`pro_id`, `per_id`),
   INDEX `idx_profile_permissions_permission` (`per_id`)
@@ -130,7 +135,7 @@ CREATE TABLE `tbl_page_permissions` (
 
 -- Excepciones por usuario: 1 concede, 0 niega (DEC-026).
 CREATE TABLE `tbl_user_permissions` (
-  `use_id` int NOT NULL,
+  `use_id` char(36) NOT NULL,
   `per_id` int NOT NULL,
   `usp_granted` tinyint NOT NULL,
   PRIMARY KEY (`use_id`, `per_id`),
@@ -143,18 +148,18 @@ CREATE TABLE `tbl_user_permissions` (
 -- Solo el SHA-256 del refresh token.
 -- ---------------------------------------------------------------------
 CREATE TABLE `tbl_sessions` (
-  `ses_id` int NOT NULL AUTO_INCREMENT,
+  `ses_id` char(36) NOT NULL,
   `ses_key` char(36) NOT NULL,
-  `use_id` int NOT NULL,
+  `use_id` char(36) NOT NULL,
   `ses_refresh_hash` char(64) NOT NULL,
   `ses_previous_hash` char(64) DEFAULT NULL,
   `ses_rotated_at` datetime(3) DEFAULT NULL,
   `ses_expires_at` datetime NOT NULL,
   `ses_ip` varchar(45) DEFAULT NULL,
   `ses_user_agent` varchar(255) DEFAULT NULL,
-  `ses_create_by` int DEFAULT NULL,
+  `ses_create_by` char(36) DEFAULT NULL,
   `ses_create_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `ses_update_by` int DEFAULT NULL,
+  `ses_update_by` char(36) DEFAULT NULL,
   `ses_update_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`ses_id`),
   UNIQUE INDEX `uq_sessions_key` (`ses_key`),
@@ -167,14 +172,14 @@ CREATE TABLE `tbl_sessions` (
 -- Intentos de login por cuenta (DEC-003). Registro transitorio.
 -- ---------------------------------------------------------------------
 CREATE TABLE `tbl_login_attempts` (
-  `lat_id` int NOT NULL AUTO_INCREMENT,
-  `use_id` int NOT NULL,
+  `lat_id` char(36) NOT NULL,
+  `use_id` char(36) NOT NULL,
   `lat_failed_count` int NOT NULL DEFAULT 0,
   `lat_lock_count` int NOT NULL DEFAULT 0,
   `lat_locked_until` datetime DEFAULT NULL,
-  `lat_create_by` int DEFAULT NULL,
+  `lat_create_by` char(36) DEFAULT NULL,
   `lat_create_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `lat_update_by` int DEFAULT NULL,
+  `lat_update_by` char(36) DEFAULT NULL,
   `lat_update_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`lat_id`),
   UNIQUE INDEX `uq_login_attempts_user` (`use_id`)
@@ -184,7 +189,7 @@ CREATE TABLE `tbl_login_attempts` (
 -- Bitácora funcional (ADR-0002, DEC-007). Solo INSERT / SELECT.
 -- ---------------------------------------------------------------------
 CREATE TABLE `tbl_audit_log` (
-  `aud_id` bigint NOT NULL AUTO_INCREMENT,
+  `aud_id` char(36) NOT NULL,
   `aud_operation_id` char(36) NOT NULL,
   `aud_entity` varchar(50) NOT NULL,
   `aud_record_id` varchar(50) DEFAULT NULL,
@@ -192,7 +197,7 @@ CREATE TABLE `tbl_audit_log` (
   `aud_old_value` text DEFAULT NULL,
   `aud_new_value` text DEFAULT NULL,
   `aud_operation` varchar(40) NOT NULL,
-  `use_id` int DEFAULT NULL,
+  `use_id` char(36) DEFAULT NULL,
   `aud_ip` varchar(45) DEFAULT NULL,
   `aud_create_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`aud_id`),

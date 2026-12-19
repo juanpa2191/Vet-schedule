@@ -16,6 +16,7 @@ import {
 } from "../../../common/utils/pagination.utils.js";
 import { USER_NAME_SELECT, userFullName } from "../../../common/utils/user.utils.js";
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
+import { newId } from "../../../common/utils/id.utils.js";
 
 const AUDITED_FIELDS = ["pro_name", "pro_description", "sta_id"];
 const NOT_FOUND = "No se encontró el perfil.";
@@ -115,7 +116,7 @@ export const saveProfile = async ({ proId, name, description, ctx, idempotencyKe
         withTransaction(async (tx) => {
           await assertNameAvailable(tx, name);
           const created = await tx.tbl_profiles.create({
-            data: { ...data, ...idempotencyData, sta_id: ACTIVE_STATUS, pro_create_by: ctx.useId, pro_update_by: ctx.useId },
+            data: { pro_id: newId(), ...data, ...idempotencyData, sta_id: ACTIVE_STATUS, pro_create_by: ctx.useId, pro_update_by: ctx.useId },
             select: { pro_id: true },
           });
           await writeAudit(tx, {

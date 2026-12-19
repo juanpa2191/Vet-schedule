@@ -33,7 +33,7 @@ El esqueleto de código está en [`patterns/SIMPLE_CRUD.md`](../patterns/SIMPLE_
 Migración `database/migrations/NNNN_create_<tabla>.sql` según [`DATABASE_STANDARD`](DATABASE_STANDARD.md):
 
 - Prefijo de tres letras propio y verificado como libre.
-- PK `<pre>_id int AUTO_INCREMENT`.
+- PK `<pre>_id char(36)` con un UUID v7 que pone el service al crear (`newId()`); nunca `AUTO_INCREMENT` ([ADR-0014](../adr/0014-domainIds.md), [DEC-044](../decisiones/DEC-044-uuid-todas-las-tablas.md)).
 - Columnas del dominio, con `NOT NULL` donde el ADR las exige.
 - `sta_id int NOT NULL DEFAULT 1` con FK a `tbl_status`.
 - Las seis columnas de autoría con sus FK a `tbl_users`.

@@ -8,7 +8,7 @@
 | SYS-02 | Toda transacción se abre con `withTransaction` o `withLockedTransaction`; nunca `prisma.$transaction` directo | APLICADA | Mismo test de arquitectura | DEC-012 |
 | SYS-03 | Toda transacción corre en `REPEATABLE READ` con espera de bloqueo de 3 s | APLICADA | `transaction.service.js`, con test | DEC-012 |
 | SYS-04 | En una operación sobre un registro existente, el bloqueo es la primera sentencia: nada de lo que decide se lee antes | APLICADA por construcción en la utilidad; CONVENCIÓN en cuanto a no leer fuera de ella | `withLockedTransaction` bloquea antes de entregar el `tx` | ADR-0004 |
-| SYS-05 | Los bloqueos se toman en el orden de `LOCK_ORDER` y por id ascendente | APLICADA | `buildLockPlan` rechaza entidades fuera de `LOCK_ORDER` o sin `LOCKABLE` | ADR-0004 |
+| SYS-05 | Los bloqueos se toman en el orden de `LOCK_ORDER` y por id ascendente (UUID en orden de texto, ADR-0014) | APLICADA | `buildLockPlan` rechaza entidades fuera de `LOCK_ORDER` o sin `LOCKABLE` | ADR-0004 |
 | SYS-06 | Solo se reintenta un interbloqueo en operaciones marcadas idempotentes, como máximo 2 veces | APLICADA | `withTransaction(fn, { idempotent })` | DEC-015 |
 | SYS-07 | Ningún listado devuelve más de 100 filas, y ningún parámetro del cliente quita el tope | APLICADA | `paginate` / `MAX_ROWS`, con test | DEC-013 |
 | SYS-08 | La bitácora se escribe en la misma transacción que la operación | APLICADA | `writeAudit` lanza si recibe el cliente global en vez del `tx` | DEC-007 |

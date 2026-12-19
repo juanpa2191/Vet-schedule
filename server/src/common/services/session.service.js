@@ -7,6 +7,7 @@ import { ENV } from "../configs/env.config.js";
 import { ACTIVE_STATUS } from "../constants/status.constants.js";
 import { withTransaction } from "./transaction.service.js";
 import { AUDIT_ENTITIES, AUDIT_OPERATIONS, anonymousContext, writeAudit } from "./audit.service.js";
+import { newId } from "../utils/id.utils.js";
 
 export const ACCESS_COOKIE = "token";
 export const REFRESH_COOKIE = "refresh_token";
@@ -31,7 +32,7 @@ export const signAccessToken = ({ useId, sid }) =>
 /** `options.ignoreExpiration` solo para identificar la sesión al cerrarla (logout). */
 export const verifyAccessToken = (token, options = {}) => {
   const payload = jwt.verify(token, ENV.jwtSecret, { algorithms: ["HS256"], ...options });
-  return { useId: Number(payload.sub), sid: payload.sid };
+  return { useId: String(payload.sub), sid: payload.sid };
 };
 
 /** Crea una sesión nueva. Borra de paso las vencidas del usuario. Devuelve el refresh en claro (solo para la cookie). */
@@ -41,6 +42,7 @@ export const createSession = async (tx, { useId, ip, userAgent }) => {
   await tx.tbl_sessions.deleteMany({ where: { use_id: useId, ses_expires_at: { lt: new Date() } } });
   await tx.tbl_sessions.create({
     data: {
+      ses_id: newId(),
       ses_key: sid,
       use_id: useId,
       ses_refresh_hash: hashToken(refreshToken),

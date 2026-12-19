@@ -12,7 +12,7 @@ El documento de alcance usaba nombres en español e ids UUID. Aquí los nombres 
 
 ### Tablas
 
-Todas con clave primaria `<pre>_id char(36)`, UUID versión 7 generado por `newId()` en el servidor; el id viaja en la API como texto ([ADR-0014](../adr/0014-domainIds.md)). Las columnas que apuntan a `tbl_users` (autoría, `use_id_vet`) siguen enteras mientras las tablas base no cambien.
+Todas con clave primaria `<pre>_id char(36)`, UUID versión 7 generado por `newId()` en el servidor; el id viaja en la API como texto ([ADR-0014](../adr/0014-domainIds.md)). Las tablas base de la plantilla también usan UUID ([DEC-044](DEC-044-uuid-todas-las-tablas.md)), así que toda FK, autoría y `use_id_vet` incluidas, es `char(36)`.
 
 | Módulo | Tabla | Prefijo | Id en la API | Entidad de bloqueo | ADR |
 | --- | --- | --- | --- | --- | --- |

@@ -3,6 +3,7 @@ import {
   emailRule,
   idempotencyKeyRule,
   isNewRecord,
+  optionalIdRule,
   optionalText,
   paginationRules,
   passwordRule,
@@ -18,7 +19,7 @@ export const paginationUsersSchema = [
   ...paginationRules(),
   optionalText("name", "Nombre", 100),
   optionalText("email", "Correo", 150),
-  body("proId").optional({ values: "falsy" }).isInt({ min: 1 }).toInt(),
+  optionalIdRule(body, "proId", "El perfil"),
 ];
 
 export const getUserSchema = [requiredId(query, "useId", "El usuario")];

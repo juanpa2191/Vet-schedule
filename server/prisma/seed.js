@@ -2,7 +2,7 @@
 // Una instalación nueva los recibe por las migraciones SQL; este archivo debe coincidir con ellas
 // (test/prisma/seed.test.js lo verifica contra permissions.constants.js y status.constants.js).
 //
-// - El perfil Administrador (pro_id = 1) recibe TODOS los permisos que existen (ADR-0003, decisión 8).
+// - El perfil Administrador (ADMIN_PROFILE_ID, id fijo de 0003_seed_admin_profile.sql) recibe TODOS los permisos que existen (ADR-0003, decisión 8).
 // - Los permisos `view` van a todos los perfiles; los de gestión, solo al administrador (ENDPOINT_STANDARD, paso 2).
 // - El primer usuario se crea solo si tbl_users está vacía, con SEED_ADMIN_* del .env.
 //
@@ -12,8 +12,10 @@ import bcrypt from "bcryptjs";
 import { pathToFileURL } from "node:url";
 import { STATUS } from "../src/common/constants/status.constants.js";
 import { flattenPermissions } from "../src/common/constants/permissions.constants.js";
+import { newId } from "../src/common/utils/id.utils.js";
 
-export const ADMIN_PROFILE_ID = 1;
+/** Id fijo del perfil Administrador: el mismo que siembra 0003_seed_admin_profile.sql (ADR-0014). */
+export const ADMIN_PROFILE_ID = "00000000-0000-7000-8000-000000000001";
 
 export const SEED_PAGES = Object.freeze([
   { pag_id: 1, pag_parent: null, pag_name: "General", pag_url: null, pag_icon: null, pag_order: 1, pag_type: "group" },
@@ -102,6 +104,7 @@ const seedAdminUser = async (prisma, log) => {
   }
   await prisma.tbl_users.create({
     data: {
+      use_id: newId(),
       use_name: process.env.SEED_ADMIN_NAME || "Administrador",
       use_lastname: process.env.SEED_ADMIN_LASTNAME || "Sistema",
       use_email: email,

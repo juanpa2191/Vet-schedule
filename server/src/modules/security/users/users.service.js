@@ -12,6 +12,7 @@ import { containsFilter, countByStatus, filtersWhere, idFilter, paginate, resolv
 import { USER_NAME_SELECT, userFullName } from "../../../common/utils/user.utils.js";
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
 import { BCRYPT_ROUNDS } from "../../auth/auth.service.js";
+import { newId } from "../../../common/utils/id.utils.js";
 
 const AUDITED_FIELDS = ["use_name", "use_lastname", "use_email", "pro_id", "sta_id", "use_password"];
 const NOT_FOUND = "No se encontró el usuario.";
@@ -113,6 +114,7 @@ const createUser = ({ data, password, ctx, idempotencyKey }) =>
         await assertEmailAvailable(tx, data.use_email);
         const created = await tx.tbl_users.create({
           data: {
+            use_id: newId(),
             ...data,
             ...idempotencyData,
             use_password: passwordHash,

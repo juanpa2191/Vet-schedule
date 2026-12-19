@@ -1,4 +1,5 @@
 import { jest } from "@jest/globals";
+import { testId } from "../../helpers/ids.js";
 import bcrypt from "bcryptjs";
 import { createPrismaMock } from "../../helpers/prisma.mock.js";
 
@@ -7,7 +8,7 @@ jest.unstable_mockModule("../../../src/common/configs/prismaClient.js", () => ({
 const { login, lockDurationFor, INVALID_CREDENTIALS, registerFailedLogin, updatePassword } = await import("../../../src/modules/auth/auth.service.js");
 
 const hash = bcrypt.hashSync("correcta123", 4);
-const activeUser = (extra = {}) => ({ use_id: 3, use_password: hash, sta_id: 1, tbl_login_attempts: null, ...extra });
+const activeUser = (extra = {}) => ({ use_id: testId(3), use_password: hash, sta_id: 1, tbl_login_attempts: null, ...extra });
 
 describe("login (DEC-003)", () => {
   beforeEach(() => {
@@ -43,14 +44,14 @@ describe("login (DEC-003)", () => {
   it("login correcto crea una sesión y no devuelve el hash", async () => {
     prismaMock.tbl_users.findFirst.mockResolvedValue(activeUser());
     const result = await login({ email: "a@b.com", password: "correcta123", ip: "::1" });
-    expect(result).toMatchObject({ useId: 3, sid: expect.any(String), refreshToken: expect.any(String) });
+    expect(result).toMatchObject({ useId: testId(3), sid: expect.any(String), refreshToken: expect.any(String) });
     expect(JSON.stringify(result)).not.toContain(hash);
   });
 
   it("el quinto fallo seguido bloquea la cuenta", async () => {
     prismaMock.tbl_login_attempts.upsert.mockResolvedValue({ lat_failed_count: 5, lat_lock_count: 0 });
     prismaMock.tbl_login_attempts.update.mockResolvedValue({});
-    await registerFailedLogin(3, { useId: null, ip: null, operationId: "op" }, "Contraseña incorrecta");
+    await registerFailedLogin(testId(3), { useId: null, ip: null, operationId: "op" }, "Contraseña incorrecta");
     expect(prismaMock.tbl_login_attempts.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ lat_lock_count: 1 }) }));
   });
 });
@@ -66,14 +67,14 @@ describe("lockDurationFor", () => {
 describe("updatePassword (ADR-0001, decisión 12)", () => {
   it("exige la contraseña actual", async () => {
     prismaMock.tbl_users.findUnique.mockResolvedValue({ use_password: hash });
-    await expect(updatePassword({ currentPassword: "mala", newPassword: "nueva1234", ctx: { useId: 3, operationId: "o" }, sid: "s" })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(updatePassword({ currentPassword: "mala", newPassword: "nueva1234", ctx: { useId: testId(3), operationId: "o" }, sid: "s" })).rejects.toMatchObject({ statusCode: 400 });
   });
 
   it("cierra las demás sesiones y conserva la actual", async () => {
     prismaMock.tbl_users.findUnique.mockResolvedValue({ use_password: hash });
     prismaMock.tbl_users.update.mockResolvedValue({});
     prismaMock.tbl_sessions.deleteMany.mockResolvedValue({ count: 2 });
-    await updatePassword({ currentPassword: "correcta123", newPassword: "nueva1234", ctx: { useId: 3, operationId: "o" }, sid: "actual" });
-    expect(prismaMock.tbl_sessions.deleteMany).toHaveBeenCalledWith({ where: { use_id: 3, ses_key: { not: "actual" } } });
+    await updatePassword({ currentPassword: "correcta123", newPassword: "nueva1234", ctx: { useId: testId(3), operationId: "o" }, sid: "actual" });
+    expect(prismaMock.tbl_sessions.deleteMany).toHaveBeenCalledWith({ where: { use_id: testId(3), ses_key: { not: "actual" } } });
   });
 });

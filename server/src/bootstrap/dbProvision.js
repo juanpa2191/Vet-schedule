@@ -14,6 +14,7 @@ import path from "node:path";
 import mariadb from "mariadb";
 import { SERVER_ROOT } from "./loadEnv.js";
 import { parseDatabaseUrl } from "../common/configs/dbUrl.config.js";
+import { newId } from "../common/utils/id.utils.js";
 
 const DATABASE_DIR = path.resolve(SERVER_ROOT, "../database");
 const BASE_SCRIPT = "bdtemplate.sql";
@@ -63,7 +64,7 @@ const ensureDatabase = async (config, log) => {
 const ensureMigrationsTable = (conn) =>
   conn.query(`
     CREATE TABLE IF NOT EXISTS \`tbl_schema_migrations\` (
-      \`scm_id\` int NOT NULL AUTO_INCREMENT,
+      \`scm_id\` char(36) NOT NULL,
       \`scm_name\` varchar(255) NOT NULL,
       \`scm_checksum\` char(64) NOT NULL,
       \`scm_applied_at\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -76,7 +77,7 @@ const applyScript = async (conn, name, { sql, checksum }) => {
   await conn.beginTransaction();
   try {
     await conn.query(sql);
-    await conn.query("INSERT INTO tbl_schema_migrations (scm_name, scm_checksum) VALUES (?, ?)", [name, checksum]);
+    await conn.query("INSERT INTO tbl_schema_migrations (scm_id, scm_name, scm_checksum) VALUES (?, ?, ?)", [newId(), name, checksum]);
     await conn.commit();
   } catch (err) {
     await conn.rollback().catch(() => {});

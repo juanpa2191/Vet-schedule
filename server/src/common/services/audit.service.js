@@ -2,6 +2,7 @@
 // dentro de la misma transacción que la operación. Nunca con disparadores; nunca se modifica.
 import { randomUUID } from "node:crypto";
 import { prisma } from "../configs/prismaClient.js";
+import { newId } from "../utils/id.utils.js";
 
 export const AUDIT_ENTITIES = Object.freeze({
   AUTH: "AUTH",
@@ -80,6 +81,7 @@ const buildRows = ({ entity, recordId, operation, ctx, changes }) => {
   };
   const list = changes?.length ? changes : [{ field: null, oldValue: null, newValue: null }];
   return list.map((change) => ({
+    aud_id: newId(),
     ...base,
     aud_field: change.field ?? null,
     aud_old_value: SENSITIVE_FIELDS.includes(change.field) ? HIDDEN : toText(change.oldValue),

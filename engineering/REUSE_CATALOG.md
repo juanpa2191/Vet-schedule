@@ -45,6 +45,7 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 
 | Nombre | Dónde | Para qué | Cómo se usa |
 | --- | --- | --- | --- |
+| `newId`, `isId` | `common/utils/id.utils.js` | Id de una fila nueva (UUID v7, [ADR-0014](adr/0014-domainIds.md)) y validación de formato. Todo `create` de una tabla de datos lleva `<pre>_id: newId()` | `tx.tbl_x.create({ data: { x_id: newId(), … } })` |
 | `withTransaction` | `common/services/transaction.service.js` | Transacción sin bloqueo previo (crear) | `withTransaction(async (tx) => { … }, { idempotent: true })` |
 | `withLockedTransaction` | `common/services/transaction.service.js` | Transacción sobre registros existentes: bloquea primero, en orden fijo | `withLockedTransaction({ PERFIL: proId }, async (tx, locked) => { … })` |
 | `LOCK_ORDER`, `LOCKABLE`, `LOCK_WAIT_TIMEOUT_SECONDS` | `common/services/transaction.service.js` | Orden de bloqueo y tablas bloqueables. Una entidad nueva que se bloquea se agrega en los dos | Solo se editan al agregar una entidad bloqueable ([DEC-012](decisiones/DEC-012-transacciones-bloqueos.md)) |
@@ -71,9 +72,9 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `verifyToken` | `common/middlewares/authjwt.middleware.js` | Sesión válida; deja `req.user` | Primer middleware de toda ruta de negocio |
 | `validate` | `common/middlewares/validate.middleware.js` | Corta con 400 si una regla falla | `…schema, validate, controller` ([ENDPOINT_STANDARD](standards/ENDPOINT_STANDARD.md)) |
 | `paginationRules` | `common/utils/validation.utils.js` | Reglas de página, orden y estado de un listado | `[...paginationRules(), optionalText("filters.name", "Nombre")]` |
-| `requiredId`, `queryId`, `saveId`, `isNewRecord` | `common/utils/validation.utils.js` | Ids en params, query o body; crear vs editar | `requiredId(param, "proId", "Perfil")` · `isNewRecord(req.body.proId)` |
+| `requiredId`, `queryId`, `saveId`, `isNewRecord`, `optionalIdRule` | `common/utils/validation.utils.js` | Ids UUID en params, query o body ([ADR-0014](adr/0014-domainIds.md)); crear (id ausente) vs editar; id opcional de un filtro o selector | `requiredId(param, "proId", "Perfil")` · `isNewRecord(req.body.proId)` · `optionalIdRule(body, "proId", "El perfil")` |
 | `requiredText`, `optionalText` | `common/utils/validation.utils.js` | Texto con largo máximo y mensaje en español | `requiredText("proName", "Nombre", 100)` |
-| `emailRule`, `passwordRule`, `statusRule`, `idArrayRule` | `common/utils/validation.utils.js` | Correo, contraseña nueva, estado, lista de ids | `statusRule("staId")` |
+| `emailRule`, `passwordRule`, `statusRule`, `idArrayRule` | `common/utils/validation.utils.js` | Correo, contraseña nueva, estado, lista de ids enteros de un catálogo fijo (`per_id`) | `statusRule("staId")` |
 | `idempotencyKeyRule` | `common/utils/validation.utils.js` | Encabezado `Idempotency-Key` obligatorio al crear | `idempotencyKeyRule(isCreate)` |
 | `sanitizeInput`, `httpLogger`, `apiRateLimit`, `authRateLimit`, `createErrorMiddleware` | `common/middlewares/` | Montados una vez en `app.js` | No se usan en módulos |
 

@@ -9,6 +9,7 @@
 import { prisma } from "../configs/prismaClient.js";
 import { logger } from "../configs/logger.config.js";
 import { isDeadlock } from "../utils/dbErrors.utils.js";
+import { isId } from "../utils/id.utils.js";
 
 /**
  * Orden fijo de bloqueo entre entidades: raíces del dominio (de la más externa a la más interna)
@@ -23,11 +24,28 @@ export const LOCK_ORDER = Object.freeze([
   // — configuración —
 ]);
 
-/** Tabla y columna id de cada entidad bloqueable. Nombres fijos: nunca vienen de la petición. */
+/**
+ * Tabla, columna id y tipo de id de cada entidad bloqueable. Nombres fijos: nunca vienen de la
+ * petición. `idType`: "uuid" (tablas de datos, ADR-0014) o "int" (catálogos con id fijo).
+ */
 export const LOCKABLE = Object.freeze({
-  PERFIL: { table: "tbl_profiles", idColumn: "pro_id" },
-  USUARIO: { table: "tbl_users", idColumn: "use_id" },
+  PERFIL: { table: "tbl_profiles", idColumn: "pro_id", idType: "uuid" },
+  USUARIO: { table: "tbl_users", idColumn: "use_id", idType: "uuid" },
 });
+
+const normalizeIds = (entity, raw) => {
+  if (LOCKABLE[entity].idType === "uuid") {
+    const ids = [...new Set(raw.map((id) => (typeof id === "string" ? id.toLowerCase() : id)))];
+    if (ids.some((id) => !isId(id))) throw new Error(`Id inválido para bloquear ${entity}.`);
+    // UUID v7: el orden del texto es el de creación; cualquier orden fijo evita interbloqueos.
+    return ids.sort();
+  }
+  const ids = [...new Set(raw.map(Number))];
+  if (ids.some((id) => !Number.isInteger(id) || id <= 0)) {
+    throw new Error(`Id inválido para bloquear ${entity}.`);
+  }
+  return ids.sort((a, b) => a - b);
+};
 
 export const LOCK_WAIT_TIMEOUT_SECONDS = 3;
 const TRANSACTION_OPTIONS = Object.freeze({ isolationLevel: "RepeatableRead", maxWait: 5_000, timeout: 15_000 });
@@ -51,24 +69,20 @@ const normalizeLocks = (locks) => {
     .sort((a, b) => LOCK_ORDER.indexOf(a) - LOCK_ORDER.indexOf(b))
     .map((entity) => {
       const raw = Array.isArray(locks[entity]) ? locks[entity] : [locks[entity]];
-      const ids = [...new Set(raw.map(Number))];
-      if (ids.some((id) => !Number.isInteger(id) || id <= 0)) {
-        throw new Error(`Id inválido para bloquear ${entity}.`);
-      }
-      return { entity, ids: ids.sort((a, b) => a - b) };
+      return { entity, ids: normalizeIds(entity, raw) };
     });
 };
 
 const lockRows = async (tx, plan) => {
   const locked = {};
   for (const { entity, ids } of plan) {
-    const { table, idColumn } = LOCKABLE[entity];
+    const { table, idColumn, idType } = LOCKABLE[entity];
     const placeholders = ids.map(() => "?").join(", ");
     const rows = await tx.$queryRawUnsafe(
       `SELECT ${idColumn} AS id FROM ${table} WHERE ${idColumn} IN (${placeholders}) ORDER BY ${idColumn} FOR UPDATE`,
       ...ids
     );
-    locked[entity] = rows.map((row) => Number(row.id));
+    locked[entity] = rows.map((row) => (idType === "uuid" ? String(row.id) : Number(row.id)));
   }
   return locked;
 };
