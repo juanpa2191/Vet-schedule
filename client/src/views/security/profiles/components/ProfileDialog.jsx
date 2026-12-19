@@ -17,7 +17,7 @@ const FIELDS = [
   },
   { name: 'description', label: 'Descripción', type: 'textarea', rules: { maxLength: { value: 255, message: 'Máximo 255 caracteres.' } } }
 ];
-const EMPTY = { proId: 0, name: '', description: '' };
+const EMPTY = { proId: null, name: '', description: '' };
 
 const ProfileDialog = forwardRef(function ProfileDialog({ onSaved }, ref) {
   const [open, setOpen] = useState(false);

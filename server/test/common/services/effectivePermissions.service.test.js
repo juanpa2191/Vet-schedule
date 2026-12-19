@@ -1,4 +1,5 @@
 import { jest } from "@jest/globals";
+import { testId } from "../../helpers/ids.js";
 import { createPrismaMock } from "../../helpers/prisma.mock.js";
 
 const prismaMock = createPrismaMock();
@@ -15,13 +16,13 @@ describe("permiso efectivo = (perfil ∪ concedidos) − negados (DEC-026)", () 
   });
 
   it("una lista vacía o un id indefinido no concede nada", async () => {
-    await expect(hasEffectivePermission({ useId: 1, proId: 1 }, [])).resolves.toBe(false);
-    await expect(hasEffectivePermission({ useId: 1, proId: 1 }, undefined)).resolves.toBe(false);
+    await expect(hasEffectivePermission({ useId: testId(1), proId: testId(1) }, [])).resolves.toBe(false);
+    await expect(hasEffectivePermission({ useId: testId(1), proId: testId(1) }, undefined)).resolves.toBe(false);
   });
 
   it("una lista exige cualquiera de los permisos", async () => {
     prismaMock.tbl_profile_permissions.findMany.mockResolvedValue([{ per_id: 20 }]);
     prismaMock.tbl_user_permissions.findMany.mockResolvedValue([]);
-    await expect(hasEffectivePermission({ useId: 1, proId: 1 }, [10, 20])).resolves.toBe(true);
+    await expect(hasEffectivePermission({ useId: testId(1), proId: testId(1) }, [10, 20])).resolves.toBe(true);
   });
 });

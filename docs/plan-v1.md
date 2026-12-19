@@ -19,7 +19,7 @@ El alcance aprobado se mantiene. Estos puntos del documento de alcance cambian d
 
 | Documento de alcance | En este proyecto | Por qué |
 | --- | --- | --- |
-| Ids UUID | UUID versión 7 en `char(36)`, generado en el servidor, con prefijo de tabla (`pet_id`, `own_id`); las tablas base de la plantilla siguen con enteros | Juan pidió UUID el 2026-12-19; la versión 7 no fragmenta el índice ([ADR-0014](../engineering/adr/0014-domainIds.md)) |
+| Ids UUID | UUID versión 7 en `char(36)`, generado en el servidor, con prefijo de tabla (`pet_id`, `own_id`), en **todas** las tablas de datos, también las base de la plantilla; solo estados, páginas y permisos siguen con ids enteros fijos | Juan lo decidió el 2026-12-19; ya implementado ([ADR-0014](../engineering/adr/0014-domainIds.md), [DEC-044](../engineering/decisiones/DEC-044-uuid-todas-las-tablas.md)) |
 | Nombres en español (`Mascota`, `RegistroClinico`) | En inglés en el código y la BD (`tbl_pets`, `tbl_clinical_records`); en español en pantalla | [DEC-017](../engineering/decisiones/DEC-017-areas-idioma-nombres.md) |
 | Campo `rol` con tres valores | Tres **perfiles** sembrados: Administrador, Veterinario y Auxiliar | La plantilla ya trae perfiles y permisos ([ADR-0005](../engineering/adr/0005-clinicSettings.md)) |
 | `clinica_id` en todas las tablas | `cli_id` solo en las raíces; los hijos lo heredan | Misma protección con menos columnas ([ADR-0005](../engineering/adr/0005-clinicSettings.md)) |
@@ -31,8 +31,8 @@ El alcance aprobado se mantiene. Estos puntos del documento de alcance cambian d
 
 Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 
-1. **Aceptar los ADR 0005 a 0014 y las fichas DEC-042 y DEC-043** (todo en estado *Propuesto*). Bloquea su fase.
-2. **¿Las tablas base (usuarios, perfiles, sesiones, bitácora) también a UUID?** Recomiendo que no: es reescribir las FK de toda la base y tocar la autenticación, sin ganancia para el dominio (ADR-0014, "Pendiente"). Bloquea la fase 1.
+1. **Aceptar los ADR 0005 a 0013 y las fichas DEC-042 y DEC-043** (en estado *Propuesto*). Bloquea su fase. ADR-0014 (UUID) ya está decidido e implementado.
+2. **Catálogos de código con ids enteros** (estados, páginas, permisos): quedaron fuera del cambio a UUID porque son constantes del código, no datos que se crean (ADR-0014, decisión 5). Si los quieres también en UUID, es un cambio más. No bloquea nada.
 3. **Una o varias clínicas:** recomiendo una en la v1, con `cli_id` preparado para crecer (ADR-0005). Bloquea la fase 1.
 4. **Matriz de permisos por rol** de ADR-0005, sobre todo: ¿el auxiliar registra vacunas? ¿el veterinario puede anular sus registros? Bloquea la fase 1.
 5. **Un propietario por mascota:** recomiendo uno, como OkVet, con el contacto autorizado para la pareja o el familiar (ADR-0008). Bloquea la fase 3.
@@ -58,7 +58,7 @@ Cada fase termina con lint, tests y QA funcional en verde. Antes de cada una se 
 
 | # | Ficha | Capa |
 | --- | --- | --- |
-| 1.0 | Soporte de UUID en el código común: `newId()` (v7), validadores de UUID, `idType` en `LOCKABLE` de `withLockedTransaction` (ADR-0014) | Servidor |
+| 1.0 | ~~Soporte de UUID en el código común y en las tablas base~~ Hecho el 2026-12-19 (ADR-0014, DEC-044) | Servidor + BD |
 | 1.1 | Migración `tbl_clinics` + semilla de la clínica | BD |
 | 1.2 | Migración `ALTER TABLE tbl_users` (`cli_id`, `use_professional_card`) y `tbl_user_signatures` | BD |
 | 1.3 | Semilla de páginas y permisos 100–109; perfiles Veterinario y Auxiliar con su matriz | BD + seed |

@@ -13,6 +13,7 @@ import {
 import { createSession, revokeSession, revokeSessionByKey, rotateRefreshToken } from "../../common/services/session.service.js";
 import { getEffectivePermissionIds } from "../../common/services/effectivePermissions.service.js";
 import { httpError } from "../../common/utils/httpError.utils.js";
+import { newId } from "../../common/utils/id.utils.js";
 
 export const BCRYPT_ROUNDS = 10;
 export const FAILURES_PER_LOCK = 5;
@@ -48,7 +49,7 @@ export const registerFailedLogin = (useId, ctx, reason) =>
   withLockedTransaction({ USUARIO: useId }, async (tx) => {
     const attempts = await tx.tbl_login_attempts.upsert({
       where: { use_id: useId },
-      create: { use_id: useId, lat_failed_count: 1 },
+      create: { lat_id: newId(), use_id: useId, lat_failed_count: 1 },
       update: { lat_failed_count: { increment: 1 } },
     });
     const changes = [{ field: "motivo", oldValue: null, newValue: reason }];

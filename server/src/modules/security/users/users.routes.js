@@ -1,4 +1,5 @@
 import express from "express";
+import { isNewRecord } from "../../../common/utils/validation.utils.js";
 import { verifyToken } from "../../../common/middlewares/authjwt.middleware.js";
 import { requirePermission } from "../../../common/middlewares/requirePermission.middleware.js";
 import { validate } from "../../../common/middlewares/validate.middleware.js";
@@ -20,7 +21,7 @@ routes.get("/get_user", verifyToken, requirePermission(P.view), getUserSchema, v
 routes.post(
   "/save_user",
   verifyToken,
-  requirePermission((req) => (Number(req.body.useId) > 0 ? P.edit : P.create)),
+  requirePermission((req) => (isNewRecord(req.body.useId) ? P.create : P.edit)),
   saveUserSchema,
   validate,
   saveUserController

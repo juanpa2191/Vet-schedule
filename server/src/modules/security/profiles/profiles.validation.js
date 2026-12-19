@@ -2,6 +2,7 @@ import { body, query } from "express-validator";
 import {
   idempotencyKeyRule,
   isNewRecord,
+  optionalIdRule,
   optionalText,
   paginationRules,
   requiredId,
@@ -14,12 +15,12 @@ export const paginationProfilesSchema = [
   ...paginationRules(),
   optionalText("name", "Nombre", 100),
   optionalText("description", "Descripción", 255),
-  body("proId").optional({ values: "falsy" }).isInt({ min: 1 }).toInt(),
+  optionalIdRule(body, "proId", "El perfil"),
 ];
 
 export const getProfileSchema = [requiredId(query, "proId", "El perfil")];
 
-export const getProfilesSelectSchema = [query("includeId").optional({ values: "falsy" }).isInt({ min: 1 }).toInt()];
+export const getProfilesSelectSchema = [optionalIdRule(query, "includeId", "El perfil")];
 
 export const saveProfileSchema = [
   saveId("proId"),

@@ -1,4 +1,6 @@
 // Listados paginados (DEC-013) y filtros por campo (DEC-022).
+import { isId } from "./id.utils.js";
+
 // Todo listado pasa por `paginate`: tope de MAX_ROWS, respuesta { results, total, page, limit, totalPages }.
 
 export const MAX_ROWS = 100;
@@ -35,7 +37,10 @@ export const containsFilter = (field, value) => {
   return text ? { [field]: { contains: text } } : null;
 };
 
+/** Filtro por id: UUID para tablas de datos (ADR-0014), entero positivo para catálogos fijos. */
 export const idFilter = (field, value) => {
+  if (isId(value)) return { [field]: value };
+  if (typeof value === "string" && value.includes("-")) return null;
   const id = Number.parseInt(value, 10);
   return Number.isInteger(id) && id > 0 ? { [field]: id } : null;
 };

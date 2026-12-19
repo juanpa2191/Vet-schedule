@@ -12,7 +12,7 @@ import GenericFormSection from 'ui-component/extended/GenericFormSection';
 import { newIdempotencyKey } from 'utils/idempotency';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 
-const EMPTY = { useId: 0, name: '', lastname: '', email: '', proId: '', password: '' };
+const EMPTY = { useId: null, name: '', lastname: '', email: '', proId: '', password: '' };
 const PASSWORD_PATTERN = (value) =>
   !value || (value.length >= 8 && /[A-Za-z]/.test(value) && /\d/.test(value)) || 'Mínimo 8 caracteres, con letras y números.';
 

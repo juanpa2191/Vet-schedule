@@ -9,7 +9,7 @@ Todas bajo `/api`, montadas en `server/src/modules/main.routes.js` como `/api/<�
 | Acción | Verbo | URL | Ejemplo |
 | --- | --- | --- | --- |
 | Listado paginado | `POST` | `/pagination_<plural>` | `POST /api/security/profiles/pagination_profiles` |
-| Crear o editar | `POST` | `/save_<entidad>` (crea si el id es 0 o no viene) | `POST /api/security/profiles/save_profile` |
+| Crear o editar | `POST` | `/save_<entidad>` (crea si el id no viene) | `POST /api/security/profiles/save_profile` |
 | Obtener uno | `GET` | `/get_<entidad>` | `GET /api/admin/identityDocuments/get_identity_document?iddId=3` |
 | Selector de catálogo | `GET` | `/get_<plural>_select` | [DEC-018](../decisiones/DEC-018-selector-catalogos.md) |
 | Cambiar estado de visibilidad | `PUT` | `/change_status_<entidad>` | [DEC-020](../decisiones/DEC-020-patron-maestro-servidor.md) |
@@ -22,7 +22,7 @@ Los listados usan `POST` porque llevan filtros en el body. Una ruta `/api/*` que
 
 ## Peticiones
 
-- Ids en camelCase con el prefijo de la tabla: `proId`, `useId`, `staId`.
+- Ids en camelCase con el prefijo de la tabla: `proId`, `useId`, `staId`. Los de tablas de datos son **UUID en texto** (`"proId": "01940f3e-…"`); los de catálogos fijos (`staId`, `perId`) son enteros ([ADR-0014](../adr/0014-domainIds.md)).
 - **Nunca** se envía el autor ni la identidad de la sesión (`useBy`, `updatedBy`, `userId`…): el servidor los toma de la cookie ([DEC-005](../decisiones/DEC-005-identidad-desde-sesion.md)). Solo viaja el id del registro objetivo.
 - Listados: `{ first, rows }` o `{ page, limit }`, más `sortField`, `sortOrder` (`1` asc, `-1` desc) y los filtros. Un rango viaja como `<campo>From` y `<campo>To` ([DEC-022](../decisiones/DEC-022-filtros-listados.md)).
 - Importes y porcentajes viajan como **texto** (`"1234567.50"`), nunca como número de JavaScript ([DEC-024](../decisiones/DEC-024-aritmetica-monetaria.md)).

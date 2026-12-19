@@ -4,6 +4,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createPrismaMock } from "../../helpers/prisma.mock.js";
 import { deadlock, lockWaitTimeout } from "../../helpers/dbErrors.fixtures.js";
+import { testId } from "../../helpers/ids.js";
 
 const prismaMock = createPrismaMock();
 jest.unstable_mockModule("../../../src/common/configs/prismaClient.js", () => ({ prisma: prismaMock }));
@@ -24,12 +25,19 @@ describe("transaction.service (ADR-0004, DEC-012, DEC-015)", () => {
       return Promise.resolve(ids.map((id) => ({ id })));
     });
     const fn = jest.fn(async (_tx, locked) => locked);
-    const locked = await withLockedTransaction({ USUARIO: [9, 3], PERFIL: 5 }, fn);
+    const locked = await withLockedTransaction({ USUARIO: [testId(9), testId(3).toUpperCase()], PERFIL: testId(5) }, fn);
 
     expect(calls.map((c) => c.sql.match(/FROM (\w+)/)[1])).toEqual(["tbl_profiles", "tbl_users"]);
-    expect(calls[1].ids).toEqual([3, 9]);
+    expect(calls[1].ids).toEqual([testId(3), testId(9)]);
     expect(calls.every((c) => c.sql.includes("FOR UPDATE"))).toBe(true);
-    expect(locked).toEqual({ PERFIL: [5], USUARIO: [3, 9] });
+    expect(locked).toEqual({ PERFIL: [testId(5)], USUARIO: [testId(3), testId(9)] });
+  });
+
+  it("rechaza un id que no es UUID en una entidad de ids UUID (ADR-0014)", () => {
+    prismaMock.$transaction.mockClear();
+    expect(() => withLockedTransaction({ USUARIO: 1 }, async () => {})).toThrow(/Id inválido/);
+    expect(() => withLockedTransaction({ PERFIL: "no-es-un-id" }, async () => {})).toThrow(/Id inválido/);
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
   });
 
   it("rechaza una entidad que no está en LOCK_ORDER/LOCKABLE antes de abrir la transacción", () => {

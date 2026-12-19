@@ -59,6 +59,6 @@ Se numeran desde `0005`. Sugerencia de orden: un ADR por catálogo o módulo, y 
 | [0011](0011-vaccinations.md) | Vacunación con próxima dosis sugerida | Propuesto |
 | [0012](0012-prescriptions.md) | Fórmula médica con PDF firmado (`pdfkit`) | Propuesto |
 | [0013](0013-appointments.md) | Agenda: estados de la cita y sin cruces por veterinario | Propuesto |
-| [0014](0014-domainIds.md) | Ids UUID v7 (`char(36)`) en las tablas del dominio; las tablas base siguen enteras (pendiente de Juan) | Propuesto |
+| [0014](0014-domainIds.md) | Ids UUID v7 (`char(36)`) en todas las tablas de datos, también las base; catálogos de código con enteros fijos | Aceptado (implementado) |
 
 Plan de construcción y orden: [`docs/plan-v1.md`](../../docs/plan-v1.md).

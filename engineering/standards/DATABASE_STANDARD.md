@@ -20,6 +20,7 @@ MySQL 8, accedida solo por Prisma ([DEC-001](../decisiones/DEC-001-prisma-acceso
 14. **Una sola colación: `utf8mb4` / `utf8mb4_0900_ai_ci`.** Una tabla nueva la declara explícitamente (`) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;`), y sus columnas no declaran otra. Comparar texto con colaciones distintas hace fallar el JOIN o le impide usar el índice.
 15. **`UNIQUE` → mensaje**: todo índice `UNIQUE` nuevo se declara en `uniqueConstraints.constants.js` ([DEC-036](../decisiones/DEC-036-mensajes-duplicado-unique.md)).
 16. **La bitácora es de solo escritura**: ningún `UPDATE`/`DELETE` ni disparador sobre `tbl_audit_log`; el usuario de BD de la aplicación, idealmente, solo con `INSERT`/`SELECT` sobre ella.
+17. **Claves UUID** ([ADR-0014](../adr/0014-domainIds.md), [DEC-044](../decisiones/DEC-044-uuid-todas-las-tablas.md)): toda tabla de datos tiene `<pre>_id char(36) NOT NULL` como clave primaria, con un UUID versión 7 que genera el servidor (`newId()` en el `create`), y las FK hacia ella son `char(36)`. Nunca `AUTO_INCREMENT`. Los catálogos versionados con el código (`tbl_status`, `tbl_pages`, `tbl_permissions`) conservan ids enteros fijos.
 
 ## Migraciones
 
@@ -36,11 +37,11 @@ MySQL 8, accedida solo por Prisma ([DEC-001](../decisiones/DEC-001-prisma-acceso
 ## Plantilla de columnas de auditoría
 
 ```sql
-`<pre>_create_by` int DEFAULT NULL,
+`<pre>_create_by` char(36) DEFAULT NULL,
 `<pre>_create_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-`<pre>_update_by` int DEFAULT NULL,
+`<pre>_update_by` char(36) DEFAULT NULL,
 `<pre>_update_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-`<pre>_delete_by` int DEFAULT NULL,
+`<pre>_delete_by` char(36) DEFAULT NULL,
 `<pre>_delete_at` timestamp NULL DEFAULT NULL,
 `<pre>_idempotency_key` char(36) DEFAULT NULL,
 `<pre>_idempotency_hash` char(64) DEFAULT NULL,
