@@ -1,5 +1,5 @@
-// Ficha de la mascota (ADR-0008): datos, propietario y edad calculada por el servidor. La historia,
-// las vacunas y las citas llegan con sus ADR. Con permiso se registra, corrige o quita el fallecimiento.
+// Ficha de la mascota (ADR-0008): datos, propietario, edad calculada por el servidor y la historia
+// clínica (ADR-0009). Las vacunas y las citas llegan con sus ADR. Con permiso se registra, corrige o quita el fallecimiento.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Button, Chip, Grid, Stack } from '@mui/material';
@@ -9,6 +9,7 @@ import BaseDialog from 'ui-component/extended/BaseDialog';
 import LabelValue from 'ui-component/display/LabelValue';
 import DateField from 'ui-component/forms/DateField';
 import SubCard from 'ui-component/cards/SubCard';
+import ClinicalHistory from 'views/clinical/clinicalRecords/components/ClinicalHistory';
 import { fDateOnly } from 'utils/formatDate';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import { ageLabel, optionLabel, REPRODUCTIVE_OPTIONS, SEX_OPTIONS } from '../petTerms';
@@ -121,6 +122,11 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
               </Grid>
             </Grid>
           </SubCard>
+          {canDo('clinical.clinicalRecords.view') && (
+            <SubCard title="Historia clínica">
+              <ClinicalHistory petId={pet.petId} />
+            </SubCard>
+          )}
           {canDo('clinical.pets.deceased') && (
             <SubCard title="Fallecimiento">
               {editingDeath ? (

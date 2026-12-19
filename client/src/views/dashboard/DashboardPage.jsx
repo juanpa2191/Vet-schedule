@@ -5,12 +5,15 @@ import { Card, CardActionArea, CardContent, Chip, Grid, Stack, Typography } from
 import HomeIcon from '@mui/icons-material/Home';
 import { getHealthAPI, getMenuAPI } from 'api/requests/generalApi';
 import useAuth from 'hooks/useAuth';
+import useCanDo from 'hooks/useCanDo';
 import { menuIcon } from 'layout/MainLayout/Sidebar/menuIcons';
 import MainCard from 'ui-component/cards/MainCard';
 import { apiErrorMessage, showError } from 'services/ToastService';
+import MyOpenRecords from './components/MyOpenRecords';
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const canDo = useCanDo();
   const [menu, setMenu] = useState([]);
   const [health, setHealth] = useState(null);
 
@@ -42,6 +45,7 @@ export default function DashboardPage() {
         )
       }
     >
+      {canDo('clinical.clinicalRecords.view') && <MyOpenRecords />}
       {modules.length === 0 ? (
         <Typography color="text.secondary">Todavía no tienes módulos asignados. Pide acceso a un administrador.</Typography>
       ) : (

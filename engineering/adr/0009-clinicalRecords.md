@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Aceptado` el 2026-12-19: Juan pidió implementar los ADR del plan v1. Pendiente de implementar (ver [`docs/plan-v1.md`](../../docs/plan-v1.md)).
+`Aceptado` el 2026-12-19: Juan pidió implementar los ADR del plan v1. Implementado el 2026-12-19 (ver "Cambios"); cerrar y corregir se exponen con cada subtipo.
 
 ## Fecha
 
@@ -187,7 +187,7 @@ Fase 4 de [`docs/plan-v1.md`](../../docs/plan-v1.md), antes que cualquier tipo d
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
-| | | | |
+| 2026-12-19 | Alta: registro base, historial, anulación, historia de la mascota y registros abiertos | [`0009-clinicalRecords/2026-12-19-alta/`](0009-clinicalRecords/2026-12-19-alta/01-implementacion.md) | Terminado (verificado en vivo por la API; sin prueba en navegador) |
 
 ## ADR relacionados
 

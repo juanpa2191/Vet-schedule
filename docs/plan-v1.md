@@ -83,9 +83,11 @@ Propietarios con alta + consentimiento en una transacción, consentimientos (reg
 
 Hecho: migraciones `0013` a `0015` (propietarios, consentimientos, mascotas, páginas 200–210 y permisos 200–215), módulos `clinical/owners` y `clinical/pets`, pantallas con ficha. Reporte en [`engineering/adr/0007-owners/2026-12-19-alta/`](../engineering/adr/0007-owners/2026-12-19-alta/01-implementacion.md).
 
-### Fase 4: base de la historia clínica (ADR-0009, nivel 3, ~8 fichas)
+### Fase 4: base de la historia clínica (ADR-0009, nivel 3, ~8 fichas) — terminada el 2026-12-19
 
 `tbl_clinical_records` + historial, reglas de transición puras (`clinicalRecordsTerms.js`), anulación, historia de la mascota como línea de tiempo, vista de cambios de un registro, lista de "mis registros abiertos" en el inicio. Spec de workflow ([`WORKFLOW_TEMPLATE`](../engineering/templates/WORKFLOW_TEMPLATE.md)) antes del desglose.
+
+Hecho: migraciones `0016` y `0017`, módulo `clinical/clinicalRecords` con las funciones para los subtipos, historia en la ficha de la mascota y registros abiertos en el inicio. Spec y reporte en [`engineering/adr/0009-clinicalRecords/2026-12-19-alta/`](../engineering/adr/0009-clinicalRecords/2026-12-19-alta/01-implementacion.md).
 
 ### Fase 5: consulta (ADR-0010, nivel 3, ~10 fichas)
 

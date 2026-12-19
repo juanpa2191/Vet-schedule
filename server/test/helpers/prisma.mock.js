@@ -24,6 +24,8 @@ const MODELS = [
   "tbl_owners",
   "tbl_data_consents",
   "tbl_pets",
+  "tbl_clinical_records",
+  "tbl_clinical_record_history",
 ];
 
 export const createPrismaMock = () => {

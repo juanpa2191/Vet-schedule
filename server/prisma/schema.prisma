@@ -148,17 +148,18 @@ model tbl_sessions {
 }
 
 model tbl_status {
-  sta_id       Int            @id
-  sta_key      String         @unique(map: "uq_status_key") @db.VarChar(20)
-  sta_name     String         @db.VarChar(50)
-  tbl_breeds   tbl_breeds[]
-  tbl_clinics  tbl_clinics[]
-  tbl_owners   tbl_owners[]
-  tbl_pets     tbl_pets[]
-  tbl_profiles tbl_profiles[]
-  tbl_species  tbl_species[]
-  tbl_users    tbl_users[]
-  tbl_vaccines tbl_vaccines[]
+  sta_id               Int                    @id
+  sta_key              String                 @unique(map: "uq_status_key") @db.VarChar(20)
+  sta_name             String                 @db.VarChar(50)
+  tbl_breeds           tbl_breeds[]
+  tbl_clinical_records tbl_clinical_records[]
+  tbl_clinics          tbl_clinics[]
+  tbl_owners           tbl_owners[]
+  tbl_pets             tbl_pets[]
+  tbl_profiles         tbl_profiles[]
+  tbl_species          tbl_species[]
+  tbl_users            tbl_users[]
+  tbl_vaccines         tbl_vaccines[]
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -175,65 +176,72 @@ model tbl_user_permissions {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model tbl_users {
-  use_id                      String                 @id @db.Char(36)
-  use_name                    String                 @db.VarChar(100)
-  use_lastname                String                 @db.VarChar(100)
-  use_email                   String                 @db.VarChar(150)
-  use_password                String                 @db.VarChar(100)
-  pro_id                      String                 @db.Char(36)
-  cli_id                      String                 @db.Char(36)
-  sta_id                      Int                    @default(1)
-  use_theme_mode              String                 @default("light") @db.VarChar(5)
-  use_professional_card       String?                @db.VarChar(30)
+  use_id                              String                        @id @db.Char(36)
+  use_name                            String                        @db.VarChar(100)
+  use_lastname                        String                        @db.VarChar(100)
+  use_email                           String                        @db.VarChar(150)
+  use_password                        String                        @db.VarChar(100)
+  pro_id                              String                        @db.Char(36)
+  cli_id                              String                        @db.Char(36)
+  sta_id                              Int                           @default(1)
+  use_theme_mode                      String                        @default("light") @db.VarChar(5)
+  use_professional_card               String?                       @db.VarChar(30)
   /// Columna generada (VIRTUAL): unicidad del correo entre no eliminados. Nunca se escribe.
-  use_email_active            String?                @unique(map: "uq_users_email_active") @db.VarChar(150)
-  use_create_by               String?                @db.Char(36)
-  use_create_at               DateTime?              @default(now()) @db.Timestamp(0)
-  use_update_by               String?                @db.Char(36)
-  use_update_at               DateTime?              @default(now()) @db.Timestamp(0)
-  use_delete_by               String?                @db.Char(36)
-  use_delete_at               DateTime?              @db.Timestamp(0)
-  use_idempotency_key         String?                @unique(map: "uq_users_idempotency_key") @db.Char(36)
-  use_idempotency_hash        String?                @db.Char(64)
-  tbl_audit_log               tbl_audit_log[]
-  tbl_breeds_created          tbl_breeds[]           @relation("BreedCreatedBy")
-  tbl_breeds_deleted          tbl_breeds[]           @relation("BreedDeletedBy")
-  tbl_breeds_updated          tbl_breeds[]           @relation("BreedUpdatedBy")
-  tbl_clinics_created         tbl_clinics[]          @relation("ClinicCreatedBy")
-  tbl_clinics_deleted         tbl_clinics[]          @relation("ClinicDeletedBy")
-  tbl_clinics_updated         tbl_clinics[]          @relation("ClinicUpdatedBy")
-  tbl_data_consents_created   tbl_data_consents[]    @relation("DataConsentCreatedBy")
-  tbl_data_consents_revoked   tbl_data_consents[]    @relation("DataConsentRevokedBy")
-  tbl_login_attempts          tbl_login_attempts?
-  tbl_owners_created          tbl_owners[]           @relation("OwnerCreatedBy")
-  tbl_owners_deleted          tbl_owners[]           @relation("OwnerDeletedBy")
-  tbl_owners_updated          tbl_owners[]           @relation("OwnerUpdatedBy")
-  tbl_pets_created            tbl_pets[]             @relation("PetCreatedBy")
-  tbl_pets_deleted            tbl_pets[]             @relation("PetDeletedBy")
-  tbl_pets_updated            tbl_pets[]             @relation("PetUpdatedBy")
-  tbl_profiles_created        tbl_profiles[]         @relation("ProfileCreatedBy")
-  tbl_profiles_deleted        tbl_profiles[]         @relation("ProfileDeletedBy")
-  tbl_profiles_updated        tbl_profiles[]         @relation("ProfileUpdatedBy")
-  tbl_sessions                tbl_sessions[]
-  tbl_species_created         tbl_species[]          @relation("SpeciesCreatedBy")
-  tbl_species_deleted         tbl_species[]          @relation("SpeciesDeletedBy")
-  tbl_species_updated         tbl_species[]          @relation("SpeciesUpdatedBy")
-  tbl_user_permissions        tbl_user_permissions[]
-  tbl_user_signatures_created tbl_user_signatures[]  @relation("SignatureCreatedBy")
-  tbl_user_signatures_updated tbl_user_signatures[]  @relation("SignatureUpdatedBy")
-  tbl_user_signatures         tbl_user_signatures?   @relation("UserSignature")
-  tbl_clinics                 tbl_clinics            @relation("UserClinic", fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_cli_id")
-  created_by_user             tbl_users?             @relation("UserCreatedBy", fields: [use_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_create_by")
-  tbl_users_created           tbl_users[]            @relation("UserCreatedBy")
-  deleted_by_user             tbl_users?             @relation("UserDeletedBy", fields: [use_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_delete_by")
-  tbl_users_deleted           tbl_users[]            @relation("UserDeletedBy")
-  tbl_profiles                tbl_profiles           @relation("UserProfile", fields: [pro_id], references: [pro_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_pro_id")
-  tbl_status                  tbl_status             @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_sta_id")
-  updated_by_user             tbl_users?             @relation("UserUpdatedBy", fields: [use_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_update_by")
-  tbl_users_updated           tbl_users[]            @relation("UserUpdatedBy")
-  tbl_vaccines_created        tbl_vaccines[]         @relation("VaccineCreatedBy")
-  tbl_vaccines_deleted        tbl_vaccines[]         @relation("VaccineDeletedBy")
-  tbl_vaccines_updated        tbl_vaccines[]         @relation("VaccineUpdatedBy")
+  use_email_active                    String?                       @unique(map: "uq_users_email_active") @db.VarChar(150)
+  use_create_by                       String?                       @db.Char(36)
+  use_create_at                       DateTime?                     @default(now()) @db.Timestamp(0)
+  use_update_by                       String?                       @db.Char(36)
+  use_update_at                       DateTime?                     @default(now()) @db.Timestamp(0)
+  use_delete_by                       String?                       @db.Char(36)
+  use_delete_at                       DateTime?                     @db.Timestamp(0)
+  use_idempotency_key                 String?                       @unique(map: "uq_users_idempotency_key") @db.Char(36)
+  use_idempotency_hash                String?                       @db.Char(64)
+  tbl_audit_log                       tbl_audit_log[]
+  tbl_breeds_created                  tbl_breeds[]                  @relation("BreedCreatedBy")
+  tbl_breeds_deleted                  tbl_breeds[]                  @relation("BreedDeletedBy")
+  tbl_breeds_updated                  tbl_breeds[]                  @relation("BreedUpdatedBy")
+  tbl_clinical_record_history_created tbl_clinical_record_history[] @relation("ClinicalRecordHistoryCreatedBy")
+  tbl_clinical_records_closed         tbl_clinical_records[]        @relation("ClinicalRecordClosedBy")
+  tbl_clinical_records_created        tbl_clinical_records[]        @relation("ClinicalRecordCreatedBy")
+  tbl_clinical_records_deleted        tbl_clinical_records[]        @relation("ClinicalRecordDeletedBy")
+  tbl_clinical_records_updated        tbl_clinical_records[]        @relation("ClinicalRecordUpdatedBy")
+  tbl_clinical_records_as_vet         tbl_clinical_records[]        @relation("ClinicalRecordVet")
+  tbl_clinical_records_voided         tbl_clinical_records[]        @relation("ClinicalRecordVoidedBy")
+  tbl_clinics_created                 tbl_clinics[]                 @relation("ClinicCreatedBy")
+  tbl_clinics_deleted                 tbl_clinics[]                 @relation("ClinicDeletedBy")
+  tbl_clinics_updated                 tbl_clinics[]                 @relation("ClinicUpdatedBy")
+  tbl_data_consents_created           tbl_data_consents[]           @relation("DataConsentCreatedBy")
+  tbl_data_consents_revoked           tbl_data_consents[]           @relation("DataConsentRevokedBy")
+  tbl_login_attempts                  tbl_login_attempts?
+  tbl_owners_created                  tbl_owners[]                  @relation("OwnerCreatedBy")
+  tbl_owners_deleted                  tbl_owners[]                  @relation("OwnerDeletedBy")
+  tbl_owners_updated                  tbl_owners[]                  @relation("OwnerUpdatedBy")
+  tbl_pets_created                    tbl_pets[]                    @relation("PetCreatedBy")
+  tbl_pets_deleted                    tbl_pets[]                    @relation("PetDeletedBy")
+  tbl_pets_updated                    tbl_pets[]                    @relation("PetUpdatedBy")
+  tbl_profiles_created                tbl_profiles[]                @relation("ProfileCreatedBy")
+  tbl_profiles_deleted                tbl_profiles[]                @relation("ProfileDeletedBy")
+  tbl_profiles_updated                tbl_profiles[]                @relation("ProfileUpdatedBy")
+  tbl_sessions                        tbl_sessions[]
+  tbl_species_created                 tbl_species[]                 @relation("SpeciesCreatedBy")
+  tbl_species_deleted                 tbl_species[]                 @relation("SpeciesDeletedBy")
+  tbl_species_updated                 tbl_species[]                 @relation("SpeciesUpdatedBy")
+  tbl_user_permissions                tbl_user_permissions[]
+  tbl_user_signatures_created         tbl_user_signatures[]         @relation("SignatureCreatedBy")
+  tbl_user_signatures_updated         tbl_user_signatures[]         @relation("SignatureUpdatedBy")
+  tbl_user_signatures                 tbl_user_signatures?          @relation("UserSignature")
+  tbl_clinics                         tbl_clinics                   @relation("UserClinic", fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_cli_id")
+  created_by_user                     tbl_users?                    @relation("UserCreatedBy", fields: [use_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_create_by")
+  tbl_users_created                   tbl_users[]                   @relation("UserCreatedBy")
+  deleted_by_user                     tbl_users?                    @relation("UserDeletedBy", fields: [use_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_delete_by")
+  tbl_users_deleted                   tbl_users[]                   @relation("UserDeletedBy")
+  tbl_profiles                        tbl_profiles                  @relation("UserProfile", fields: [pro_id], references: [pro_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_pro_id")
+  tbl_status                          tbl_status                    @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_sta_id")
+  updated_by_user                     tbl_users?                    @relation("UserUpdatedBy", fields: [use_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_update_by")
+  tbl_users_updated                   tbl_users[]                   @relation("UserUpdatedBy")
+  tbl_vaccines_created                tbl_vaccines[]                @relation("VaccineCreatedBy")
+  tbl_vaccines_deleted                tbl_vaccines[]                @relation("VaccineDeletedBy")
+  tbl_vaccines_updated                tbl_vaccines[]                @relation("VaccineUpdatedBy")
 
   @@index([use_email], map: "idx_users_email")
   @@index([pro_id, sta_id], map: "idx_users_profile")
@@ -245,29 +253,30 @@ model tbl_users {
 }
 
 model tbl_clinics {
-  cli_id          String         @id @db.Char(36)
-  cli_name        String         @db.VarChar(150)
-  cli_tax_id      String         @db.VarChar(20)
-  cli_address     String         @db.VarChar(200)
-  cli_city        String         @db.VarChar(100)
-  cli_phone       String         @db.VarChar(30)
-  cli_email       String?        @db.VarChar(150)
-  cli_timezone    String         @default("America/Bogota") @db.VarChar(64)
-  sta_id          Int            @default(1)
-  cli_create_by   String?        @db.Char(36)
-  cli_create_at   DateTime?      @default(now()) @db.Timestamp(0)
-  cli_update_by   String?        @db.Char(36)
-  cli_update_at   DateTime?      @default(now()) @db.Timestamp(0)
-  cli_delete_by   String?        @db.Char(36)
-  cli_delete_at   DateTime?      @db.Timestamp(0)
-  created_by_user tbl_users?     @relation("ClinicCreatedBy", fields: [cli_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_create_by")
-  deleted_by_user tbl_users?     @relation("ClinicDeletedBy", fields: [cli_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_delete_by")
-  tbl_status      tbl_status     @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_sta_id")
-  updated_by_user tbl_users?     @relation("ClinicUpdatedBy", fields: [cli_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_update_by")
-  tbl_owners      tbl_owners[]
-  tbl_pets        tbl_pets[]
-  tbl_users       tbl_users[]    @relation("UserClinic")
-  tbl_vaccines    tbl_vaccines[]
+  cli_id               String                 @id @db.Char(36)
+  cli_name             String                 @db.VarChar(150)
+  cli_tax_id           String                 @db.VarChar(20)
+  cli_address          String                 @db.VarChar(200)
+  cli_city             String                 @db.VarChar(100)
+  cli_phone            String                 @db.VarChar(30)
+  cli_email            String?                @db.VarChar(150)
+  cli_timezone         String                 @default("America/Bogota") @db.VarChar(64)
+  sta_id               Int                    @default(1)
+  cli_create_by        String?                @db.Char(36)
+  cli_create_at        DateTime?              @default(now()) @db.Timestamp(0)
+  cli_update_by        String?                @db.Char(36)
+  cli_update_at        DateTime?              @default(now()) @db.Timestamp(0)
+  cli_delete_by        String?                @db.Char(36)
+  cli_delete_at        DateTime?              @db.Timestamp(0)
+  tbl_clinical_records tbl_clinical_records[]
+  created_by_user      tbl_users?             @relation("ClinicCreatedBy", fields: [cli_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_create_by")
+  deleted_by_user      tbl_users?             @relation("ClinicDeletedBy", fields: [cli_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_delete_by")
+  tbl_status           tbl_status             @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_sta_id")
+  updated_by_user      tbl_users?             @relation("ClinicUpdatedBy", fields: [cli_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_update_by")
+  tbl_owners           tbl_owners[]
+  tbl_pets             tbl_pets[]
+  tbl_users            tbl_users[]            @relation("UserClinic")
+  tbl_vaccines         tbl_vaccines[]
 
   @@index([cli_create_by], map: "tbl_clinics_create_by")
   @@index([cli_delete_by], map: "tbl_clinics_delete_by")
@@ -452,45 +461,47 @@ model tbl_owners {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model tbl_pets {
-  pet_id                   String       @id @db.Char(36)
-  cli_id                   String       @db.Char(36)
-  own_id                   String       @db.Char(36)
-  pet_record_number        Int          @db.UnsignedInt
-  pet_name                 String       @db.VarChar(80)
-  spe_id                   String?      @db.Char(36)
-  pet_species_other        String?      @db.VarChar(80)
-  bre_id                   String?      @db.Char(36)
-  pet_breed_other          String?      @db.VarChar(80)
-  pet_sex                  String       @default("UNKNOWN") @db.VarChar(10)
-  pet_reproductive_status  String       @default("UNKNOWN") @db.VarChar(10)
-  pet_birth_date           DateTime?    @db.Date
-  pet_birth_date_estimated Boolean      @default(false)
-  pet_color                String?      @db.VarChar(80)
-  pet_microchip            String?      @db.VarChar(15)
-  pet_temperament          String?      @db.VarChar(255)
-  pet_diet                 String?      @db.VarChar(255)
-  pet_deceased_at          DateTime?    @db.Date
-  sta_id                   Int          @default(1)
-  pet_microchip_active     String?      @db.VarChar(15)
-  pet_create_by            String?      @db.Char(36)
-  pet_create_at            DateTime?    @default(now()) @db.Timestamp(0)
-  pet_update_by            String?      @db.Char(36)
-  pet_update_at            DateTime?    @default(now()) @db.Timestamp(0)
-  pet_delete_by            String?      @db.Char(36)
-  pet_delete_at            DateTime?    @db.Timestamp(0)
-  pet_idempotency_key      String?      @unique(map: "uq_pets_idempotency_key") @db.Char(36)
-  pet_idempotency_hash     String?      @db.Char(64)
-  tbl_breeds               tbl_breeds?  @relation(fields: [spe_id, bre_id], references: [spe_id, bre_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_breed")
-  tbl_clinics              tbl_clinics  @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_cli_id")
-  created_by_user          tbl_users?   @relation("PetCreatedBy", fields: [pet_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_create_by")
-  deleted_by_user          tbl_users?   @relation("PetDeletedBy", fields: [pet_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_delete_by")
-  tbl_owners               tbl_owners   @relation(fields: [cli_id, own_id], references: [cli_id, own_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_owner")
-  tbl_species              tbl_species? @relation(fields: [spe_id], references: [spe_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_spe_id")
-  tbl_status               tbl_status   @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_sta_id")
-  updated_by_user          tbl_users?   @relation("PetUpdatedBy", fields: [pet_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_update_by")
+  pet_id                   String                 @id @db.Char(36)
+  cli_id                   String                 @db.Char(36)
+  own_id                   String                 @db.Char(36)
+  pet_record_number        Int                    @db.UnsignedInt
+  pet_name                 String                 @db.VarChar(80)
+  spe_id                   String?                @db.Char(36)
+  pet_species_other        String?                @db.VarChar(80)
+  bre_id                   String?                @db.Char(36)
+  pet_breed_other          String?                @db.VarChar(80)
+  pet_sex                  String                 @default("UNKNOWN") @db.VarChar(10)
+  pet_reproductive_status  String                 @default("UNKNOWN") @db.VarChar(10)
+  pet_birth_date           DateTime?              @db.Date
+  pet_birth_date_estimated Boolean                @default(false)
+  pet_color                String?                @db.VarChar(80)
+  pet_microchip            String?                @db.VarChar(15)
+  pet_temperament          String?                @db.VarChar(255)
+  pet_diet                 String?                @db.VarChar(255)
+  pet_deceased_at          DateTime?              @db.Date
+  sta_id                   Int                    @default(1)
+  pet_microchip_active     String?                @db.VarChar(15)
+  pet_create_by            String?                @db.Char(36)
+  pet_create_at            DateTime?              @default(now()) @db.Timestamp(0)
+  pet_update_by            String?                @db.Char(36)
+  pet_update_at            DateTime?              @default(now()) @db.Timestamp(0)
+  pet_delete_by            String?                @db.Char(36)
+  pet_delete_at            DateTime?              @db.Timestamp(0)
+  pet_idempotency_key      String?                @unique(map: "uq_pets_idempotency_key") @db.Char(36)
+  pet_idempotency_hash     String?                @db.Char(64)
+  tbl_clinical_records     tbl_clinical_records[]
+  tbl_breeds               tbl_breeds?            @relation(fields: [spe_id, bre_id], references: [spe_id, bre_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_breed")
+  tbl_clinics              tbl_clinics            @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_cli_id")
+  created_by_user          tbl_users?             @relation("PetCreatedBy", fields: [pet_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_create_by")
+  deleted_by_user          tbl_users?             @relation("PetDeletedBy", fields: [pet_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_delete_by")
+  tbl_owners               tbl_owners             @relation(fields: [cli_id, own_id], references: [cli_id, own_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_owner")
+  tbl_species              tbl_species?           @relation(fields: [spe_id], references: [spe_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_spe_id")
+  tbl_status               tbl_status             @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_sta_id")
+  updated_by_user          tbl_users?             @relation("PetUpdatedBy", fields: [pet_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_update_by")
 
   @@unique([cli_id, pet_microchip_active], map: "uq_pets_clinic_microchip_active")
   @@unique([cli_id, pet_record_number], map: "uq_pets_clinic_record_number")
+  @@unique([cli_id, pet_id], map: "uq_pets_clinic_pet")
   @@index([cli_id, own_id], map: "idx_pets_clinic_owner")
   @@index([cli_id, sta_id, pet_name], map: "idx_pets_clinic_status_name")
   @@index([spe_id, bre_id], map: "idx_pets_species_breed")
@@ -498,4 +509,70 @@ model tbl_pets {
   @@index([pet_delete_by], map: "tbl_pets_delete_by")
   @@index([sta_id], map: "tbl_pets_sta_id")
   @@index([pet_update_by], map: "tbl_pets_update_by")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_clinical_record_history {
+  crh_id               String               @id @db.Char(36)
+  clr_id               String               @db.Char(36)
+  crh_action           String               @db.VarChar(10)
+  crh_state_from       String?              @db.VarChar(10)
+  crh_state_to         String               @db.VarChar(10)
+  crh_reason           String?              @db.VarChar(500)
+  crh_operation_id     String               @db.Char(36)
+  crh_create_by        String?              @db.Char(36)
+  crh_create_at        DateTime             @default(now()) @db.Timestamp(3)
+  crh_idempotency_key  String?              @unique(map: "uq_clinical_record_history_idempotency_key") @db.Char(36)
+  crh_idempotency_hash String?              @db.Char(64)
+  tbl_clinical_records tbl_clinical_records @relation(fields: [clr_id], references: [clr_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_record_history_clr_id")
+  created_by_user      tbl_users?           @relation("ClinicalRecordHistoryCreatedBy", fields: [crh_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_record_history_create_by")
+
+  @@index([clr_id, crh_create_at], map: "idx_clinical_record_history_record")
+  @@index([crh_create_by], map: "tbl_clinical_record_history_create_by")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_clinical_records {
+  clr_id                      String                        @id @db.Char(36)
+  cli_id                      String                        @db.Char(36)
+  pet_id                      String                        @db.Char(36)
+  clr_type                    String                        @db.VarChar(20)
+  clr_state                   String                        @default("OPEN") @db.VarChar(10)
+  clr_attended_at             DateTime                      @db.Timestamp(0)
+  use_id_vet                  String                        @db.Char(36)
+  clr_closed_at               DateTime?                     @db.Timestamp(0)
+  clr_closed_by               String?                       @db.Char(36)
+  clr_voided_at               DateTime?                     @db.Timestamp(0)
+  clr_voided_by               String?                       @db.Char(36)
+  clr_void_reason             String?                       @db.VarChar(500)
+  sta_id                      Int                           @default(1)
+  clr_create_by               String?                       @db.Char(36)
+  clr_create_at               DateTime?                     @default(now()) @db.Timestamp(0)
+  clr_update_by               String?                       @db.Char(36)
+  clr_update_at               DateTime?                     @default(now()) @db.Timestamp(0)
+  clr_delete_by               String?                       @db.Char(36)
+  clr_delete_at               DateTime?                     @db.Timestamp(0)
+  clr_idempotency_key         String?                       @unique(map: "uq_clinical_records_idempotency_key") @db.Char(36)
+  clr_idempotency_hash        String?                       @db.Char(64)
+  tbl_clinical_record_history tbl_clinical_record_history[]
+  tbl_clinics                 tbl_clinics                   @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_cli_id")
+  closed_by_user              tbl_users?                    @relation("ClinicalRecordClosedBy", fields: [clr_closed_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_closed_by")
+  created_by_user             tbl_users?                    @relation("ClinicalRecordCreatedBy", fields: [clr_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_create_by")
+  deleted_by_user             tbl_users?                    @relation("ClinicalRecordDeletedBy", fields: [clr_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_delete_by")
+  tbl_pets                    tbl_pets                      @relation(fields: [cli_id, pet_id], references: [cli_id, pet_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_pet")
+  tbl_status                  tbl_status                    @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_sta_id")
+  updated_by_user             tbl_users?                    @relation("ClinicalRecordUpdatedBy", fields: [clr_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_update_by")
+  vet_user                    tbl_users                     @relation("ClinicalRecordVet", fields: [use_id_vet], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_vet")
+  voided_by_user              tbl_users?                    @relation("ClinicalRecordVoidedBy", fields: [clr_voided_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_voided_by")
+
+  @@unique([clr_id, clr_type], map: "uq_clinical_records_id_type")
+  @@index([cli_id, pet_id, clr_attended_at], map: "idx_clinical_records_pet_attended")
+  @@index([cli_id, use_id_vet, clr_state], map: "idx_clinical_records_vet_state")
+  @@index([clr_closed_by], map: "tbl_clinical_records_closed_by")
+  @@index([clr_create_by], map: "tbl_clinical_records_create_by")
+  @@index([clr_delete_by], map: "tbl_clinical_records_delete_by")
+  @@index([sta_id], map: "tbl_clinical_records_sta_id")
+  @@index([clr_update_by], map: "tbl_clinical_records_update_by")
+  @@index([use_id_vet], map: "tbl_clinical_records_vet")
+  @@index([clr_voided_by], map: "tbl_clinical_records_voided_by")
 }

@@ -28,3 +28,5 @@ Estándar completo: [`engineering/standards/DATABASE_STANDARD.md`](../../enginee
 | INV-D14 | `tbl_pets_owner` (FK `(cli_id, own_id)`): mascota y propietario de la misma clínica (DOM-01); `uq_pets_clinic_record_number` (DOM-11) | `0014_pets.sql` |
 | INV-D15 | `ck_pets_species_one`, `ck_pets_breed_at_most_one`, `ck_pets_breed_needs_species` y FK `(spe_id, bre_id)`: especie del catálogo o escrita, raza de esa especie (DOM-07) | `0014_pets.sql` |
 | INV-D16 | `ck_pets_microchip` (15 dígitos), `uq_pets_clinic_microchip_active`, `ck_pets_deceased_after_birth`, `ck_pets_estimated_needs_date` | `0014_pets.sql` |
+| INV-D17 | `ck_clinical_records_never_deleted` (DOM-03), `ck_clinical_records_closed` y `ck_clinical_records_voided` (DOM-05), `ck_clinical_records_type` y `_state` | `0016_clinical_records.sql` |
+| INV-D18 | `tbl_clinical_records_pet` (FK `(cli_id, pet_id)`) y `uq_clinical_records_id_type` para la FK de cada subtipo (DOM-08); `ck_clinical_record_history_reason`: corregir y anular llevan motivo | `0016_clinical_records.sql` |

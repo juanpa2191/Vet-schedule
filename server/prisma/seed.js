@@ -29,13 +29,13 @@ export const SEED_PROFILES = Object.freeze([
     pro_id: "00000000-0000-7000-8000-000000000002",
     pro_name: "Veterinario",
     pro_description: "Atiende pacientes y firma los registros clínicos",
-    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 215],
+    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 215, 220, 221],
   },
   {
     pro_id: "00000000-0000-7000-8000-000000000003",
     pro_name: "Auxiliar",
     pro_description: "Recepción, agenda y apoyo en la atención",
-    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212],
+    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 220],
   },
 ]);
 
@@ -99,6 +99,8 @@ export const SEED_PERMISSIONS = Object.freeze([
   { per_id: 213, pag_id: 210, per_key: "clinical.pets.delete", per_name: "Eliminar mascotas" },
   { per_id: 214, pag_id: 210, per_key: "clinical.pets.changeStatus", per_name: "Activar o desactivar mascotas" },
   { per_id: 215, pag_id: 210, per_key: "clinical.pets.deceased", per_name: "Registrar el fallecimiento" },
+  { per_id: 220, pag_id: 210, per_key: "clinical.clinicalRecords.view", per_name: "Ver la historia clínica" },
+  { per_id: 221, pag_id: 210, per_key: "clinical.clinicalRecords.void", per_name: "Anular un registro clínico" },
 ]);
 
 /** Qué permiso hace visible cada página del menú. */
