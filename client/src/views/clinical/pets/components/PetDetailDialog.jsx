@@ -1,0 +1,156 @@
+// Ficha de la mascota (ADR-0008): datos, propietario y edad calculada por el servidor. La historia,
+// las vacunas y las citas llegan con sus ADR. Con permiso se registra, corrige o quita el fallecimiento.
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
+import { Button, Chip, Grid, Stack } from '@mui/material';
+import { getPetAPI, setDeceasedPetAPI } from 'api/requests/petsApi';
+import useCanDo from 'hooks/useCanDo';
+import BaseDialog from 'ui-component/extended/BaseDialog';
+import LabelValue from 'ui-component/display/LabelValue';
+import DateField from 'ui-component/forms/DateField';
+import SubCard from 'ui-component/cards/SubCard';
+import { fDateOnly } from 'utils/formatDate';
+import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
+import { ageLabel, optionLabel, REPRODUCTIVE_OPTIONS, SEX_OPTIONS } from '../petTerms';
+
+const HALF = { xs: 12, sm: 6 };
+
+// open(row, onChanged): `onChanged` recarga el listado después de registrar el fallecimiento.
+const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
+  const canDo = useCanDo();
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [pet, setPet] = useState(null);
+  const [editingDeath, setEditingDeath] = useState(false);
+  const onChanged = useRef(null);
+  const methods = useForm({ defaultValues: { deceasedAt: null } });
+
+  const load = async (petId) => {
+    setLoading(true);
+    try {
+      const { data } = await getPetAPI(petId);
+      setPet(data);
+      methods.reset({ deceasedAt: data.deceasedAt });
+    } catch (err) {
+      showError(apiErrorMessage(err, 'No se pudo cargar la mascota.'));
+      setOpen(false);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useImperativeHandle(ref, () => ({
+    open(row, changed) {
+      onChanged.current = changed ?? null;
+      setPet(null);
+      setEditingDeath(false);
+      setOpen(true);
+      load(row.petId);
+    }
+  }));
+
+  const saveDeath = (deceasedAt) =>
+    methods.handleSubmit(async () => {
+      try {
+        const { data } = await setDeceasedPetAPI(pet.petId, deceasedAt === undefined ? methods.getValues('deceasedAt') : deceasedAt);
+        showSuccess(data.message);
+        setEditingDeath(false);
+        load(pet.petId);
+        onChanged.current?.();
+      } catch (err) {
+        showError(apiErrorMessage(err, 'No se pudo guardar la fecha.'));
+      }
+    })();
+
+  let birth = null;
+  if (pet?.birthDate) birth = pet.birthDateEstimated ? `${fDateOnly(pet.birthDate)} (aproximada)` : fDateOnly(pet.birthDate);
+
+  return (
+    <BaseDialog
+      open={open}
+      title={pet ? `${pet.name} · historia ${pet.recordNumber}` : 'Mascota'}
+      onClose={() => setOpen(false)}
+      onSubmit={(event) => event.preventDefault()}
+      loading={loading}
+      hideSubmit
+      maxWidth="md"
+      fullScreenOnMobile
+    >
+      {pet && (
+        <Stack spacing={2}>
+          {pet.deceasedAt && <Chip color="default" label={`Falleció el ${fDateOnly(pet.deceasedAt)}`} sx={{ alignSelf: 'flex-start' }} />}
+          <Grid container spacing={2}>
+            <Grid size={HALF}>
+              <LabelValue label="Especie" value={pet.speciesName} />
+            </Grid>
+            <Grid size={HALF}>
+              <LabelValue label="Raza" value={pet.breedName} />
+            </Grid>
+            <Grid size={HALF}>
+              <LabelValue label="Sexo" value={optionLabel(SEX_OPTIONS, pet.sex)} />
+            </Grid>
+            <Grid size={HALF}>
+              <LabelValue label="Estado reproductivo" value={optionLabel(REPRODUCTIVE_OPTIONS, pet.reproductiveStatus)} />
+            </Grid>
+            <Grid size={HALF}>
+              <LabelValue label="Nacimiento" value={birth} />
+            </Grid>
+            <Grid size={HALF}>
+              <LabelValue label="Edad" value={pet.age ? ageLabel(pet.age) : null} />
+            </Grid>
+            <Grid size={HALF}>
+              <LabelValue label="Color" value={pet.color} />
+            </Grid>
+            <Grid size={HALF}>
+              <LabelValue label="Microchip" value={pet.microchip} />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <LabelValue label="Temperamento" value={pet.temperament} />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <LabelValue label="Alimentación" value={pet.diet} />
+            </Grid>
+          </Grid>
+          <SubCard title="Propietario">
+            <Grid container spacing={2}>
+              <Grid size={HALF}>
+                <LabelValue label="Nombre" value={pet.ownerName} />
+              </Grid>
+              <Grid size={HALF}>
+                <LabelValue label="Móvil" value={pet.ownerMobile} />
+              </Grid>
+            </Grid>
+          </SubCard>
+          {canDo('clinical.pets.deceased') && (
+            <SubCard title="Fallecimiento">
+              {editingDeath ? (
+                <FormProvider {...methods}>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
+                    <DateField name="deceasedAt" label="Fecha de fallecimiento" rules={{ required: 'Falta la fecha.' }} disableFuture />
+                    <Button variant="contained" onClick={() => saveDeath()}>
+                      Guardar
+                    </Button>
+                    <Button onClick={() => setEditingDeath(false)}>Cancelar</Button>
+                  </Stack>
+                </FormProvider>
+              ) : (
+                <Stack direction="row" spacing={1}>
+                  <Button size="small" onClick={() => setEditingDeath(true)}>
+                    {pet.deceasedAt ? 'Corregir la fecha' : 'Registrar fallecimiento'}
+                  </Button>
+                  {pet.deceasedAt && (
+                    <Button size="small" color="error" onClick={() => saveDeath(null)}>
+                      Quitar
+                    </Button>
+                  )}
+                </Stack>
+              )}
+            </SubCard>
+          )}
+        </Stack>
+      )}
+    </BaseDialog>
+  );
+});
+
+export default PetDetailDialog;

@@ -23,3 +23,8 @@ Estándar completo: [`engineering/standards/DATABASE_STANDARD.md`](../../enginee
 | INV-D09 | `uq_species_name_active`: nombre de especie único entre no eliminadas (ADR-0006) | `0009_veterinary_catalogs.sql` |
 | INV-D10 | `uq_breeds_species_name_active`: nombre de raza único dentro de su especie entre no eliminadas | `0009_veterinary_catalogs.sql` |
 | INV-D11 | `uq_vaccines_clinic_name_active`: nombre de vacuna único en la clínica entre no eliminadas; `ck_vaccines_booster_days`: refuerzo vacío o de 1 a 1095 días | `0009_veterinary_catalogs.sql` |
+| INV-D12 | `uq_owners_clinic_document_active`: documento de propietario único por clínica entre no eliminados (ADR-0007); `ck_owners_document_type` | `0013_owners_consents.sql` |
+| INV-D13 | `ck_data_consents_method` y `ck_data_consents_revoked`: método conocido; revocado ⇔ fecha, motivo y autor | `0013_owners_consents.sql` |
+| INV-D14 | `tbl_pets_owner` (FK `(cli_id, own_id)`): mascota y propietario de la misma clínica (DOM-01); `uq_pets_clinic_record_number` (DOM-11) | `0014_pets.sql` |
+| INV-D15 | `ck_pets_species_one`, `ck_pets_breed_at_most_one`, `ck_pets_breed_needs_species` y FK `(spe_id, bre_id)`: especie del catálogo o escrita, raza de esa especie (DOM-07) | `0014_pets.sql` |
+| INV-D16 | `ck_pets_microchip` (15 dígitos), `uq_pets_clinic_microchip_active`, `ck_pets_deceased_after_birth`, `ck_pets_estimated_needs_date` | `0014_pets.sql` |

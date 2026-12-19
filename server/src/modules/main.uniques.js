@@ -8,6 +8,8 @@ import permissionsUniques from "./security/permissions/permissions.uniques.js";
 import speciesUniques from "./admin/species/species.uniques.js";
 import breedsUniques from "./admin/breeds/breeds.uniques.js";
 import vaccinesUniques from "./admin/vaccines/vaccines.uniques.js";
+import ownersUniques from "./clinical/owners/owners.uniques.js";
+import petsUniques from "./clinical/pets/pets.uniques.js";
 
 export const UNIQUES = mergeUniques(
   CORE_UNIQUES,
@@ -17,5 +19,7 @@ export const UNIQUES = mergeUniques(
   permissionsUniques,
   speciesUniques,
   breedsUniques,
-  vaccinesUniques
+  vaccinesUniques,
+  ownersUniques,
+  petsUniques
 );

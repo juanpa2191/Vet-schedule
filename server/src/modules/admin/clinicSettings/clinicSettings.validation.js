@@ -1,6 +1,8 @@
 import { body } from "express-validator";
 import { optionalText, requiredText } from "../../../common/utils/validation.utils.js";
-import { isValidNit, isValidPhone, isValidTimezone } from "./clinicSettingsTerms.js";
+import { isValidNit } from "../../../common/utils/taxId.utils.js";
+import { isValidPhone } from "../../../common/utils/phone.utils.js";
+import { isValidTimezone } from "./clinicSettingsTerms.js";
 
 export const saveClinicSettingsSchema = [
   requiredText("name", "El nombre", 150),

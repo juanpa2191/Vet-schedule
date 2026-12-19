@@ -19,6 +19,8 @@ import { isId } from "../utils/id.utils.js";
 export const LOCK_ORDER = Object.freeze([
   // — raíces del dominio del proyecto (DEC-043) —
   "CLINICA",
+  "PROPIETARIO",
+  "MASCOTA",
   "PERFIL",
   "USUARIO",
   // — catálogos (DEC-019) —
@@ -34,6 +36,8 @@ export const LOCK_ORDER = Object.freeze([
  */
 export const LOCKABLE = Object.freeze({
   CLINICA: { table: "tbl_clinics", idColumn: "cli_id", idType: "uuid" },
+  PROPIETARIO: { table: "tbl_owners", idColumn: "own_id", idType: "uuid" },
+  MASCOTA: { table: "tbl_pets", idColumn: "pet_id", idType: "uuid" },
   PERFIL: { table: "tbl_profiles", idColumn: "pro_id", idType: "uuid" },
   USUARIO: { table: "tbl_users", idColumn: "use_id", idType: "uuid" },
   ESPECIE: { table: "tbl_species", idColumn: "spe_id", idType: "uuid" },

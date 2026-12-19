@@ -77,9 +77,11 @@ Cada fase termina con lint, tests y QA funcional en verde. Antes de cada una se 
 
 Hecho: migraciones `0009` a `0012` (tablas, 10 especies, 25 razas, 5 vacunas, páginas 102–104 y permisos 110–134), patrón de catálogos en servidor y cliente, y las tres pantallas. Reporte en [`engineering/adr/0006-veterinaryCatalogs/2026-12-19-alta/`](../engineering/adr/0006-veterinaryCatalogs/2026-12-19-alta/01-implementacion.md).
 
-### Fase 3: propietarios y mascotas (ADR-0007, ADR-0008, nivel 2, ~16 fichas)
+### Fase 3: propietarios y mascotas (ADR-0007, ADR-0008, nivel 2, ~16 fichas) — terminada el 2026-12-19
 
 Propietarios con alta + consentimiento en una transacción, consentimientos (registrar, revocar), mascotas con número de historia, edad estimada (`petsTerms.js`), fallecimiento y cambio de propietario; ficha de la mascota (sin historia todavía).
+
+Hecho: migraciones `0013` a `0015` (propietarios, consentimientos, mascotas, páginas 200–210 y permisos 200–215), módulos `clinical/owners` y `clinical/pets`, pantallas con ficha. Reporte en [`engineering/adr/0007-owners/2026-12-19-alta/`](../engineering/adr/0007-owners/2026-12-19-alta/01-implementacion.md).
 
 ### Fase 4: base de la historia clínica (ADR-0009, nivel 3, ~8 fichas)
 

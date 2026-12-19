@@ -3,7 +3,7 @@
 import { jest } from "@jest/globals";
 import { transactionRawMocks } from "./transaction.mock.js";
 
-const MODEL_METHODS = ["findUnique", "findFirst", "findMany", "count", "create", "createMany", "update", "updateMany", "upsert", "deleteMany", "groupBy"];
+const MODEL_METHODS = ["findUnique", "findFirst", "findMany", "count", "create", "createMany", "update", "updateMany", "upsert", "deleteMany", "groupBy", "aggregate"];
 const MODELS = [
   "tbl_users",
   "tbl_profiles",
@@ -21,6 +21,9 @@ const MODELS = [
   "tbl_species",
   "tbl_breeds",
   "tbl_vaccines",
+  "tbl_owners",
+  "tbl_data_consents",
+  "tbl_pets",
 ];
 
 export const createPrismaMock = () => {

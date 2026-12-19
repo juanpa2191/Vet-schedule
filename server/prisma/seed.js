@@ -29,13 +29,13 @@ export const SEED_PROFILES = Object.freeze([
     pro_id: "00000000-0000-7000-8000-000000000002",
     pro_name: "Veterinario",
     pro_description: "Atiende pacientes y firma los registros clínicos",
-    perIds: [1, 100, 110, 120, 130],
+    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 215],
   },
   {
     pro_id: "00000000-0000-7000-8000-000000000003",
     pro_name: "Auxiliar",
     pro_description: "Recepción, agenda y apoyo en la atención",
-    perIds: [1, 100, 110, 120, 130],
+    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212],
   },
 ]);
 
@@ -50,6 +50,9 @@ export const SEED_PAGES = Object.freeze([
   { pag_id: 102, pag_parent: 100, pag_name: "Especies", pag_url: "/admin/species", pag_icon: "Pets", pag_order: 2, pag_type: "item" },
   { pag_id: 103, pag_parent: 100, pag_name: "Razas", pag_url: "/admin/breeds", pag_icon: "Category", pag_order: 3, pag_type: "item" },
   { pag_id: 104, pag_parent: 100, pag_name: "Vacunas", pag_url: "/admin/vaccines", pag_icon: "Vaccines", pag_order: 4, pag_type: "item" },
+  { pag_id: 200, pag_parent: null, pag_name: "Pacientes", pag_url: null, pag_icon: null, pag_order: 20, pag_type: "group" },
+  { pag_id: 201, pag_parent: 200, pag_name: "Propietarios", pag_url: "/clinical/owners", pag_icon: "People", pag_order: 1, pag_type: "item" },
+  { pag_id: 210, pag_parent: 200, pag_name: "Mascotas", pag_url: "/clinical/pets", pag_icon: "Pets", pag_order: 2, pag_type: "item" },
 ]);
 
 /** per_key coincide con la ruta en PERMISSIONS; pag_id, la página donde se administra. */
@@ -84,6 +87,18 @@ export const SEED_PERMISSIONS = Object.freeze([
   { per_id: 132, pag_id: 104, per_key: "admin.vaccines.edit", per_name: "Editar vacunas" },
   { per_id: 133, pag_id: 104, per_key: "admin.vaccines.delete", per_name: "Eliminar vacunas" },
   { per_id: 134, pag_id: 104, per_key: "admin.vaccines.changeStatus", per_name: "Activar o desactivar vacunas" },
+  { per_id: 200, pag_id: 201, per_key: "clinical.owners.view", per_name: "Ver propietarios" },
+  { per_id: 201, pag_id: 201, per_key: "clinical.owners.create", per_name: "Crear propietarios" },
+  { per_id: 202, pag_id: 201, per_key: "clinical.owners.edit", per_name: "Editar propietarios" },
+  { per_id: 203, pag_id: 201, per_key: "clinical.owners.delete", per_name: "Eliminar propietarios" },
+  { per_id: 204, pag_id: 201, per_key: "clinical.owners.changeStatus", per_name: "Activar o desactivar propietarios" },
+  { per_id: 205, pag_id: 201, per_key: "clinical.owners.consent", per_name: "Registrar o revocar el consentimiento de datos" },
+  { per_id: 210, pag_id: 210, per_key: "clinical.pets.view", per_name: "Ver mascotas" },
+  { per_id: 211, pag_id: 210, per_key: "clinical.pets.create", per_name: "Crear mascotas" },
+  { per_id: 212, pag_id: 210, per_key: "clinical.pets.edit", per_name: "Editar mascotas" },
+  { per_id: 213, pag_id: 210, per_key: "clinical.pets.delete", per_name: "Eliminar mascotas" },
+  { per_id: 214, pag_id: 210, per_key: "clinical.pets.changeStatus", per_name: "Activar o desactivar mascotas" },
+  { per_id: 215, pag_id: 210, per_key: "clinical.pets.deceased", per_name: "Registrar el fallecimiento" },
 ]);
 
 /** Qué permiso hace visible cada página del menú. */
@@ -95,6 +110,8 @@ export const SEED_PAGE_PERMISSIONS = Object.freeze([
   { pag_id: 102, per_id: 110 },
   { pag_id: 103, per_id: 120 },
   { pag_id: 104, per_id: 130 },
+  { pag_id: 201, per_id: 200 },
+  { pag_id: 210, per_id: 210 },
 ]);
 
 const isViewPermission = (perKey) => perKey.endsWith(".view");

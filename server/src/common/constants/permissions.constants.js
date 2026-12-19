@@ -16,6 +16,10 @@ export const PERMISSIONS = Object.freeze({
     breeds: Object.freeze({ view: 120, create: 121, edit: 122, delete: 123, changeStatus: 124 }),
     vaccines: Object.freeze({ view: 130, create: 131, edit: 132, delete: 133, changeStatus: 134 }),
   }),
+  clinical: Object.freeze({
+    owners: Object.freeze({ view: 200, create: 201, edit: 202, delete: 203, changeStatus: 204, consent: 205 }),
+    pets: Object.freeze({ view: 210, create: 211, edit: 212, delete: 213, changeStatus: 214, deceased: 215 }),
+  }),
   security: Object.freeze({
     users: Object.freeze({ view: 10, create: 11, edit: 12, delete: 13, changeStatus: 14, assign: 15 }),
     profiles: Object.freeze({ view: 20, create: 21, edit: 22, delete: 23, changeStatus: 24, assign: 25 }),

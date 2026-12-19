@@ -3,6 +3,9 @@
 // escritura recarga la página actual, para que los conteos sigan exactos.
 // Las columnas de estado y última modificación las agrega MasterPage. `permissions` es la ruta del
 // catálogo de permisos ('admin.species'); `filterFields` acepta `loadOptions()` para un 'select'.
+// Extensiones (DEC-021): `dialog`, un diálogo propio con la misma ref (newItem / editItem) y
+// `onSaved`, para un registro que no es catálogo pero comparte el listado; `extraActions(row, reload)`,
+// acciones de la fila antes de las estándar (ver ficha, consentimiento…).
 import PropTypes from 'prop-types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, Stack } from '@mui/material';
@@ -59,7 +62,9 @@ export default function MasterPage({
   rowLabel = (row) => row.name,
   label,
   labelPlural,
-  feminine = false
+  feminine = false,
+  dialog: CustomDialog,
+  extraActions
 }) {
   const canDo = useCanDo();
   const dialog = useRef(null);
@@ -87,6 +92,7 @@ export default function MasterPage({
     (row) => {
       const active = row.staId === STATUS.ACTIVE;
       return [
+        ...(extraActions ? extraActions(row, reload) : []),
         {
           label: 'Editar',
           icon: <EditIcon fontSize="small" />,
@@ -122,7 +128,7 @@ export default function MasterPage({
         }
       ];
     },
-    [api, canDo, idField, label, permissions, rowLabel, run, the]
+    [api, canDo, extraActions, idField, label, permissions, reload, rowLabel, run, the]
   );
 
   const canCreate = canDo(`${permissions}.create`);
@@ -163,7 +169,11 @@ export default function MasterPage({
         emptyMessage={hasFilters ? `${none} ${label} coincide con los filtros.` : `Todavía no hay ${labelPlural}.`}
         emptyAction={!hasFilters && createButton}
       />
-      <MasterDialog ref={dialog} api={api} idField={idField} fields={formFields} label={label} feminine={feminine} onSaved={reload} />
+      {CustomDialog ? (
+        <CustomDialog ref={dialog} onSaved={reload} />
+      ) : (
+        <MasterDialog ref={dialog} api={api} idField={idField} fields={formFields} label={label} feminine={feminine} onSaved={reload} />
+      )}
     </MainCard>
   );
 }
@@ -175,18 +185,20 @@ MasterPage.propTypes = {
   idField: PropTypes.string.isRequired,
   api: PropTypes.shape({
     pagination: PropTypes.func.isRequired,
-    get: PropTypes.func.isRequired,
-    save: PropTypes.func.isRequired,
+    get: PropTypes.func,
+    save: PropTypes.func,
     changeStatus: PropTypes.func.isRequired,
     remove: PropTypes.func.isRequired
   }).isRequired,
   permissions: PropTypes.string.isRequired,
   columns: PropTypes.array.isRequired,
   filterFields: PropTypes.array,
-  formFields: PropTypes.array.isRequired,
+  formFields: PropTypes.array,
   defaultSort: PropTypes.string,
   rowLabel: PropTypes.func,
   label: PropTypes.string.isRequired,
   labelPlural: PropTypes.string.isRequired,
-  feminine: PropTypes.bool
+  feminine: PropTypes.bool,
+  dialog: PropTypes.elementType,
+  extraActions: PropTypes.func
 };
