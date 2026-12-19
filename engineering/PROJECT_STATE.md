@@ -57,13 +57,14 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Estado | ADR |
 | --- | --- |
 | Aceptado (base de la plantilla, pendiente de confirmar al adoptar) | ADR-0001 (salvo recuperación por correo y MFA), ADR-0002, ADR-0003, ADR-0004 |
-| Propuesto | ADR-0005 a ADR-0013 (dominio veterinario) |
+| Propuesto | ADR-0005 a ADR-0014 (dominio veterinario) |
 
 ## Pendiente de decidir
 
 | Tema | Por qué importa |
 | --- | --- |
-| Aprobación de los ADR 0005–0013 y de DEC-042 (área `clinical`) y DEC-043 (nombres) | Sin ellas no empieza ninguna fase del plan |
+| Aprobación de los ADR 0005–0014 y de DEC-042 (área `clinical`) y DEC-043 (nombres) | Sin ellas no empieza ninguna fase del plan |
+| Tablas base de la plantilla a UUID o enteras | Recomendado: enteras; el dominio usa UUID v7 (ADR-0014) |
 | Una o varias clínicas en la v1 | Recomendado: una, con `cli_id` en las raíces (ADR-0005) |
 | Matriz de permisos por rol | Fase 1 (ADR-0005) |
 | Uno o varios propietarios por mascota | Recomendado: uno (ADR-0008) |

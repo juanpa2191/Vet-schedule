@@ -1,16 +1,18 @@
 # DEC-043 — Nombres, prefijos, bloqueos y rangos de permisos del dominio veterinario
 
-**Fecha:** 2026-12-19 · **Tipo:** Propuesta (pasa a Obligatoria al implementarse) · **ADR:** [0005](../adr/0005-clinicSettings.md) a [0013](../adr/0013-appointments.md)
+**Fecha:** 2026-12-19 · **Tipo:** Propuesta (pasa a Obligatoria al implementarse) · **ADR:** [0005](../adr/0005-clinicSettings.md) a [0014](../adr/0014-domainIds.md)
 
 ## Contexto
 
 [DEC-017](DEC-017-areas-idioma-nombres.md) pide fijar módulo, tabla, prefijo y entidad de bloqueo antes de construir, y [DEC-010](DEC-010-nombres-tablas-columnas.md) pide un prefijo de tres letras libre por tabla. Prefijos ya usados por la plantilla (verificado en `bdtemplate.sql`): `aud`, `lat`, `pag`, `per`, `pro`, `ses`, `sta`, `use`, `usp`.
 
-El documento de alcance usaba nombres en español e ids UUID. Aquí se pasan a las convenciones de la plantilla: nombres técnicos en inglés, ids enteros autoincrementales con el prefijo de la tabla.
+El documento de alcance usaba nombres en español e ids UUID. Aquí los nombres pasan a las convenciones de la plantilla (en inglés, con el prefijo de la tabla) y los ids se quedan en UUID, como pidió Juan el 2026-12-19 ([ADR-0014](../adr/0014-domainIds.md)).
 
 ## Decisión
 
 ### Tablas
+
+Todas con clave primaria `<pre>_id char(36)`, UUID versión 7 generado por `newId()` en el servidor; el id viaja en la API como texto ([ADR-0014](../adr/0014-domainIds.md)). Las columnas que apuntan a `tbl_users` (autoría, `use_id_vet`) siguen enteras mientras las tablas base no cambien.
 
 | Módulo | Tabla | Prefijo | Id en la API | Entidad de bloqueo | ADR |
 | --- | --- | --- | --- | --- | --- |
@@ -62,13 +64,13 @@ Los `per_id` exactos y sus `per_key` los fija la ficha de semilla de cada módul
 
 ## Descartado
 
-- **Ids UUID** (documento de alcance): la plantilla usa enteros en todas sus tablas, sus FK de autoría y su bloqueo; mezclar los dos tipos complica todo sin ganancia para una sola clínica.
+- **Ids enteros en el dominio:** era la primera propuesta, para seguir a la plantilla; Juan pidió UUID ([ADR-0014](../adr/0014-domainIds.md)).
 - **Nombres en español** (`Mascota`, `RegistroClinico`): DEC-017 los fija en inglés; las pantallas siguen en español.
 
 ## Qué implica
 
 - Antes de crear una tabla de esta lista, verificar de nuevo que el prefijo siga libre.
-- Toda raíz se agrega a `LOCKABLE` y a `LOCK_ORDER` en `transaction.service.js`, y se actualiza ADR-0004.
+- Toda raíz se agrega a `LOCKABLE` (con `idType: "uuid"`) y a `LOCK_ORDER` en `transaction.service.js`, y se actualiza ADR-0004.
 
 ## Dónde
 

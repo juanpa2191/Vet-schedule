@@ -19,7 +19,7 @@ El alcance aprobado se mantiene. Estos puntos del documento de alcance cambian d
 
 | Documento de alcance | En este proyecto | Por qué |
 | --- | --- | --- |
-| Ids UUID | Enteros autoincrementales con prefijo de tabla (`pet_id`, `own_id`) | Toda la plantilla (FK de autoría, bloqueos) usa enteros ([DEC-043](../engineering/decisiones/DEC-043-nombres-dominio-veterinaria.md)) |
+| Ids UUID | UUID versión 7 en `char(36)`, generado en el servidor, con prefijo de tabla (`pet_id`, `own_id`); las tablas base de la plantilla siguen con enteros | Juan pidió UUID el 2026-12-19; la versión 7 no fragmenta el índice ([ADR-0014](../engineering/adr/0014-domainIds.md)) |
 | Nombres en español (`Mascota`, `RegistroClinico`) | En inglés en el código y la BD (`tbl_pets`, `tbl_clinical_records`); en español en pantalla | [DEC-017](../engineering/decisiones/DEC-017-areas-idioma-nombres.md) |
 | Campo `rol` con tres valores | Tres **perfiles** sembrados: Administrador, Veterinario y Auxiliar | La plantilla ya trae perfiles y permisos ([ADR-0005](../engineering/adr/0005-clinicSettings.md)) |
 | `clinica_id` en todas las tablas | `cli_id` solo en las raíces; los hijos lo heredan | Misma protección con menos columnas ([ADR-0005](../engineering/adr/0005-clinicSettings.md)) |
@@ -31,15 +31,16 @@ El alcance aprobado se mantiene. Estos puntos del documento de alcance cambian d
 
 Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 
-1. **Aceptar los ADR 0005 a 0013 y las fichas DEC-042 y DEC-043** (todo en estado *Propuesto*). Bloquea su fase.
-2. **Una o varias clínicas:** recomiendo una en la v1, con `cli_id` preparado para crecer (ADR-0005). Bloquea la fase 1.
-3. **Matriz de permisos por rol** de ADR-0005, sobre todo: ¿el auxiliar registra vacunas? ¿el veterinario puede anular sus registros? Bloquea la fase 1.
-4. **Un propietario por mascota:** recomiendo uno, como OkVet, con el contacto autorizado para la pareja o el familiar (ADR-0008). Bloquea la fase 3.
-5. **Desparasitación en la v1:** es el tipo más barato de sumar (casi igual a la vacunación). Si entra, es una ficha más en la fase 6.
-6. **Dependencia `pdfkit`** para la fórmula en PDF (ADR-0012). Bloquea la fase 6.
-7. **Licencia de Dandelion Pro** para este proyecto, o reemplazar sus imágenes ([DEC-038](../engineering/decisiones/DEC-038-dandelion-base-visual.md)). Antes de publicar.
-8. **ADR y DEC base de la plantilla** (0001 a 0004, DEC-001 a DEC-041): aceptarlos como están o reemplazar alguno ([`engineering/README`](../engineering/README.md), "Cómo usar esta plantilla"). Recomiendo aceptarlos todos.
-9. **Pendiente legal** (con un abogado, no bloquea el código): tiempo de conservación de la historia clínica, supresión de datos con historia asociada (Ley 1581), validez de la firma escaneada y fórmulas de medicamentos de control especial.
+1. **Aceptar los ADR 0005 a 0014 y las fichas DEC-042 y DEC-043** (todo en estado *Propuesto*). Bloquea su fase.
+2. **¿Las tablas base (usuarios, perfiles, sesiones, bitácora) también a UUID?** Recomiendo que no: es reescribir las FK de toda la base y tocar la autenticación, sin ganancia para el dominio (ADR-0014, "Pendiente"). Bloquea la fase 1.
+3. **Una o varias clínicas:** recomiendo una en la v1, con `cli_id` preparado para crecer (ADR-0005). Bloquea la fase 1.
+4. **Matriz de permisos por rol** de ADR-0005, sobre todo: ¿el auxiliar registra vacunas? ¿el veterinario puede anular sus registros? Bloquea la fase 1.
+5. **Un propietario por mascota:** recomiendo uno, como OkVet, con el contacto autorizado para la pareja o el familiar (ADR-0008). Bloquea la fase 3.
+6. **Desparasitación en la v1:** es el tipo más barato de sumar (casi igual a la vacunación). Si entra, es una ficha más en la fase 6.
+7. **Dependencia `pdfkit`** para la fórmula en PDF (ADR-0012). Bloquea la fase 6.
+8. **Licencia de Dandelion Pro** para este proyecto, o reemplazar sus imágenes ([DEC-038](../engineering/decisiones/DEC-038-dandelion-base-visual.md)). Antes de publicar.
+9. **ADR y DEC base de la plantilla** (0001 a 0004, DEC-001 a DEC-041): aceptarlos como están o reemplazar alguno ([`engineering/README`](../engineering/README.md), "Cómo usar esta plantilla"). Recomiendo aceptarlos todos.
+10. **Pendiente legal** (con un abogado, no bloquea el código): tiempo de conservación de la historia clínica, supresión de datos con historia asociada (Ley 1581), validez de la firma escaneada y fórmulas de medicamentos de control especial.
 
 ## 4. Fases
 
@@ -51,12 +52,13 @@ Cada fase termina con lint, tests y QA funcional en verde. Antes de cada una se 
 | --- | --- | --- |
 | 0.1 | Instalar las skills graphify y caveman, el CLI de graphify y sus hooks | Herramientas |
 | 0.2 | Primer arranque (`npm install`, `npm run dev`, `DATABASE_URL`), CI en verde en el repo nuevo | Infra |
-| 0.3 | Marcar los ADR y DEC base como aceptados (decisión 8) y actualizar `PROJECT_STATE` | Documentación |
+| 0.3 | Marcar los ADR y DEC base como aceptados (decisión 9) y actualizar `PROJECT_STATE` | Documentación |
 
-### Fase 1: clínica, personal y alcance (ADR-0005, nivel 2, ~11 fichas)
+### Fase 1: clínica, personal y alcance (ADR-0005 y ADR-0014, nivel 2, ~12 fichas)
 
 | # | Ficha | Capa |
 | --- | --- | --- |
+| 1.0 | Soporte de UUID en el código común: `newId()` (v7), validadores de UUID, `idType` en `LOCKABLE` de `withLockedTransaction` (ADR-0014) | Servidor |
 | 1.1 | Migración `tbl_clinics` + semilla de la clínica | BD |
 | 1.2 | Migración `ALTER TABLE tbl_users` (`cli_id`, `use_professional_card`) y `tbl_user_signatures` | BD |
 | 1.3 | Semilla de páginas y permisos 100–109; perfiles Veterinario y Auxiliar con su matriz | BD + seed |

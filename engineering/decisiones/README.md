@@ -67,4 +67,4 @@ Desde `DEC-037`.
 | [DEC-040](DEC-040-movil-primero.md) | 2026-12-01 | Móvil primero: cada pantalla se diseña y construye desde el celular | Obligatoria | — |
 | [DEC-041](DEC-041-biblioteca-componentes.md) | 2026-12-01 | Biblioteca de componentes reutilizables y tests del cliente | Obligatoria | — |
 | [DEC-042](DEC-042-area-clinical.md) | 2026-12-19 | Área `clinical` para la atención veterinaria | Propuesta | 0005, 0009 |
-| [DEC-043](DEC-043-nombres-dominio-veterinaria.md) | 2026-12-19 | Nombres, prefijos, bloqueos y rangos de permisos del dominio veterinario | Propuesta | 0005–0013 |
+| [DEC-043](DEC-043-nombres-dominio-veterinaria.md) | 2026-12-19 | Nombres, prefijos, bloqueos y rangos de permisos del dominio veterinario | Propuesta | 0005–0014 |
