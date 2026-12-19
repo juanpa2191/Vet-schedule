@@ -20,3 +20,6 @@ Estándar completo: [`engineering/standards/DATABASE_STANDARD.md`](../../enginee
 | INV-D06 | `tbl_users_cli_id` (`cli_id NOT NULL`): todo usuario pertenece a una clínica (ADR-0005) | `0005_users_clinic_professional.sql` |
 | INV-D07 | `uq_user_signatures_user`: una firma por usuario | `0006_user_signatures.sql` |
 | INV-D08 | `ck_user_signatures_mime` y `ck_user_signatures_size`: firma PNG o JPEG de 1 byte a 200 KB | `0006_user_signatures.sql` |
+| INV-D09 | `uq_species_name_active`: nombre de especie único entre no eliminadas (ADR-0006) | `0009_veterinary_catalogs.sql` |
+| INV-D10 | `uq_breeds_species_name_active`: nombre de raza único dentro de su especie entre no eliminadas | `0009_veterinary_catalogs.sql` |
+| INV-D11 | `uq_vaccines_clinic_name_active`: nombre de vacuna único en la clínica entre no eliminadas; `ck_vaccines_booster_days`: refuerzo vacío o de 1 a 1095 días | `0009_veterinary_catalogs.sql` |

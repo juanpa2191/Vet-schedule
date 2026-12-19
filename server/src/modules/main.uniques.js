@@ -5,5 +5,17 @@ import authUniques from "./auth/auth.uniques.js";
 import usersUniques from "./security/users/users.uniques.js";
 import profilesUniques from "./security/profiles/profiles.uniques.js";
 import permissionsUniques from "./security/permissions/permissions.uniques.js";
+import speciesUniques from "./admin/species/species.uniques.js";
+import breedsUniques from "./admin/breeds/breeds.uniques.js";
+import vaccinesUniques from "./admin/vaccines/vaccines.uniques.js";
 
-export const UNIQUES = mergeUniques(CORE_UNIQUES, authUniques, usersUniques, profilesUniques, permissionsUniques);
+export const UNIQUES = mergeUniques(
+  CORE_UNIQUES,
+  authUniques,
+  usersUniques,
+  profilesUniques,
+  permissionsUniques,
+  speciesUniques,
+  breedsUniques,
+  vaccinesUniques
+);

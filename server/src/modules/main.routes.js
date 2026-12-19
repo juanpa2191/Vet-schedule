@@ -7,6 +7,9 @@ import usersRoutes from "./security/users/users.routes.js";
 import profilesRoutes from "./security/profiles/profiles.routes.js";
 import permissionsRoutes from "./security/permissions/permissions.routes.js";
 import clinicSettingsRoutes from "./admin/clinicSettings/clinicSettings.routes.js";
+import speciesRoutes from "./admin/species/species.routes.js";
+import breedsRoutes from "./admin/breeds/breeds.routes.js";
+import vaccinesRoutes from "./admin/vaccines/vaccines.routes.js";
 
 const router = express.Router();
 
@@ -17,5 +20,8 @@ router.use("/security/users", usersRoutes);
 router.use("/security/profiles", profilesRoutes);
 router.use("/security/permissions", permissionsRoutes);
 router.use("/admin/clinicSettings", clinicSettingsRoutes);
+router.use("/admin/species", speciesRoutes);
+router.use("/admin/breeds", breedsRoutes);
+router.use("/admin/vaccines", vaccinesRoutes);
 
 export default router;

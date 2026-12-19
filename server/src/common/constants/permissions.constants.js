@@ -12,6 +12,9 @@ export const PERMISSIONS = Object.freeze({
   }),
   admin: Object.freeze({
     clinicSettings: Object.freeze({ view: 100, edit: 101 }),
+    species: Object.freeze({ view: 110, create: 111, edit: 112, delete: 113, changeStatus: 114 }),
+    breeds: Object.freeze({ view: 120, create: 121, edit: 122, delete: 123, changeStatus: 124 }),
+    vaccines: Object.freeze({ view: 130, create: 131, edit: 132, delete: 133, changeStatus: 134 }),
   }),
   security: Object.freeze({
     users: Object.freeze({ view: 10, create: 11, edit: 12, delete: 13, changeStatus: 14, assign: 15 }),

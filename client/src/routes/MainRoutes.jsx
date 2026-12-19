@@ -13,6 +13,9 @@ const DashboardPage = Loadable(lazy(() => import('views/dashboard/DashboardPage'
 const UserPage = Loadable(lazy(() => import('views/security/users/UserPage')));
 const ProfilePage = Loadable(lazy(() => import('views/security/profiles/ProfilePage')));
 const ClinicSettingsPage = Loadable(lazy(() => import('views/admin/clinicSettings/ClinicSettingsPage')));
+const SpeciesPage = Loadable(lazy(() => import('views/admin/species/SpeciesPage')));
+const BreedsPage = Loadable(lazy(() => import('views/admin/breeds/BreedsPage')));
+const VaccinesPage = Loadable(lazy(() => import('views/admin/vaccines/VaccinesPage')));
 
 const guarded = (permission, element) => <RequirePermission permission={permission}>{element}</RequirePermission>;
 
@@ -35,6 +38,9 @@ const MainRoutes = {
     { path: 'security/users', element: guarded('security.users.view', <UserPage />), handle: { title: 'Usuarios' } },
     { path: 'security/profiles', element: guarded('security.profiles.view', <ProfilePage />), handle: { title: 'Perfiles' } },
     { path: 'admin/clinicSettings', element: guarded('admin.clinicSettings.view', <ClinicSettingsPage />), handle: { title: 'Datos de la clínica' } },
+    { path: 'admin/species', element: guarded('admin.species.view', <SpeciesPage />), handle: { title: 'Especies' } },
+    { path: 'admin/breeds', element: guarded('admin.breeds.view', <BreedsPage />), handle: { title: 'Razas' } },
+    { path: 'admin/vaccines', element: guarded('admin.vaccines.view', <VaccinesPage />), handle: { title: 'Vacunas' } },
     ...devRoutes,
     { path: '*', element: <NotFound />, handle: { title: 'Página no encontrada' } }
   ]

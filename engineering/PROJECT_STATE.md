@@ -6,7 +6,7 @@
 
 ## En una línea
 
-`veterinaria`: historia clínica veterinaria sobre la plantilla full-stack (Dandelion + Express + Prisma + MySQL). La base de seguridad está completa, con ids UUID (ADR-0014) y alcance por clínica (ADR-0005). Los ADR 0006 a 0013 están aceptados y se implementan por fases. Plan: [`docs/plan-v1.md`](../docs/plan-v1.md).
+`veterinaria`: historia clínica veterinaria sobre la plantilla full-stack (Dandelion + Express + Prisma + MySQL). La base de seguridad está completa, con ids UUID (ADR-0014) y alcance por clínica (ADR-0005). Los catálogos (ADR-0006) están hechos; los ADR 0007 a 0013 están aceptados y se implementan por fases. Plan: [`docs/plan-v1.md`](../docs/plan-v1.md).
 
 ## Arquitectura
 
@@ -23,23 +23,24 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Autorización | Permisos por perfil más excepciones por usuario que conceden o niegan; `requirePermission` en todas las rutas de negocio; catálogo servido al cliente; menú armado desde `tbl_pages` según el permiso efectivo | ADR-0003, DEC-026 |
 | Auditoría | Seis columnas de autoría con FK, eliminación lógica con evidencia, bitácora en la misma transacción, eventos de seguridad | ADR-0002, DEC-006, DEC-007, DEC-008 |
 | Clínica y personal | Datos de la clínica (`admin/clinicSettings`), alcance por clínica desde la sesión (`req.user.cliId`, guardián del área `clinical`), perfiles Veterinario y Auxiliar, tarjeta profesional y firma del usuario (verificado en vivo, 2026-12-19) | ADR-0005 |
+| Catálogos | Especies y razas globales, vacunas de la clínica con días de refuerzo; patrón `defineMaster` (servidor) y `MasterPage` + `createMasterApi` (cliente) con bloqueo, idempotencia, unicidad, dependientes y alcance de clínica (verificado en vivo, 2026-12-19) | ADR-0006, DEC-020, DEC-021 |
 | Identificadores | UUID v7 `char(36)` generado en el servidor (`newId()`) en todas las tablas de datos; catálogos de código con enteros fijos (verificado en vivo contra MySQL 8.4, 2026-12-19) | ADR-0014, DEC-044 |
 | Integridad | `withTransaction` / `withLockedTransaction` (REPEATABLE READ, bloqueo primero, orden fijo, 3 s), reintento acotado en idempotentes, idempotencia por clave (probado con 4 envíos simultáneos: 1 registro) | ADR-0004, DEC-012, DEC-015, DEC-016 |
 | Errores | Traducción única de errores de BD con las formas reales del adapter; mensajes de `UNIQUE` declarados | DEC-015, DEC-036 |
 | Listados | `paginate` con tope de 100, filtros en `AND`, orden por lista blanca, conteos por estado | DEC-013, DEC-022 |
-| Módulos | `auth`, `app/general` (menú), `app/health`, `security/users`, `security/profiles`, `security/permissions`, `admin/clinicSettings` | [`ARCHITECTURE.md`](ARCHITECTURE.md), "Módulos base" |
+| Módulos | `auth`, `app/general` (menú), `app/health`, `security/users`, `security/profiles`, `security/permissions`, `admin/clinicSettings`, `admin/species`, `admin/breeds`, `admin/vaccines` | [`ARCHITECTURE.md`](ARCHITECTURE.md), "Módulos base" |
 | Cliente | Diseño Dandelion (Mint) en claro y oscuro por usuario; login; inicio; usuarios y perfiles con filtros, pestañas por estado, tabla/tarjetas, diálogos, confirmación, asignación de permisos | DEC-038, DEC-029, FRONTEND_STANDARD |
 | PWA | Opcional con `VITE_PWA=true`: service worker con aviso de versión nueva, manifiesto, íconos; la API nunca va a caché; encabezados de caché del servidor (verificado instalable en Chrome) | DEC-039 |
 | Diseño | Móvil primero como regla para toda pantalla nueva | DEC-040 |
 | Componentes | Campos (texto, número, importe, porcentaje, selector con buscador, casilla, interruptor, opciones, fecha, fecha y hora, rango), secciones, lista editable de filas, datos y estados (vacío, error, carga), indicadores, avatar, calendario de eventos y gráficos; página de muestra `/dev/components` en desarrollo (verificada en 375 y 1440 px, claro y oscuro) | DEC-041, [`REUSE_CATALOG`](REUSE_CATALOG.md) |
-| Tests | Cliente: 16 archivos, 57 tests (Vitest + Testing Library). Servidor: 22 suites, 112 tests (incluye guardianes de arquitectura, mayúsculas, punto flotante, fichas DEC, catálogos contra migraciones, catálogo de reutilizables y nombres de lo compartido) | [`TESTING_STANDARD`](standards/TESTING_STANDARD.md) |
+| Tests | Cliente: 18 archivos, 64 tests (Vitest + Testing Library). Servidor: 25 suites, 133 tests (incluye guardianes de arquitectura, mayúsculas, punto flotante, fichas DEC, catálogos contra migraciones, catálogo de reutilizables y nombres de lo compartido) | [`TESTING_STANDARD`](standards/TESTING_STANDARD.md) |
 | CI | Auditoría, lint, tests (servidor y cliente), build, BD armada con el aprovisionador y deriva de Prisma (`.github/workflows/ci.yml`) | DEC-030, DEC-035 |
 
 ## Parcial
 
 | Área | Qué falta | Referencia |
 | --- | --- | --- |
-| Componentes del cliente | `MasterPage` (catálogos), `SelectSocket`, `RouteDialog` se construyen con el primer módulo que los necesite | [`FRONTEND_STANDARD`](standards/FRONTEND_STANDARD.md), "Estado en esta plantilla" |
+| Componentes del cliente | `SelectSocket`, `RouteDialog` y las extensiones de `MasterPage` (exportar, navegación, indicadores) se construyen con el primer módulo que los necesite | [`FRONTEND_STANDARD`](standards/FRONTEND_STANDARD.md), "Estado en esta plantilla" |
 
 ## No implementado
 
@@ -50,7 +51,6 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Notificaciones | ARCHITECTURE, "Módulos base" |
 | Tareas programadas (`node-cron`) | ARCHITECTURE, "Procesos automáticos" |
 | Reportes Excel / PDF | DEC-027 |
-| Patrón de catálogos (`defineMaster` / `MasterPage`) | DEC-020, DEC-021 |
 | Aritmética monetaria (`money.utils.js`) | DEC-024 |
 | Páginas puntuales por usuario (`tbl_user_pages`) | ADR-0003 |
 
@@ -59,8 +59,8 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Estado | ADR |
 | --- | --- |
 | Aceptado (base de la plantilla, pendiente de confirmar al adoptar) | ADR-0001 (salvo recuperación por correo y MFA), ADR-0002, ADR-0003, ADR-0004 |
-| Aceptado e implementado | ADR-0005 (clínica y personal), ADR-0014 (UUID) |
-| Aceptado, por implementar | ADR-0006 a ADR-0013 |
+| Aceptado e implementado | ADR-0005 (clínica y personal), ADR-0006 (catálogos), ADR-0014 (UUID) |
+| Aceptado, por implementar | ADR-0007 a ADR-0013 |
 
 ## Pendiente de decidir
 

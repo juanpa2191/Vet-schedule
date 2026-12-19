@@ -29,13 +29,13 @@ export const SEED_PROFILES = Object.freeze([
     pro_id: "00000000-0000-7000-8000-000000000002",
     pro_name: "Veterinario",
     pro_description: "Atiende pacientes y firma los registros clínicos",
-    perIds: [1, 100],
+    perIds: [1, 100, 110, 120, 130],
   },
   {
     pro_id: "00000000-0000-7000-8000-000000000003",
     pro_name: "Auxiliar",
     pro_description: "Recepción, agenda y apoyo en la atención",
-    perIds: [1, 100],
+    perIds: [1, 100, 110, 120, 130],
   },
 ]);
 
@@ -47,6 +47,9 @@ export const SEED_PAGES = Object.freeze([
   { pag_id: 12, pag_parent: 10, pag_name: "Perfiles", pag_url: "/security/profiles", pag_icon: "Badge", pag_order: 2, pag_type: "item" },
   { pag_id: 100, pag_parent: null, pag_name: "Administración", pag_url: null, pag_icon: null, pag_order: 80, pag_type: "group" },
   { pag_id: 101, pag_parent: 100, pag_name: "Datos de la clínica", pag_url: "/admin/clinicSettings", pag_icon: "Store", pag_order: 1, pag_type: "item" },
+  { pag_id: 102, pag_parent: 100, pag_name: "Especies", pag_url: "/admin/species", pag_icon: "Pets", pag_order: 2, pag_type: "item" },
+  { pag_id: 103, pag_parent: 100, pag_name: "Razas", pag_url: "/admin/breeds", pag_icon: "Category", pag_order: 3, pag_type: "item" },
+  { pag_id: 104, pag_parent: 100, pag_name: "Vacunas", pag_url: "/admin/vaccines", pag_icon: "Vaccines", pag_order: 4, pag_type: "item" },
 ]);
 
 /** per_key coincide con la ruta en PERMISSIONS; pag_id, la página donde se administra. */
@@ -66,6 +69,21 @@ export const SEED_PERMISSIONS = Object.freeze([
   { per_id: 25, pag_id: 12, per_key: "security.profiles.assign", per_name: "Asignar permisos a perfiles" },
   { per_id: 100, pag_id: 101, per_key: "admin.clinicSettings.view", per_name: "Ver los datos de la clínica" },
   { per_id: 101, pag_id: 101, per_key: "admin.clinicSettings.edit", per_name: "Editar los datos de la clínica" },
+  { per_id: 110, pag_id: 102, per_key: "admin.species.view", per_name: "Ver especies" },
+  { per_id: 111, pag_id: 102, per_key: "admin.species.create", per_name: "Crear especies" },
+  { per_id: 112, pag_id: 102, per_key: "admin.species.edit", per_name: "Editar especies" },
+  { per_id: 113, pag_id: 102, per_key: "admin.species.delete", per_name: "Eliminar especies" },
+  { per_id: 114, pag_id: 102, per_key: "admin.species.changeStatus", per_name: "Activar o desactivar especies" },
+  { per_id: 120, pag_id: 103, per_key: "admin.breeds.view", per_name: "Ver razas" },
+  { per_id: 121, pag_id: 103, per_key: "admin.breeds.create", per_name: "Crear razas" },
+  { per_id: 122, pag_id: 103, per_key: "admin.breeds.edit", per_name: "Editar razas" },
+  { per_id: 123, pag_id: 103, per_key: "admin.breeds.delete", per_name: "Eliminar razas" },
+  { per_id: 124, pag_id: 103, per_key: "admin.breeds.changeStatus", per_name: "Activar o desactivar razas" },
+  { per_id: 130, pag_id: 104, per_key: "admin.vaccines.view", per_name: "Ver vacunas" },
+  { per_id: 131, pag_id: 104, per_key: "admin.vaccines.create", per_name: "Crear vacunas" },
+  { per_id: 132, pag_id: 104, per_key: "admin.vaccines.edit", per_name: "Editar vacunas" },
+  { per_id: 133, pag_id: 104, per_key: "admin.vaccines.delete", per_name: "Eliminar vacunas" },
+  { per_id: 134, pag_id: 104, per_key: "admin.vaccines.changeStatus", per_name: "Activar o desactivar vacunas" },
 ]);
 
 /** Qué permiso hace visible cada página del menú. */
@@ -74,6 +92,9 @@ export const SEED_PAGE_PERMISSIONS = Object.freeze([
   { pag_id: 11, per_id: 10 },
   { pag_id: 12, per_id: 20 },
   { pag_id: 101, per_id: 100 },
+  { pag_id: 102, per_id: 110 },
+  { pag_id: 103, per_id: 120 },
+  { pag_id: 104, per_id: 130 },
 ]);
 
 const isViewPermission = (perKey) => perKey.endsWith(".view");

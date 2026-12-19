@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Aceptado` el 2026-12-19: Juan pidió implementar los ADR del plan v1. Pendiente de implementar (ver [`docs/plan-v1.md`](../../docs/plan-v1.md)).
+`Aceptado` el 2026-12-19: Juan pidió implementar los ADR del plan v1. Implementado el 2026-12-19 (ver "Cambios").
 
 ## Fecha
 
@@ -135,13 +135,13 @@ Catálogo de medicamentos para la fórmula: fuera de la v1 (texto libre, [ADR-00
 
 ## Plan de implementación
 
-Fase 2 de [`docs/plan-v1.md`](../../docs/plan-v1.md).
+Fase 2 de [`docs/plan-v1.md`](../../docs/plan-v1.md), terminada el 2026-12-19.
 
 ## Cambios
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
-| | | | |
+| 2026-12-19 | Alta: especies, razas, vacunas y el patrón de catálogos (`defineMaster`, `MasterPage`) | [`0006-veterinaryCatalogs/2026-12-19-alta/`](0006-veterinaryCatalogs/2026-12-19-alta/01-implementacion.md) | Terminado (verificado en vivo por la API; sin prueba en navegador) |
 
 ## ADR relacionados
 

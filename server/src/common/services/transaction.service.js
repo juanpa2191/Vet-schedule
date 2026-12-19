@@ -22,6 +22,9 @@ export const LOCK_ORDER = Object.freeze([
   "PERFIL",
   "USUARIO",
   // — catálogos (DEC-019) —
+  "ESPECIE",
+  "RAZA",
+  "VACUNA",
   // — configuración —
 ]);
 
@@ -33,6 +36,9 @@ export const LOCKABLE = Object.freeze({
   CLINICA: { table: "tbl_clinics", idColumn: "cli_id", idType: "uuid" },
   PERFIL: { table: "tbl_profiles", idColumn: "pro_id", idType: "uuid" },
   USUARIO: { table: "tbl_users", idColumn: "use_id", idType: "uuid" },
+  ESPECIE: { table: "tbl_species", idColumn: "spe_id", idType: "uuid" },
+  RAZA: { table: "tbl_breeds", idColumn: "bre_id", idType: "uuid" },
+  VACUNA: { table: "tbl_vaccines", idColumn: "vcn_id", idType: "uuid" },
 });
 
 const normalizeIds = (entity, raw) => {

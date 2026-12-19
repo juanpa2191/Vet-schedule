@@ -71,9 +71,11 @@ Cada fase termina con lint, tests y QA funcional en verde. Antes de cada una se 
 | 1.10 | Diálogo de usuario: tarjeta profesional y firma | Cliente |
 | 1.11 | Documentación: `PROJECT_STATE`, ADR-0005 a *Aceptado*, carpeta del cambio | Docs |
 
-### Fase 2: catálogos (ADR-0006, nivel 1, ~10 fichas)
+### Fase 2: catálogos (ADR-0006, nivel 1, ~10 fichas) — terminada el 2026-12-19
 
 `defineMaster` y `MasterPage` (DEC-020, DEC-021) se construyen aquí, con `admin/species` como primer catálogo; `breeds` y `vaccines` los reutilizan. Semillas de especies, razas y vacunas.
+
+Hecho: migraciones `0009` a `0012` (tablas, 10 especies, 25 razas, 5 vacunas, páginas 102–104 y permisos 110–134), patrón de catálogos en servidor y cliente, y las tres pantallas. Reporte en [`engineering/adr/0006-veterinaryCatalogs/2026-12-19-alta/`](../engineering/adr/0006-veterinaryCatalogs/2026-12-19-alta/01-implementacion.md).
 
 ### Fase 3: propietarios y mascotas (ADR-0007, ADR-0008, nivel 2, ~16 fichas)
 

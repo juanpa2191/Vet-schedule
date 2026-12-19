@@ -57,6 +57,15 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `diffFields` | `common/services/audit.service.js` | Cambios campo a campo para la bitácora (oculta los sensibles) | `diffFields(before, after, ["pro_name", "pro_description"])` |
 | `AUDIT_ENTITIES`, `AUDIT_OPERATIONS`, `SENSITIVE_FIELDS` | `common/services/audit.service.js` | Catálogos de la bitácora. Una entidad nueva se agrega a `AUDIT_ENTITIES` | `AUDIT_OPERATIONS.CREATE` |
 
+### Catálogos (DEC-020)
+
+| Nombre | Dónde | Para qué | Cómo se usa |
+| --- | --- | --- | --- |
+| `defineMaster`, `createMasterService` | `common/services/master.service.js` | Declarar un catálogo y obtener su service (listar, consultar, selector, guardar, cambiar estado, eliminar) con bloqueo, idempotencia, unicidad, dependientes y alcance de clínica | Ver `admin/breeds/breeds.service.js` |
+| `masterMessages` | `common/services/master.service.js` | Mensajes con género del catálogo ("Especie creada.") | Los usa `createMasterService` |
+| `createMasterRouter`, `createMasterControllers` | `common/utils/masterRouter.utils.js` | Las seis rutas estándar del catálogo con su pipeline | `export default createMasterRouter(service);` |
+| `createMasterSchemas` | `common/utils/masterValidation.utils.js` | Validación de las seis rutas desde la config | Los usa `createMasterRouter` |
+
 ### Permisos
 
 | Nombre | Dónde | Para qué | Cómo se usa |
@@ -111,6 +120,7 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `newIdempotencyKey`, `idempotencyConfig`, `IDEMPOTENCY_HEADER` | `utils/idempotency.js` | Clave al **abrir** un formulario de creación | Al abrir para crear: `idempotencyKey.current = newIdempotencyKey()`; al editar, `null` (ver `views/security/profiles/components/ProfileDialog.jsx`) |
 | `registerPwa`, `PWA_ENABLED` | `services/pwa.js` | PWA opcional: registra el service worker y avisa cuando hay versión nueva ([DEC-039](decisiones/DEC-039-pwa-opcional.md)) | Ya se llama en `main.jsx`; un módulo no lo usa. `PWA_ENABLED` dice si está activa |
 | `showSuccess`, `showError`, `apiErrorMessage` | `services/ToastService.js` | Avisos al usuario; todo `catch` termina en `showError` | `showError(apiErrorMessage(err, 'No se pudo guardar.'))` |
+| `createMasterApi` | `api/services/masterApi.js` | Las seis llamadas de un catálogo, contraparte de `createMasterRouter` ([DEC-021](decisiones/DEC-021-vista-maestro-cliente.md)) | `export const breedsApi = createMasterApi('/admin/breeds', { entity: 'breed', plural: 'breeds', idField: 'breId' })` |
 
 ### Hooks
 
@@ -138,6 +148,7 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `LastModifiedCell` | `ui-component/extended/LastModifiedCell.jsx` | Columna "Última modificación" (autor y fecha) | `<LastModifiedCell name={row.updatedByName} date={row.updatedAt} />` |
 | `PermissionsTree`, `collectPermissionIds` | `ui-component/extended/` | Árbol de permisos con selección | Ver `views/security/profiles/components/ProfilePermissionsDialog.jsx` |
 | `Loadable`, `Loader` | `ui-component/extended/` | Carga diferida de rutas e indicador de carga | `const XPage = Loadable(lazy(() => import('views/…')))` |
+| `MasterPage`, `MasterDialog` | `ui-component/extended/` | Pantalla de catálogo declarada: filtros, pestañas por estado, acciones según permiso y diálogo de crear y editar ([DEC-021](decisiones/DEC-021-vista-maestro-cliente.md)) | Ver `views/admin/breeds/BreedsPage.jsx`; `MasterDialog` lo monta `MasterPage` |
 
 ### Campos de formulario
 
@@ -196,7 +207,6 @@ Descritos en los estándares pero **todavía no construidos**. Si un cambio los 
 | Nombre | Para qué | Forma decidida en |
 | --- | --- | --- |
 | `money.utils.js` (servidor) | Aritmética monetaria y redondeo único | [DEC-024](decisiones/DEC-024-aritmetica-monetaria.md) |
-| `MasterPage`, `createMasterApi`, `defineMaster` | Catálogos declarativos | [DEC-020](decisiones/DEC-020-patron-maestro-servidor.md), [DEC-021](decisiones/DEC-021-vista-maestro-cliente.md) |
 | `RouteDialog` | Agregado en modal con ruta propia (DEC-028) | [FRONTEND_STANDARD](standards/FRONTEND_STANDARD.md), "Estado en esta plantilla" |
 | `export.service.js` | Reportes Excel y PDF | [DEC-027](decisiones/DEC-027-reportes-listados.md) |
 | `SocketProvider`, `SelectSocket` | Tiempo real; selector de catálogo que se refresca solo | [ARCHITECTURE](ARCHITECTURE.md), "Tiempo real" |

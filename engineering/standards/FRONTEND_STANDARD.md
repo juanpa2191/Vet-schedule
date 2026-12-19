@@ -13,7 +13,7 @@ Ya existen, y son la referencia ([`REUSE_CATALOG`](../REUSE_CATALOG.md) tiene ca
 - **Hooks:** `useAuth`, `useCanDo`, `useServerList`, `useListFilters`, `useConfirm`.
 - Páginas de referencia: `views/security/profiles/ProfilePage.jsx` y `components/ProfileDialog.jsx`. Muestra de todos los componentes: `/dev/components` (solo con `npm run dev`).
 
-Se construyen cuando el primer módulo los necesite, como los describe este estándar: `MasterPage` + `createMasterApi` (catálogos), `SelectSocket`, `RouteDialog`, `SocketProvider`, `usePreview`. Mientras no existan, sus reglas aplican igual al código que las reemplace.
+`MasterPage` + `createMasterApi` (catálogos) ya existen (ADR-0006); `exportOptions`, `navigation`, `header` y `renderCard` se agregan cuando un módulo los necesite. Se construyen cuando el primer módulo los necesite, como los describe este estándar: `SelectSocket`, `RouteDialog`, `SocketProvider`, `usePreview`. Mientras no existan, sus reglas aplican igual al código que las reemplace.
 
 ## Reglas
 
