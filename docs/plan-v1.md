@@ -89,9 +89,11 @@ Hecho: migraciones `0013` a `0015` (propietarios, consentimientos, mascotas, pá
 
 Hecho: migraciones `0016` y `0017`, módulo `clinical/clinicalRecords` con las funciones para los subtipos, historia en la ficha de la mascota y registros abiertos en el inicio. Spec y reporte en [`engineering/adr/0009-clinicalRecords/2026-12-19-alta/`](../engineering/adr/0009-clinicalRecords/2026-12-19-alta/01-implementacion.md).
 
-### Fase 5: consulta (ADR-0010, nivel 3, ~10 fichas)
+### Fase 5: consulta (ADR-0010, nivel 3, ~10 fichas) — terminada el 2026-12-19
 
 Crear, editar abierta, cerrar, corregir; examen por sistemas como lista editable; curva de peso. El cierre con próximo control se completa en la fase 7.
+
+Hecho: migraciones `0018` y `0019`, módulo `clinical/consultations`, formulario por secciones, cierre y corrección desde el detalle, curva de peso en la ficha. Reporte en [`engineering/adr/0010-consultations/2026-12-19-alta/`](../engineering/adr/0010-consultations/2026-12-19-alta/01-implementacion.md).
 
 ### Fase 6: vacunación y fórmula (ADR-0011, ADR-0012, nivel 3, ~14 fichas)
 

@@ -564,6 +564,7 @@ model tbl_clinical_records {
   updated_by_user             tbl_users?                    @relation("ClinicalRecordUpdatedBy", fields: [clr_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_update_by")
   vet_user                    tbl_users                     @relation("ClinicalRecordVet", fields: [use_id_vet], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_vet")
   voided_by_user              tbl_users?                    @relation("ClinicalRecordVoidedBy", fields: [clr_voided_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_voided_by")
+  tbl_consultations           tbl_consultations?
 
   @@unique([clr_id, clr_type], map: "uq_clinical_records_id_type")
   @@index([cli_id, pet_id, clr_attended_at], map: "idx_clinical_records_pet_attended")
@@ -575,4 +576,41 @@ model tbl_clinical_records {
   @@index([clr_update_by], map: "tbl_clinical_records_update_by")
   @@index([use_id_vet], map: "tbl_clinical_records_vet")
   @@index([clr_voided_by], map: "tbl_clinical_records_voided_by")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_consultation_exams {
+  cex_id            String            @id @db.Char(36)
+  clr_id            String            @db.Char(36)
+  cex_system        String            @db.VarChar(20)
+  cex_status        String            @default("NOT_EVALUATED") @db.VarChar(15)
+  cex_notes         String?           @db.VarChar(500)
+  tbl_consultations tbl_consultations @relation(fields: [clr_id], references: [clr_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_consultation_exams_clr_id")
+
+  @@unique([clr_id, cex_system], map: "uq_consultation_exams_system")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_consultations {
+  clr_id                    String                   @id @db.Char(36)
+  clr_type                  String                   @default("CONSULTATION") @db.VarChar(20)
+  con_reason                String?                  @db.VarChar(500)
+  con_anamnesis             String?                  @db.Text
+  con_weight_kg             Decimal?                 @db.Decimal(7, 3)
+  con_temperature_c         Decimal?                 @db.Decimal(4, 1)
+  con_heart_rate            Int?                     @db.SmallInt
+  con_respiratory_rate      Int?                     @db.SmallInt
+  con_crt_seconds           Decimal?                 @db.Decimal(3, 1)
+  con_mucous_membranes      String?                  @db.VarChar(100)
+  con_body_condition        Int?                     @db.TinyInt
+  con_dehydration_pct       Int?                     @db.TinyInt
+  con_presumptive_diagnosis String?                  @db.Text
+  con_final_diagnosis       String?                  @db.Text
+  con_diagnostic_plan       String?                  @db.Text
+  con_therapeutic_plan      String?                  @db.Text
+  con_next_control_date     DateTime?                @db.Date
+  tbl_consultation_exams    tbl_consultation_exams[]
+  tbl_clinical_records      tbl_clinical_records     @relation(fields: [clr_id, clr_type], references: [clr_id, clr_type], onDelete: NoAction, onUpdate: NoAction, map: "tbl_consultations_record")
+
+  @@unique([clr_id, clr_type], map: "uq_consultations_record")
 }

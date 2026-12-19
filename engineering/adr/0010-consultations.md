@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Aceptado` el 2026-12-19: Juan pidió implementar los ADR del plan v1. Pendiente de implementar (ver [`docs/plan-v1.md`](../../docs/plan-v1.md)).
+`Aceptado` el 2026-12-19: Juan pidió implementar los ADR del plan v1. Implementado el 2026-12-19 salvo el cierre con cita, que llega con la agenda (ver "Cambios").
 
 ## Fecha
 
@@ -23,7 +23,7 @@ No existe. Depende de [ADR-0009](0009-clinicalRecords.md).
 ## Decisión
 
 1. **Módulo `clinical/consultations`**, subtipo `CONSULTATION`. Tabla `tbl_consultations` (prefijo `con`), clave `clr_id`.
-2. **Campos:** motivo, anamnesis, peso (`DECIMAL(6,3)` kg), temperatura (`DECIMAL(4,1)` °C), frecuencia cardiaca y respiratoria (`SMALLINT`), tiempo de llenado capilar (`DECIMAL(3,1)` s), mucosas, condición corporal (`TINYINT`, escala 1 a 9), hidratación (porcentaje de deshidratación estimado, `TINYINT` 0–15), diagnóstico presuntivo, diagnóstico final, plan diagnóstico, plan terapéutico y fecha de próximo control. Nunca `FLOAT` ([`DATABASE_STANDARD`](../standards/DATABASE_STANDARD.md), regla 12).
+2. **Campos:** motivo, anamnesis, peso (`DECIMAL(7,3)` kg; *ajuste al implementar: `(6,3)` no llega a los 2000 kg de la regla*), temperatura (`DECIMAL(4,1)` °C), frecuencia cardiaca y respiratoria (`SMALLINT`), tiempo de llenado capilar (`DECIMAL(3,1)` s), mucosas, condición corporal (`TINYINT`, escala 1 a 9), hidratación (porcentaje de deshidratación estimado, `TINYINT` 0–15), diagnóstico presuntivo, diagnóstico final, plan diagnóstico, plan terapéutico y fecha de próximo control. Nunca `FLOAT` ([`DATABASE_STANDARD`](../standards/DATABASE_STANDARD.md), regla 12).
 3. **Examen por sistemas** en `tbl_consultation_exams` (prefijo `cex`): una fila por sistema (`ATTITUDE`, `LYMPH_NODES`, `CARDIOVASCULAR`, `RESPIRATORY`, `DIGESTIVE`, `URINARY`, `REPRODUCTIVE`, `MUSCULOSKELETAL`, `NERVOUS`, `SKIN`, `EYES`, `EARS`), con estado (`NORMAL`, `ABNORMAL`, `NOT_EVALUATED`) y observación; `UNIQUE (clr_id, cex_system)`. Se guarda junto con la consulta, como lista editable.
 4. **Para cerrar** se exige: motivo, peso y al menos un diagnóstico (presuntivo o final). Las guardas viven en `consultationsTerms.js`.
 5. **Cerrar con próximo control agenda la cita (operación de nivel 4):** si la consulta trae fecha de próximo control, el diálogo de cierre pide hora y veterinario, y en la **misma transacción** se cierra la consulta y se crea la cita (`PROGRAMADA`, tipo `CONTROL`) con `clr_id_origin` apuntando a la consulta ([ADR-0013](0013-appointments.md)). Si la cita no se puede crear (cruce de horario), nada se guarda y la respuesta lo dice.
@@ -146,7 +146,7 @@ Fase 5 de [`docs/plan-v1.md`](../../docs/plan-v1.md); el cierre con cita, en la 
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
-| | | | |
+| 2026-12-19 | Alta: crear, editar abierta, cerrar, corregir, examen por sistemas y curva de peso | [`0010-consultations/2026-12-19-alta/`](0010-consultations/2026-12-19-alta/01-implementacion.md) | Terminado sin el cierre con cita (fase 7); verificado en vivo por la API, sin prueba en navegador |
 
 ## ADR relacionados
 

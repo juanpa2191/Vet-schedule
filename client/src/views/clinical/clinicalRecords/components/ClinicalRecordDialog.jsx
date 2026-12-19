@@ -1,10 +1,12 @@
-// Detalle de un registro clínico (ADR-0009): estado, historial con quién, cuándo, por qué y qué
-// cambió en cada paso, y la anulación con motivo. Las acciones salen de `allowedActions` del servidor
-// cruzadas con los permisos (STATE_MACHINE). El contenido de cada tipo llega con su ADR.
+// Detalle de un registro clínico (ADR-0009): estado, contenido del tipo, historial con quién, cuándo,
+// por qué y qué cambió en cada paso, y la anulación con motivo. Las acciones salen de `allowedActions`
+// del servidor cruzadas con los permisos (STATE_MACHINE). Consulta: editar, cerrar y corregir (ADR-0010).
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Alert, Button, Chip, Grid, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
 import { getClinicalRecordAPI, voidClinicalRecordAPI } from 'api/requests/clinicalRecordsApi';
+import { closeConsultationAPI, getConsultationAPI } from 'api/requests/consultationsApi';
+import useConfirm from 'hooks/useConfirm';
 import useCanDo from 'hooks/useCanDo';
 import BaseDialog from 'ui-component/extended/BaseDialog';
 import GenericFormSection from 'ui-component/extended/GenericFormSection';
@@ -13,6 +15,8 @@ import SubCard from 'ui-component/cards/SubCard';
 import { fDateTime } from 'utils/formatDate';
 import { newIdempotencyKey } from 'utils/idempotency';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
+import ConsultationDialog from 'views/clinical/consultations/components/ConsultationDialog';
+import ConsultationSummary from 'views/clinical/consultations/components/ConsultationSummary';
 import {
   ACTION_LABELS,
   changeValue,
@@ -41,6 +45,8 @@ const REASON_FIELDS = [
 // open(row, onChanged): `onChanged` recarga la historia después de anular.
 const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, ref) {
   const canDo = useCanDo();
+  const confirm = useConfirm();
+  const consultationDialog = useRef(null);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [record, setRecord] = useState(null);
@@ -49,10 +55,11 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
   const idempotencyKey = useRef(null);
   const methods = useForm({ defaultValues: { reason: '' } });
 
-  const load = async (clrId) => {
+  // Una consulta trae la base y su contenido en una sola llamada; los demás tipos, la base.
+  const load = async (clrId, type) => {
     setLoading(true);
     try {
-      const { data } = await getClinicalRecordAPI(clrId);
+      const { data } = type === 'CONSULTATION' ? await getConsultationAPI(clrId) : await getClinicalRecordAPI(clrId);
       setRecord(data);
     } catch (err) {
       showError(apiErrorMessage(err, 'No se pudo cargar el registro.'));
@@ -68,9 +75,31 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
       setRecord(null);
       setVoiding(false);
       setOpen(true);
-      load(row.clrId);
+      load(row.clrId, row.type);
     }
   }));
+
+  const refresh = () => {
+    load(record.clrId, record.type);
+    onChanged.current?.();
+  };
+
+  const closeRecord = async () => {
+    const ok = await confirm({
+      title: '¿Cerrar y firmar la consulta?',
+      message: 'Después de cerrarla solo se puede corregir con un motivo.',
+      confirmText: 'Cerrar y firmar',
+      tone: 'primary'
+    });
+    if (!ok) return;
+    try {
+      const { data } = await closeConsultationAPI(record.clrId, newIdempotencyKey());
+      showSuccess(data.message);
+      refresh();
+    } catch (err) {
+      showError(apiErrorMessage(err, 'No se pudo cerrar la consulta.'));
+    }
+  };
 
   const startVoid = () => {
     idempotencyKey.current = newIdempotencyKey();
@@ -83,14 +112,30 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
       const { data } = await voidClinicalRecordAPI(record.clrId, reason.trim(), idempotencyKey.current);
       showSuccess(data.message);
       setVoiding(false);
-      load(record.clrId);
-      onChanged.current?.();
+      refresh();
     } catch (err) {
       showError(apiErrorMessage(err, 'No se pudo anular el registro.'));
     }
   });
 
-  const canVoid = record?.allowedActions?.includes('void') && canDo('clinical.clinicalRecords.void');
+  const allows = (action) => Boolean(record?.allowedActions?.includes(action));
+  const canVoid = allows('void') && canDo('clinical.clinicalRecords.void');
+  const isConsultation = record?.type === 'CONSULTATION' && record.consultation;
+  const consultationActions =
+    isConsultation &&
+    [
+      allows('edit') &&
+        canDo('clinical.consultations.edit') && {
+          label: 'Editar',
+          onClick: () => consultationDialog.current.open({ mode: 'edit', clrId: record.clrId, consultation: record.consultation })
+        },
+      allows('close') && canDo('clinical.consultations.close') && { label: 'Cerrar y firmar', onClick: closeRecord, primary: true },
+      allows('correct') &&
+        canDo('clinical.consultations.correct') && {
+          label: 'Corregir',
+          onClick: () => consultationDialog.current.open({ mode: 'correct', clrId: record.clrId, consultation: record.consultation })
+        }
+    ].filter(Boolean);
 
   return (
     <BaseDialog
@@ -126,6 +171,21 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
               <LabelValue label="Veterinario responsable" value={record.vetName} />
             </Grid>
           </Grid>
+
+          {isConsultation && (
+            <SubCard title="Consulta">
+              <ConsultationSummary consultation={record.consultation} />
+              {consultationActions.length > 0 && (
+                <Stack direction="row" spacing={1} sx={{ mt: 2, flexWrap: 'wrap' }} useFlexGap>
+                  {consultationActions.map((action) => (
+                    <Button key={action.label} variant={action.primary ? 'contained' : 'outlined'} onClick={action.onClick}>
+                      {action.label}
+                    </Button>
+                  ))}
+                </Stack>
+              )}
+            </SubCard>
+          )}
 
           <SubCard title="Historial">
             <List dense disablePadding>
@@ -179,6 +239,7 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
             ))}
         </Stack>
       )}
+      <ConsultationDialog ref={consultationDialog} onSaved={refresh} />
     </BaseDialog>
   );
 });

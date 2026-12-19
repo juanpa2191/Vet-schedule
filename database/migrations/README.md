@@ -30,3 +30,5 @@ Estándar completo: [`engineering/standards/DATABASE_STANDARD.md`](../../enginee
 | INV-D16 | `ck_pets_microchip` (15 dígitos), `uq_pets_clinic_microchip_active`, `ck_pets_deceased_after_birth`, `ck_pets_estimated_needs_date` | `0014_pets.sql` |
 | INV-D17 | `ck_clinical_records_never_deleted` (DOM-03), `ck_clinical_records_closed` y `ck_clinical_records_voided` (DOM-05), `ck_clinical_records_type` y `_state` | `0016_clinical_records.sql` |
 | INV-D18 | `tbl_clinical_records_pet` (FK `(cli_id, pet_id)`) y `uq_clinical_records_id_type` para la FK de cada subtipo (DOM-08); `ck_clinical_record_history_reason`: corregir y anular llevan motivo | `0016_clinical_records.sql` |
+| INV-D19 | `tbl_consultations_record` (FK `(clr_id, clr_type)`) y `ck_consultations_type`: la consulta solo cuelga de un registro CONSULTATION (DOM-08); `ck_consultations_*`: signos vitales en rangos posibles | `0018_consultations.sql` |
+| INV-D20 | `uq_consultation_exams_system`, `ck_consultation_exams_system` y `_status`: un sistema por consulta, con valores conocidos | `0018_consultations.sql` |

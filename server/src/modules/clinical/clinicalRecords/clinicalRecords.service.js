@@ -38,7 +38,17 @@ const RECORD_SELECT = Object.freeze({
   closed_by_user: USER_NAME_SELECT,
   voided_by_user: USER_NAME_SELECT,
   tbl_pets: { select: { pet_name: true, pet_record_number: true } },
+  // Resumen de cada tipo para la línea de tiempo; cada subtipo nuevo agrega aquí lo suyo.
+  tbl_consultations: { select: { con_reason: true, con_presumptive_diagnosis: true, con_final_diagnosis: true } },
 });
+
+/** Una línea que dice de qué fue el registro: motivo y diagnóstico de la consulta. */
+const summaryOf = (row) => {
+  const consultation = row.tbl_consultations;
+  if (!consultation) return null;
+  const diagnosis = consultation.con_final_diagnosis || consultation.con_presumptive_diagnosis;
+  return [consultation.con_reason, diagnosis].filter(Boolean).join(" · ") || null;
+};
 
 const toDto = (row) => ({
   clrId: row.clr_id,
@@ -46,6 +56,7 @@ const toDto = (row) => ({
   petName: row.tbl_pets?.pet_name ?? null,
   petRecordNumber: row.tbl_pets?.pet_record_number ?? null,
   type: row.clr_type,
+  summary: summaryOf(row),
   state: row.clr_state,
   attendedAt: row.clr_attended_at,
   vetId: row.use_id_vet,
@@ -216,29 +227,47 @@ export const getClinicalRecord = async (clrId, ctx) => {
     }),
     prisma.tbl_audit_log.findMany({
       where: { aud_entity: AUDIT_ENTITIES.CLINICAL_RECORD, aud_record_id: clrId },
-      select: { aud_operation_id: true, aud_field: true, aud_old_value: true, aud_new_value: true },
+      select: { aud_operation_id: true, aud_field: true, aud_old_value: true, aud_new_value: true, aud_create_at: true, use_id: true },
       orderBy: [{ aud_create_at: "asc" }, { aud_id: "asc" }],
     }),
     loadSigner(prisma, ctx),
   ]);
   const byOperation = new Map();
   for (const change of changes) {
-    if (!byOperation.has(change.aud_operation_id)) byOperation.set(change.aud_operation_id, []);
-    byOperation.get(change.aud_operation_id).push({ field: change.aud_field, oldValue: change.aud_old_value, newValue: change.aud_new_value });
+    if (!byOperation.has(change.aud_operation_id)) byOperation.set(change.aud_operation_id, { at: change.aud_create_at, useId: change.use_id, changes: [] });
+    byOperation.get(change.aud_operation_id).changes.push({ field: change.aud_field, oldValue: change.aud_old_value, newValue: change.aud_new_value });
   }
+  const transitions = history.map((entry) => ({
+    crhId: entry.crh_id,
+    action: entry.crh_action,
+    stateFrom: entry.crh_state_from,
+    stateTo: entry.crh_state_to,
+    reason: entry.crh_reason,
+    createdAt: entry.crh_create_at,
+    createdByName: userFullName(entry.created_by_user),
+    changes: byOperation.get(entry.crh_operation_id)?.changes ?? [],
+  }));
+  // Lo editado mientras estaba abierto no es una transición: no tiene fila en el historial, pero la
+  // bitácora lo guarda y la vista de cambios lo muestra como "EDIT".
+  const linked = new Set(history.map((entry) => entry.crh_operation_id));
+  const editOperations = [...byOperation.entries()].filter(([operationId]) => !linked.has(operationId));
+  const editors = editOperations.length
+    ? await prisma.tbl_users.findMany({ where: { use_id: { in: [...new Set(editOperations.map(([, op]) => op.useId).filter(Boolean))] } }, select: { use_id: true, ...USER_NAME_SELECT.select } })
+    : [];
+  const edits = editOperations.map(([operationId, op]) => ({
+    crhId: operationId,
+    action: "EDIT",
+    stateFrom: null,
+    stateTo: null,
+    reason: null,
+    createdAt: op.at,
+    createdByName: userFullName(editors.find((user) => user.use_id === op.useId)),
+    changes: op.changes,
+  }));
   return {
     ...toDto(row),
     allowedActions: allowedActions(row, viewer),
-    history: history.map((entry) => ({
-      crhId: entry.crh_id,
-      action: entry.crh_action,
-      stateFrom: entry.crh_state_from,
-      stateTo: entry.crh_state_to,
-      reason: entry.crh_reason,
-      createdAt: entry.crh_create_at,
-      createdByName: userFullName(entry.created_by_user),
-      changes: byOperation.get(entry.crh_operation_id) ?? [],
-    })),
+    history: [...transitions, ...edits].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)),
   };
 };
 

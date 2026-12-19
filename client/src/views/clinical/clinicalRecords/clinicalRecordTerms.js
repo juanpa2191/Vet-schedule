@@ -1,11 +1,13 @@
 // Textos de la historia clínica (ADR-0009). Los códigos los define el servidor.
+import { CONSULTATION_FIELD_LABELS, examChangeText } from 'views/clinical/consultations/consultationTerms';
+
 export const TYPE_LABELS = { CONSULTATION: 'Consulta', VACCINATION: 'Vacunación', PRESCRIPTION: 'Fórmula médica' };
 
 export const STATE_LABELS = { OPEN: 'En elaboración', CLOSED: 'Cerrado', VOIDED: 'Anulado' };
 
 export const STATE_COLORS = { OPEN: 'warning', CLOSED: 'success', VOIDED: 'default' };
 
-export const ACTION_LABELS = { CREATE: 'Creado', CLOSE: 'Cerrado', CORRECT: 'Corregido', VOID: 'Anulado' };
+export const ACTION_LABELS = { CREATE: 'Creado', EDIT: 'Editado', CLOSE: 'Cerrado', CORRECT: 'Corregido', VOID: 'Anulado' };
 
 export const REASON_MIN = 10;
 export const REASON_MAX = 500;
@@ -17,7 +19,8 @@ const FIELD_LABELS = {
   clr_attended_at: 'Fecha de atención',
   pet_id: 'Mascota',
   use_id_vet: 'Veterinario responsable',
-  motivo: 'Motivo'
+  motivo: 'Motivo del cambio',
+  ...CONSULTATION_FIELD_LABELS
 };
 
 export const fieldLabel = (field) => FIELD_LABELS[field] ?? field;
@@ -27,5 +30,6 @@ export const changeValue = (field, value) => {
   if (value === null || value === undefined || value === '') return '—';
   if (field === 'clr_state') return STATE_LABELS[value] ?? value;
   if (field === 'clr_type') return TYPE_LABELS[value] ?? value;
+  if (String(field).startsWith('examen.')) return examChangeText(value);
   return value;
 };

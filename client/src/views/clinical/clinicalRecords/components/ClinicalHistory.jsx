@@ -11,7 +11,8 @@ import { STATE_COLORS, STATE_LABELS, TYPE_LABELS } from '../clinicalRecordTerms'
 
 const PAGE = 20;
 
-export default function ClinicalHistory({ petId }) {
+// `onChanged`: algo cambió dentro del detalle (cierre, corrección, anulación); la ficha recarga lo suyo.
+export default function ClinicalHistory({ petId, reloadKey = 0, onChanged }) {
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -35,7 +36,7 @@ export default function ClinicalHistory({ petId }) {
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, reloadKey]);
 
   if (!loading && rows.length === 0) {
     return (
@@ -49,7 +50,11 @@ export default function ClinicalHistory({ petId }) {
     <>
       <List dense disablePadding>
         {rows.map((row) => (
-          <ListItemButton key={row.clrId} onClick={() => detail.current.open(row, () => load(rows.length))} sx={{ borderRadius: 1 }}>
+          <ListItemButton
+            key={row.clrId}
+            onClick={() => detail.current.open(row, () => (onChanged ? onChanged() : load(rows.length)))}
+            sx={{ borderRadius: 1 }}
+          >
             <ListItemText
               primary={
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
@@ -57,7 +62,7 @@ export default function ClinicalHistory({ petId }) {
                   <Chip size="small" color={STATE_COLORS[row.state]} variant="outlined" label={STATE_LABELS[row.state]} />
                 </Stack>
               }
-              secondary={`${fDateTime(row.attendedAt)} · ${row.vetName ?? '—'}`}
+              secondary={[row.summary, `${fDateTime(row.attendedAt)} · ${row.vetName ?? '—'}`].filter(Boolean).join(' · ')}
             />
           </ListItemButton>
         ))}
@@ -72,4 +77,4 @@ export default function ClinicalHistory({ petId }) {
   );
 }
 
-ClinicalHistory.propTypes = { petId: PropTypes.string.isRequired };
+ClinicalHistory.propTypes = { petId: PropTypes.string.isRequired, reloadKey: PropTypes.number, onChanged: PropTypes.func };

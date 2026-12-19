@@ -2,11 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRef } from 'react';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithProviders } from '../../helpers/render';
+import { render } from '@testing-library/react';
+import { AppProviders } from '../../helpers/render';
+import { ConfirmProvider } from 'contexts/ConfirmContext';
 
 const api = vi.hoisted(() => ({ getClinicalRecordAPI: vi.fn(), voidClinicalRecordAPI: vi.fn() }));
+const consultations = vi.hoisted(() => ({
+  getConsultationAPI: vi.fn(),
+  closeConsultationAPI: vi.fn(),
+  saveConsultationAPI: vi.fn(),
+  correctConsultationAPI: vi.fn()
+}));
 const permissions = vi.hoisted(() => ({ allowed: new Set() }));
 vi.mock('api/requests/clinicalRecordsApi', () => api);
+vi.mock('api/requests/consultationsApi', () => consultations);
 vi.mock('hooks/useCanDo', () => ({ default: () => (path) => permissions.allowed.has(path) }));
 vi.mock('services/ToastService', () => ({ apiErrorMessage: (_e, fallback) => fallback, showError: vi.fn(), showSuccess: vi.fn() }));
 
@@ -43,10 +52,16 @@ const RECORD = {
   ]
 };
 
-const openDialog = async () => {
+const openDialog = async (row = { clrId: 'r-1' }) => {
   const ref = createRef();
-  renderWithProviders(<ClinicalRecordDialog ref={ref} />);
-  act(() => ref.current.open({ clrId: 'r-1' }));
+  render(
+    <AppProviders>
+      <ConfirmProvider>
+        <ClinicalRecordDialog ref={ref} />
+      </ConfirmProvider>
+    </AppProviders>
+  );
+  act(() => ref.current.open(row));
   return screen.findByRole('dialog');
 };
 
@@ -97,5 +112,33 @@ describe('ClinicalRecordDialog (ADR-0009)', () => {
     const dialog = await openDialog();
     expect(await within(dialog).findByText(/Duplicado de otra consulta/)).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'Anular registro' })).not.toBeInTheDocument();
+  });
+
+  it('una consulta abierta muestra su contenido y, al responsable, editar y cerrar con confirmación', async () => {
+    permissions.allowed = new Set(['clinical.clinicalRecords.view', 'clinical.consultations.edit', 'clinical.consultations.close']);
+    consultations.getConsultationAPI.mockResolvedValue({
+      data: {
+        ...RECORD,
+        state: 'OPEN',
+        allowedActions: ['edit', 'close', 'void'],
+        consultation: {
+          reason: 'Vómito',
+          weightKg: '12.500',
+          temperatureC: '39.4',
+          presumptiveDiagnosis: 'Gastritis',
+          exams: [{ system: 'DIGESTIVE', status: 'ABNORMAL', notes: 'Dolor' }]
+        }
+      }
+    });
+    consultations.closeConsultationAPI.mockResolvedValue({ data: { message: 'Consulta cerrada.' } });
+    const dialog = await openDialog({ clrId: 'r-1', type: 'CONSULTATION' });
+    expect(await within(dialog).findByText('12,500 kg')).toBeInTheDocument();
+    expect(within(dialog).getByText('Digestivo: Anormal · Dolor')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Editar' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Corregir' })).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cerrar y firmar' }));
+    const confirm = await screen.findByRole('dialog', { name: '¿Cerrar y firmar la consulta?' });
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Cerrar y firmar' }));
+    await waitFor(() => expect(consultations.closeConsultationAPI).toHaveBeenCalledWith('r-1', expect.stringMatching(/^[0-9a-f-]{36}$/)));
   });
 });

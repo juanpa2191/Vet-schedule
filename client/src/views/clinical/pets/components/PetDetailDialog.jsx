@@ -10,6 +10,8 @@ import LabelValue from 'ui-component/display/LabelValue';
 import DateField from 'ui-component/forms/DateField';
 import SubCard from 'ui-component/cards/SubCard';
 import ClinicalHistory from 'views/clinical/clinicalRecords/components/ClinicalHistory';
+import ConsultationDialog from 'views/clinical/consultations/components/ConsultationDialog';
+import WeightCurve from 'views/clinical/consultations/components/WeightCurve';
 import { fDateOnly } from 'utils/formatDate';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import { ageLabel, optionLabel, REPRODUCTIVE_OPTIONS, SEX_OPTIONS } from '../petTerms';
@@ -24,6 +26,9 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
   const [pet, setPet] = useState(null);
   const [editingDeath, setEditingDeath] = useState(false);
   const onChanged = useRef(null);
+  const consultationDialog = useRef(null);
+  const [historyKey, setHistoryKey] = useState(0);
+  const reloadHistory = () => setHistoryKey((key) => key + 1);
   const methods = useForm({ defaultValues: { deceasedAt: null } });
 
   const load = async (petId) => {
@@ -122,9 +127,23 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
               </Grid>
             </Grid>
           </SubCard>
+          {canDo('clinical.consultations.view') && <WeightCurve petId={pet.petId} reloadKey={historyKey} />}
           {canDo('clinical.clinicalRecords.view') && (
-            <SubCard title="Historia clínica">
-              <ClinicalHistory petId={pet.petId} />
+            <SubCard
+              title="Historia clínica"
+              action={
+                canDo('clinical.consultations.create') && !pet.deceasedAt && pet.staId === 1 ? (
+                  <Button
+                    size="small"
+                    variant="contained"
+                    onClick={() => consultationDialog.current.open({ mode: 'create', petId: pet.petId })}
+                  >
+                    Nueva consulta
+                  </Button>
+                ) : null
+              }
+            >
+              <ClinicalHistory petId={pet.petId} reloadKey={historyKey} onChanged={reloadHistory} />
             </SubCard>
           )}
           {canDo('clinical.pets.deceased') && (
@@ -155,6 +174,7 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
           )}
         </Stack>
       )}
+      <ConsultationDialog ref={consultationDialog} onSaved={reloadHistory} />
     </BaseDialog>
   );
 });

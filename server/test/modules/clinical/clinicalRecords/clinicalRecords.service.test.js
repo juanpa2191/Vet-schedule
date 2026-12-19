@@ -97,6 +97,21 @@ describe("endpoints de la base", () => {
     expect(detail.history[1]).toMatchObject({ action: "CORRECT", reason: "Peso mal digitado", changes: [{ field: "con_weight_kg", oldValue: "40.000", newValue: "4.000" }] });
   });
 
+  it("lo editado mientras estaba abierto aparece como EDIT, con su autor, en orden de tiempo", async () => {
+    prismaMock.tbl_clinical_records.findFirst.mockResolvedValue(record());
+    prismaMock.tbl_clinical_record_history.findMany.mockResolvedValue([
+      { crh_id: "h1", crh_action: "CREATE", crh_state_from: null, crh_state_to: "OPEN", crh_reason: null, crh_operation_id: "op-a", crh_create_at: new Date("2026-12-01T10:00:00Z") },
+    ]);
+    prismaMock.tbl_audit_log.findMany.mockResolvedValue([
+      { aud_operation_id: "op-a", aud_field: "clr_type", aud_old_value: null, aud_new_value: "CONSULTATION", aud_create_at: new Date("2026-12-01T10:00:00Z"), use_id: VET },
+      { aud_operation_id: "op-e", aud_field: "con_weight_kg", aud_old_value: null, aud_new_value: "12.500", aud_create_at: new Date("2026-12-01T11:00:00Z"), use_id: VET },
+    ]);
+    prismaMock.tbl_users.findMany.mockResolvedValue([{ use_id: VET, use_name: "Vera", use_lastname: "Vet" }]);
+    const detail = await service.getClinicalRecord(testId(70), ctx);
+    expect(detail.history.map((entry) => entry.action)).toEqual(["CREATE", "EDIT"]);
+    expect(detail.history[1]).toMatchObject({ createdByName: "Vera Vet", changes: [{ field: "con_weight_kg", oldValue: null, newValue: "12.500" }] });
+  });
+
   it("mis registros abiertos: los del veterinario de la sesión, en elaboración, de su clínica", async () => {
     prismaMock.tbl_clinical_records.findMany.mockResolvedValue([]);
     await service.getMyOpenClinicalRecords(ctx);

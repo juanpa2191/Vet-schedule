@@ -317,13 +317,15 @@ export const changeStatusPet = ({ petId, staId, ctx }) =>
   );
 
 /**
- * Eliminación lógica (DEC-006). ADR-0008, decisión 10: solo sin registros clínicos ni citas. Esas
- * tablas llegan con ADR-0009 y ADR-0013, que agregan aquí su conteo.
+ * Eliminación lógica (DEC-006). ADR-0008, decisión 10: solo sin registros clínicos ni citas (las
+ * citas llegan con ADR-0013, que agrega aquí su conteo). Los anulados también cuentan: son historia.
  */
 export const deletePet = ({ petId, ctx }) =>
   withLockedTransaction({ MASCOTA: petId }, async (tx) => {
     const before = await tx.tbl_pets.findUnique({ where: { pet_id: petId } });
     if (!isInScope(before, ctx)) throw notFound(NOT_FOUND);
+    const records = await tx.tbl_clinical_records.count({ where: { cli_id: ctx.cliId, pet_id: petId } });
+    if (records > 0) throw httpError(409, `No se puede eliminar la mascota: tiene ${records} ${records === 1 ? "registro clínico" : "registros clínicos"}. Puedes desactivarla.`);
     await tx.tbl_pets.update({
       where: { pet_id: petId },
       data: { sta_id: DELETED_STATUS, pet_delete_by: ctx.useId, pet_delete_at: new Date(), pet_update_by: ctx.useId },

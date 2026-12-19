@@ -104,6 +104,14 @@ describe("pets.service (ADR-0008)", () => {
     await expect(service.deletePet({ petId: testId(50), ctx })).rejects.toMatchObject({ statusCode: 404 });
   });
 
+  it("con registros clínicos (aunque estén anulados) no se elimina: 409", async () => {
+    prismaMock.tbl_pets.findUnique.mockResolvedValue(pet());
+    prismaMock.tbl_clinical_records.count.mockResolvedValue(3);
+    await expect(service.deletePet({ petId: testId(50), ctx })).rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining("3 registros clínicos") });
+    expect(prismaMock.tbl_clinical_records.count.mock.calls[0][0].where).toEqual({ cli_id: CLINIC, pet_id: testId(50) });
+    expect(prismaMock.tbl_pets.update).not.toHaveBeenCalled();
+  });
+
   it("la edad de una mascota fallecida se detiene en la fecha de fallecimiento", async () => {
     prismaMock.tbl_pets.findFirst.mockResolvedValue({
       ...pet({ pet_birth_date: new Date("2015-01-01T00:00:00Z"), pet_deceased_at: new Date("2025-06-01T00:00:00Z") }),
