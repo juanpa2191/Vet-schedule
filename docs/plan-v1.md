@@ -1,0 +1,108 @@
+# Plan de la v1: historia clínica veterinaria
+
+> Documento de trabajo (backlog), no es regla: las reglas están en [`engineering/`](../engineering/README.md). Escrito el 2026-12-19 a partir del alcance que Juan confirmó el 2026-12-18 (documento "App veterinaria: módulos de la v1 y modelo de datos") y de la plantilla `template-react-node`.
+
+## 1. De dónde sale este proyecto
+
+Es una copia de la plantilla `template-react-node` (sin su historial de git; la plantilla no se modificó). La plantilla trae:
+
+- **Cliente** React 19 + Vite 7 + MUI 7 con el diseño de Dandelion Pro; **servidor** Express 4 + Prisma 7 sobre MySQL 8.
+- La base de seguridad completa: login con sesiones en cookies, usuarios, perfiles, permisos por perfil y por usuario, menú según permisos, bitácora, transacciones con bloqueo, idempotencia, modo oscuro, PWA opcional, tests y CI.
+- **`engineering/`**, el sistema de ingeniería: el protocolo de trabajo ([`AGENT_WORKFLOW`](../engineering/AGENT_WORKFLOW.md)), estándares por capa, patrones, invariantes, ADR y fichas DEC. Cada módulo tiene **su ADR** (qué se decidió y por qué) y, junto a él, una carpeta por cambio con el **desglose en fichas** pequeñas, los reportes de implementación y los de pruebas funcionales.
+- El reparto de trabajo entre agentes ([`AGENT_ORCHESTRATION`](../engineering/AGENT_ORCHESTRATION.md)): la sesión principal planifica y desglosa, el subagente `implementador` hace cada ficha con sus tests unitarios, y el `verificador-funcional` prueba lo integrado en `npm run qa` (BD y puertos aparte).
+
+Lo que ya se adaptó en la copia: nombre del proyecto en `CLAUDE.md`, `README.md` y los `package.json`, `APP_NAME` / `VITE_APP_NAME`, y la base de datos de desarrollo por defecto (`veterinaria_dev`).
+
+## 2. Ajustes al alcance para encajar en la plantilla
+
+El alcance aprobado se mantiene. Estos puntos del documento de alcance cambian de forma para seguir las reglas de la plantilla:
+
+| Documento de alcance | En este proyecto | Por qué |
+| --- | --- | --- |
+| Ids UUID | Enteros autoincrementales con prefijo de tabla (`pet_id`, `own_id`) | Toda la plantilla (FK de autoría, bloqueos) usa enteros ([DEC-043](../engineering/decisiones/DEC-043-nombres-dominio-veterinaria.md)) |
+| Nombres en español (`Mascota`, `RegistroClinico`) | En inglés en el código y la BD (`tbl_pets`, `tbl_clinical_records`); en español en pantalla | [DEC-017](../engineering/decisiones/DEC-017-areas-idioma-nombres.md) |
+| Campo `rol` con tres valores | Tres **perfiles** sembrados: Administrador, Veterinario y Auxiliar | La plantilla ya trae perfiles y permisos ([ADR-0005](../engineering/adr/0005-clinicSettings.md)) |
+| `clinica_id` en todas las tablas | `cli_id` solo en las raíces; los hijos lo heredan | Misma protección con menos columnas ([ADR-0005](../engineering/adr/0005-clinicSettings.md)) |
+| Tabla `CambioRegistro` con antes y después en JSON | Bitácora de la plantilla (campo, antes, después) + historial con el motivo, ligados por operación | No duplicar la auditoría ([ADR-0009](../engineering/adr/0009-clinicalRecords.md)) |
+| Corrección en cualquier momento | Registro **abierto** (se edita libre) → **cerrado** (firmado, solo se corrige con motivo) → **anulado** | Separa borrador de historia firmada ([ADR-0009](../engineering/adr/0009-clinicalRecords.md)) |
+| Unidades de peso y temperatura por clínica | Fijas: kg y °C | Una clínica en Colombia |
+
+## 3. Decisiones que esperan a Juan
+
+Cada una bloquea la fase indicada. Hay una recomendación para cada una.
+
+1. **Aceptar los ADR 0005 a 0013 y las fichas DEC-042 y DEC-043** (todo en estado *Propuesto*). Bloquea su fase.
+2. **Una o varias clínicas:** recomiendo una en la v1, con `cli_id` preparado para crecer (ADR-0005). Bloquea la fase 1.
+3. **Matriz de permisos por rol** de ADR-0005, sobre todo: ¿el auxiliar registra vacunas? ¿el veterinario puede anular sus registros? Bloquea la fase 1.
+4. **Un propietario por mascota:** recomiendo uno, como OkVet, con el contacto autorizado para la pareja o el familiar (ADR-0008). Bloquea la fase 3.
+5. **Desparasitación en la v1:** es el tipo más barato de sumar (casi igual a la vacunación). Si entra, es una ficha más en la fase 6.
+6. **Dependencia `pdfkit`** para la fórmula en PDF (ADR-0012). Bloquea la fase 6.
+7. **Licencia de Dandelion Pro** para este proyecto, o reemplazar sus imágenes ([DEC-038](../engineering/decisiones/DEC-038-dandelion-base-visual.md)). Antes de publicar.
+8. **ADR y DEC base de la plantilla** (0001 a 0004, DEC-001 a DEC-041): aceptarlos como están o reemplazar alguno ([`engineering/README`](../engineering/README.md), "Cómo usar esta plantilla"). Recomiendo aceptarlos todos.
+9. **Pendiente legal** (con un abogado, no bloquea el código): tiempo de conservación de la historia clínica, supresión de datos con historia asociada (Ley 1581), validez de la firma escaneada y fórmulas de medicamentos de control especial.
+
+## 4. Fases
+
+Cada fase termina con lint, tests y QA funcional en verde. Antes de cada una se escribe su desglose en `engineering/adr/NNNN-<módulo>/<fecha>-alta/desglose.md` con [`templates/TASK_BREAKDOWN.md`](../engineering/templates/TASK_BREAKDOWN.md), una vez aprobado el ADR. Las fichas listadas aquí son el borrador de ese desglose (título y orden), no las fichas completas.
+
+### Fase 0: adopción
+
+| # | Ficha | Capa |
+| --- | --- | --- |
+| 0.1 | Instalar las skills graphify y caveman, el CLI de graphify y sus hooks | Herramientas |
+| 0.2 | Primer arranque (`npm install`, `npm run dev`, `DATABASE_URL`), CI en verde en el repo nuevo | Infra |
+| 0.3 | Marcar los ADR y DEC base como aceptados (decisión 8) y actualizar `PROJECT_STATE` | Documentación |
+
+### Fase 1: clínica, personal y alcance (ADR-0005, nivel 2, ~11 fichas)
+
+| # | Ficha | Capa |
+| --- | --- | --- |
+| 1.1 | Migración `tbl_clinics` + semilla de la clínica | BD |
+| 1.2 | Migración `ALTER TABLE tbl_users` (`cli_id`, `use_professional_card`) y `tbl_user_signatures` | BD |
+| 1.3 | Semilla de páginas y permisos 100–109; perfiles Veterinario y Auxiliar con su matriz | BD + seed |
+| 1.4 | `CLINICA` en `LOCK_ORDER`; resolución de la clínica desde la sesión | Servidor |
+| 1.5 | Test guardián del alcance de clínica en el área `clinical` | Servidor |
+| 1.6 | `clinicSettings`: obtener y editar (service, validación, controller, rutas) | Servidor |
+| 1.7 | `security/users`: tarjeta profesional | Servidor |
+| 1.8 | `security/users`: subir y reemplazar la firma (validación por contenido, 200 KB) | Servidor |
+| 1.9 | Pantalla de datos de la clínica | Cliente |
+| 1.10 | Diálogo de usuario: tarjeta profesional y firma | Cliente |
+| 1.11 | Documentación: `PROJECT_STATE`, ADR-0005 a *Aceptado*, carpeta del cambio | Docs |
+
+### Fase 2: catálogos (ADR-0006, nivel 1, ~10 fichas)
+
+`defineMaster` y `MasterPage` (DEC-020, DEC-021) se construyen aquí, con `admin/species` como primer catálogo; `breeds` y `vaccines` los reutilizan. Semillas de especies, razas y vacunas.
+
+### Fase 3: propietarios y mascotas (ADR-0007, ADR-0008, nivel 2, ~16 fichas)
+
+Propietarios con alta + consentimiento en una transacción, consentimientos (registrar, revocar), mascotas con número de historia, edad estimada (`petsTerms.js`), fallecimiento y cambio de propietario; ficha de la mascota (sin historia todavía).
+
+### Fase 4: base de la historia clínica (ADR-0009, nivel 3, ~8 fichas)
+
+`tbl_clinical_records` + historial, reglas de transición puras (`clinicalRecordsTerms.js`), anulación, historia de la mascota como línea de tiempo, vista de cambios de un registro, lista de "mis registros abiertos" en el inicio. Spec de workflow ([`WORKFLOW_TEMPLATE`](../engineering/templates/WORKFLOW_TEMPLATE.md)) antes del desglose.
+
+### Fase 5: consulta (ADR-0010, nivel 3, ~10 fichas)
+
+Crear, editar abierta, cerrar, corregir; examen por sistemas como lista editable; curva de peso. El cierre con próximo control se completa en la fase 7.
+
+### Fase 6: vacunación y fórmula (ADR-0011, ADR-0012, nivel 3, ~14 fichas)
+
+Vacunación con `preview_next_dose` y registro rápido; fórmula con ítems, `pdf.service.js` (`pdfkit`) y PDF con firma. Pueden ir en paralelo (no comparten archivos).
+
+### Fase 7: agenda (ADR-0013, nivel 3 + operaciones de nivel 4, ~12 fichas)
+
+Citas con estados e historial, validación de cruces bajo bloqueo del veterinario, calendario por día y semana (lista del día en el celular), atender una cita (crea el registro ligado) y cierre de consulta que agenda el control (ADR-0010, decisión 5).
+
+### Después de la v1
+
+Desparasitación y otros tipos de registro, carnet de vacunas en PDF, recordatorios por WhatsApp, SMS o correo (los datos ya quedan guardados), adjuntos, informes y exportables, varias clínicas, hospitalización.
+
+## 5. Cómo se programa cada fase
+
+1. Juan aprueba el ADR de la fase (y la spec de workflow cuando aplica).
+2. La sesión principal escribe el desglose con fichas de máximo 3 archivos y unas 150 líneas, con nombres, tablas, `per_id`, mensajes y archivo de referencia concretos.
+3. El `implementador` hace cada ficha en orden (BD → servidor → cliente → docs) con sus tests unitarios.
+4. El `verificador-funcional` prueba lo integrado en `npm run qa`: caso válido, inválido, sin permiso, id de otra clínica, reintento con la misma clave y concurrencia cuando hay bloqueo.
+5. Se marca el cambio *Terminado* en el ADR y se actualiza [`PROJECT_STATE`](../engineering/PROJECT_STATE.md).
+
+Módulo de referencia para copiar la forma: `security/profiles` (servidor y cliente).

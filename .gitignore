@@ -1,0 +1,48 @@
+# Todo lo que se genera solo (npm install, npm run dev, build, tests) o es propio de cada máquina.
+# Lo necesario para la primera instalación sí se versiona: README.md, "Primera instalación".
+
+# Dependencias (las reinstala `npm install`)
+node_modules/
+
+# Variables de entorno: el servidor crea server/.env desde .env.template en el primer arranque.
+# Contiene la contraseña de la BD y los secretos: nunca se sube.
+.env
+.env.*
+!.env.template
+
+# Builds (los regenera `npm run build`)
+dist/
+build/
+server/public/
+
+# Logs y temporales
+logs/
+*.log
+npm-debug.log*
+*.tmp
+.cache/
+
+# Tests
+coverage/
+
+# Grafo de graphify: se versionan solo el grafo y su vista (AGENT_WORKFLOW, "Navegar el código").
+graphify-out/*
+!graphify-out/graph.json
+!graphify-out/graph.html
+
+# Configuración local del agente (permisos y notas personales)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Editores y sistema operativo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Certificados y claves
+*.pem
+*.key

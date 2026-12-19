@@ -1,0 +1,29 @@
+// Mock de Prisma para los services. $transaction pasa una COPIA del mock (DEC-007): writeAudit
+// rechaza el cliente global, así que un service que escriba la bitácora fuera del tx falla aquí.
+import { jest } from "@jest/globals";
+import { transactionRawMocks } from "./transaction.mock.js";
+
+const MODEL_METHODS = ["findUnique", "findFirst", "findMany", "count", "create", "createMany", "update", "updateMany", "upsert", "deleteMany", "groupBy"];
+const MODELS = [
+  "tbl_users",
+  "tbl_profiles",
+  "tbl_status",
+  "tbl_pages",
+  "tbl_permissions",
+  "tbl_profile_permissions",
+  "tbl_page_permissions",
+  "tbl_user_permissions",
+  "tbl_sessions",
+  "tbl_login_attempts",
+  "tbl_audit_log",
+];
+
+export const createPrismaMock = () => {
+  const mock = { ...transactionRawMocks(), $queryRaw: jest.fn(), $executeRaw: jest.fn() };
+  for (const model of MODELS) {
+    mock[model] = Object.fromEntries(MODEL_METHODS.map((method) => [method, jest.fn()]));
+  }
+  mock.tbl_audit_log.createMany.mockResolvedValue({ count: 1 });
+  mock.$transaction = jest.fn((fn) => fn({ ...mock }));
+  return mock;
+};

@@ -1,0 +1,9 @@
+// Reúne los índices UNIQUE de cada módulo (DEC-036). Un módulo con <módulo>.uniques.js se registra aquí;
+// el test de catálogos falla si un archivo queda sin registrar o si un UNIQUE de database/ no está declarado.
+import { CORE_UNIQUES, mergeUniques } from "../common/constants/uniqueConstraints.constants.js";
+import authUniques from "./auth/auth.uniques.js";
+import usersUniques from "./security/users/users.uniques.js";
+import profilesUniques from "./security/profiles/profiles.uniques.js";
+import permissionsUniques from "./security/permissions/permissions.uniques.js";
+
+export const UNIQUES = mergeUniques(CORE_UNIQUES, authUniques, usersUniques, profilesUniques, permissionsUniques);

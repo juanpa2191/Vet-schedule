@@ -1,0 +1,75 @@
+# Estado del proyecto
+
+> Se actualiza cuando un cambio altera lo que está hecho, lo que falta o lo que está pendiente de decidir. No es un README: el detalle está en los documentos enlazados.
+
+**Última actualización:** 2026-12-19.
+
+## En una línea
+
+`veterinaria`: historia clínica veterinaria sobre la plantilla full-stack (Dandelion + Express + Prisma + MySQL). La base de seguridad está completa; los módulos del dominio están **propuestos** (ADR 0005 a 0013) y aún no implementados. Plan: [`docs/plan-v1.md`](../docs/plan-v1.md).
+
+## Arquitectura
+
+Ver [`ARCHITECTURE.md`](ARCHITECTURE.md). Inventario y comandos: [`STACK.md`](STACK.md).
+
+## Implementado — CONFIRMADO
+
+Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-12-01).
+
+| Área | Qué hay | Referencia |
+| --- | --- | --- |
+| Arranque | `npm run dev` crea `server/.env` con secretos generados, la BD, aplica `bdtemplate.sql` + migraciones (registradas con su huella), siembra catálogos y el primer administrador; verifica el catálogo de estados | DEC-037, DEC-025, DEC-011 |
+| Autenticación | Login con bloqueo progresivo por cuenta y respuesta uniforme; access 15 min + refresh 7 días rotado con gracia de 30 s y detección de reuso; varias sesiones; logout; cambio de la propia contraseña (cierra las demás sesiones); tokens solo en cookies httpOnly | ADR-0001, DEC-002, DEC-003 |
+| Autorización | Permisos por perfil más excepciones por usuario que conceden o niegan; `requirePermission` en todas las rutas de negocio; catálogo servido al cliente; menú armado desde `tbl_pages` según el permiso efectivo | ADR-0003, DEC-026 |
+| Auditoría | Seis columnas de autoría con FK, eliminación lógica con evidencia, bitácora en la misma transacción, eventos de seguridad | ADR-0002, DEC-006, DEC-007, DEC-008 |
+| Integridad | `withTransaction` / `withLockedTransaction` (REPEATABLE READ, bloqueo primero, orden fijo, 3 s), reintento acotado en idempotentes, idempotencia por clave (probado con 4 envíos simultáneos: 1 registro) | ADR-0004, DEC-012, DEC-015, DEC-016 |
+| Errores | Traducción única de errores de BD con las formas reales del adapter; mensajes de `UNIQUE` declarados | DEC-015, DEC-036 |
+| Listados | `paginate` con tope de 100, filtros en `AND`, orden por lista blanca, conteos por estado | DEC-013, DEC-022 |
+| Módulos | `auth`, `app/general` (menú), `app/health`, `security/users`, `security/profiles`, `security/permissions` | [`ARCHITECTURE.md`](ARCHITECTURE.md), "Módulos base" |
+| Cliente | Diseño Dandelion (Mint) en claro y oscuro por usuario; login; inicio; usuarios y perfiles con filtros, pestañas por estado, tabla/tarjetas, diálogos, confirmación, asignación de permisos | DEC-038, DEC-029, FRONTEND_STANDARD |
+| PWA | Opcional con `VITE_PWA=true`: service worker con aviso de versión nueva, manifiesto, íconos; la API nunca va a caché; encabezados de caché del servidor (verificado instalable en Chrome) | DEC-039 |
+| Diseño | Móvil primero como regla para toda pantalla nueva | DEC-040 |
+| Componentes | Campos (texto, número, importe, porcentaje, selector con buscador, casilla, interruptor, opciones, fecha, fecha y hora, rango), secciones, lista editable de filas, datos y estados (vacío, error, carga), indicadores, avatar, calendario de eventos y gráficos; página de muestra `/dev/components` en desarrollo (verificada en 375 y 1440 px, claro y oscuro) | DEC-041, [`REUSE_CATALOG`](REUSE_CATALOG.md) |
+| Tests | Cliente: 15 archivos, 54 tests (Vitest + Testing Library). Servidor: 16 suites, 83 tests (incluye guardianes de arquitectura, mayúsculas, punto flotante, fichas DEC, catálogos contra migraciones, catálogo de reutilizables y nombres de lo compartido) | [`TESTING_STANDARD`](standards/TESTING_STANDARD.md) |
+| CI | Auditoría, lint, tests (servidor y cliente), build, BD armada con el aprovisionador y deriva de Prisma (`.github/workflows/ci.yml`) | DEC-030, DEC-035 |
+
+## Parcial
+
+| Área | Qué falta | Referencia |
+| --- | --- | --- |
+| Componentes del cliente | `MasterPage` (catálogos), `SelectSocket`, `RouteDialog` se construyen con el primer módulo que los necesite | [`FRONTEND_STANDARD`](standards/FRONTEND_STANDARD.md), "Estado en esta plantilla" |
+
+## No implementado
+
+| Área | Referencia |
+| --- | --- |
+| Recuperación de contraseña por correo (necesita `nodemailer` y `tbl_password_resets`) | DEC-004 |
+| Socket.IO (tiempo real, refresco de selectores) | ARCHITECTURE, "Tiempo real" |
+| Notificaciones | ARCHITECTURE, "Módulos base" |
+| Tareas programadas (`node-cron`) | ARCHITECTURE, "Procesos automáticos" |
+| Reportes Excel / PDF | DEC-027 |
+| Patrón de catálogos (`defineMaster` / `MasterPage`) | DEC-020, DEC-021 |
+| Aritmética monetaria (`money.utils.js`) | DEC-024 |
+| Páginas puntuales por usuario (`tbl_user_pages`) | ADR-0003 |
+
+## ADR vigentes
+
+| Estado | ADR |
+| --- | --- |
+| Aceptado (base de la plantilla, pendiente de confirmar al adoptar) | ADR-0001 (salvo recuperación por correo y MFA), ADR-0002, ADR-0003, ADR-0004 |
+| Propuesto | ADR-0005 a ADR-0013 (dominio veterinario) |
+
+## Pendiente de decidir
+
+| Tema | Por qué importa |
+| --- | --- |
+| Aprobación de los ADR 0005–0013 y de DEC-042 (área `clinical`) y DEC-043 (nombres) | Sin ellas no empieza ninguna fase del plan |
+| Una o varias clínicas en la v1 | Recomendado: una, con `cli_id` en las raíces (ADR-0005) |
+| Matriz de permisos por rol | Fase 1 (ADR-0005) |
+| Uno o varios propietarios por mascota | Recomendado: uno (ADR-0008) |
+| Desparasitación en la v1 | Una ficha más en la fase 6 |
+| Dependencia `pdfkit` | Fórmula en PDF (ADR-0012) |
+| Licencia de Dandelion Pro para este proyecto | DEC-038 |
+| Nombre comercial del proyecto | Se usa `veterinaria` / "Historia Clínica Veterinaria" como nombre de trabajo |
+| Pendiente legal: conservación de la historia clínica, supresión de datos (Ley 1581), firma escaneada, medicamentos de control | ADR-0007, ADR-0009, ADR-0012 |
+| Zona horaria local para PM2 y el CI | `TZ` del proceso (la BD siempre en UTC, DEC-009) |

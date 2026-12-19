@@ -1,0 +1,141 @@
+// Seed idempotente (DATABASE_STANDARD, regla 13): repara catálogos de una BD existente con upsert.
+// Una instalación nueva los recibe por las migraciones SQL; este archivo debe coincidir con ellas
+// (test/prisma/seed.test.js lo verifica contra permissions.constants.js y status.constants.js).
+//
+// - El perfil Administrador (pro_id = 1) recibe TODOS los permisos que existen (ADR-0003, decisión 8).
+// - Los permisos `view` van a todos los perfiles; los de gestión, solo al administrador (ENDPOINT_STANDARD, paso 2).
+// - El primer usuario se crea solo si tbl_users está vacía, con SEED_ADMIN_* del .env.
+//
+// `node prisma/seed.js` o `npm run db:seed`. En desarrollo lo corre server.js al arrancar (DEC-037).
+import "../src/bootstrap/loadEnv.js";
+import bcrypt from "bcryptjs";
+import { pathToFileURL } from "node:url";
+import { STATUS } from "../src/common/constants/status.constants.js";
+import { flattenPermissions } from "../src/common/constants/permissions.constants.js";
+
+export const ADMIN_PROFILE_ID = 1;
+
+export const SEED_PAGES = Object.freeze([
+  { pag_id: 1, pag_parent: null, pag_name: "General", pag_url: null, pag_icon: null, pag_order: 1, pag_type: "group" },
+  { pag_id: 2, pag_parent: 1, pag_name: "Inicio", pag_url: "/dashboard", pag_icon: "Home", pag_order: 1, pag_type: "item" },
+  { pag_id: 10, pag_parent: null, pag_name: "Seguridad", pag_url: null, pag_icon: null, pag_order: 90, pag_type: "group" },
+  { pag_id: 11, pag_parent: 10, pag_name: "Usuarios", pag_url: "/security/users", pag_icon: "People", pag_order: 1, pag_type: "item" },
+  { pag_id: 12, pag_parent: 10, pag_name: "Perfiles", pag_url: "/security/profiles", pag_icon: "Badge", pag_order: 2, pag_type: "item" },
+]);
+
+/** per_key coincide con la ruta en PERMISSIONS; pag_id, la página donde se administra. */
+export const SEED_PERMISSIONS = Object.freeze([
+  { per_id: 1, pag_id: 2, per_key: "app.dashboard.view", per_name: "Ver inicio" },
+  { per_id: 10, pag_id: 11, per_key: "security.users.view", per_name: "Ver usuarios" },
+  { per_id: 11, pag_id: 11, per_key: "security.users.create", per_name: "Crear usuarios" },
+  { per_id: 12, pag_id: 11, per_key: "security.users.edit", per_name: "Editar usuarios" },
+  { per_id: 13, pag_id: 11, per_key: "security.users.delete", per_name: "Eliminar usuarios" },
+  { per_id: 14, pag_id: 11, per_key: "security.users.changeStatus", per_name: "Activar o desactivar usuarios" },
+  { per_id: 15, pag_id: 11, per_key: "security.users.assign", per_name: "Asignar permisos a usuarios" },
+  { per_id: 20, pag_id: 12, per_key: "security.profiles.view", per_name: "Ver perfiles" },
+  { per_id: 21, pag_id: 12, per_key: "security.profiles.create", per_name: "Crear perfiles" },
+  { per_id: 22, pag_id: 12, per_key: "security.profiles.edit", per_name: "Editar perfiles" },
+  { per_id: 23, pag_id: 12, per_key: "security.profiles.delete", per_name: "Eliminar perfiles" },
+  { per_id: 24, pag_id: 12, per_key: "security.profiles.changeStatus", per_name: "Activar o desactivar perfiles" },
+  { per_id: 25, pag_id: 12, per_key: "security.profiles.assign", per_name: "Asignar permisos a perfiles" },
+]);
+
+/** Qué permiso hace visible cada página del menú. */
+export const SEED_PAGE_PERMISSIONS = Object.freeze([
+  { pag_id: 2, per_id: 1 },
+  { pag_id: 11, per_id: 10 },
+  { pag_id: 12, per_id: 20 },
+]);
+
+const isViewPermission = (perKey) => perKey.endsWith(".view");
+
+/** Devuelve los per_id que no existían antes de este seed. */
+const seedCatalogs = async (prisma) => {
+  const existing = new Set((await prisma.tbl_permissions.findMany({ select: { per_id: true } })).map((p) => p.per_id));
+  for (const status of Object.values(STATUS)) {
+    await prisma.tbl_status.upsert({
+      where: { sta_id: status.id },
+      create: { sta_id: status.id, sta_key: status.key, sta_name: status.name },
+      update: { sta_key: status.key, sta_name: status.name },
+    });
+  }
+  // Padres antes que hijos (FK pag_parent).
+  for (const page of [...SEED_PAGES].sort((a, b) => (a.pag_parent ?? 0) - (b.pag_parent ?? 0))) {
+    await prisma.tbl_pages.upsert({ where: { pag_id: page.pag_id }, create: page, update: page });
+  }
+  for (const permission of SEED_PERMISSIONS) {
+    await prisma.tbl_permissions.upsert({ where: { per_id: permission.per_id }, create: permission, update: permission });
+  }
+  await prisma.tbl_page_permissions.createMany({ data: [...SEED_PAGE_PERMISSIONS], skipDuplicates: true });
+  return SEED_PERMISSIONS.map((p) => p.per_id).filter((perId) => !existing.has(perId));
+};
+
+const seedProfiles = async (prisma, newPermissionIds) => {
+  await prisma.tbl_profiles.upsert({
+    where: { pro_id: ADMIN_PROFILE_ID },
+    create: { pro_id: ADMIN_PROFILE_ID, pro_name: "Administrador", pro_description: "Acceso total al sistema", sta_id: STATUS.ACTIVE.id },
+    update: {},
+  });
+  // Todo permiso que exista, al administrador.
+  await prisma.tbl_profile_permissions.createMany({
+    data: SEED_PERMISSIONS.map((p) => ({ pro_id: ADMIN_PROFILE_ID, per_id: p.per_id })),
+    skipDuplicates: true,
+  });
+  // Un `view` NUEVO va a todos los perfiles existentes (decisión explícita por permiso: bajo riesgo).
+  // Solo al aparecer: el seed corre en cada arranque de desarrollo y no debe deshacer lo que un
+  // administrador quitó después.
+  const viewIds = SEED_PERMISSIONS.filter((p) => isViewPermission(p.per_key) && newPermissionIds.includes(p.per_id)).map((p) => p.per_id);
+  if (viewIds.length === 0) return;
+  const profiles = await prisma.tbl_profiles.findMany({ where: { sta_id: { not: STATUS.DELETED.id } }, select: { pro_id: true } });
+  await prisma.tbl_profile_permissions.createMany({
+    data: profiles.flatMap((profile) => viewIds.map((perId) => ({ pro_id: profile.pro_id, per_id: perId }))),
+    skipDuplicates: true,
+  });
+};
+
+const seedAdminUser = async (prisma, log) => {
+  if ((await prisma.tbl_users.count()) > 0) return;
+  const email = (process.env.SEED_ADMIN_EMAIL || "").trim().toLowerCase();
+  const password = process.env.SEED_ADMIN_PASSWORD || "";
+  if (!email || password.length < 8) {
+    throw new Error("No hay usuarios y faltan SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD (mínimo 8 caracteres) en server/.env.");
+  }
+  await prisma.tbl_users.create({
+    data: {
+      use_name: process.env.SEED_ADMIN_NAME || "Administrador",
+      use_lastname: process.env.SEED_ADMIN_LASTNAME || "Sistema",
+      use_email: email,
+      use_password: await bcrypt.hash(password, 10),
+      pro_id: ADMIN_PROFILE_ID,
+      sta_id: STATUS.ACTIVE.id,
+    },
+  });
+  log(`Usuario administrador creado: ${email} (contraseña en SEED_ADMIN_PASSWORD de server/.env).`);
+};
+
+/** Verifica que el seed y las constantes del servidor declaren los mismos permisos. */
+export const assertSeedMatchesConstants = () => {
+  const fromConstants = new Map(flattenPermissions().map((p) => [p.perId, p.perKey]));
+  const mismatches = SEED_PERMISSIONS.filter((p) => fromConstants.get(p.per_id) !== p.per_key).map((p) => p.per_key);
+  const missing = [...fromConstants.keys()].filter((perId) => !SEED_PERMISSIONS.some((p) => p.per_id === perId));
+  if (mismatches.length || missing.length) {
+    throw new Error(`seed.js y permissions.constants.js no coinciden: ${[...mismatches, ...missing].join(", ")}`);
+  }
+};
+
+export const runSeed = async (prisma, { log = console.log } = {}) => {
+  assertSeedMatchesConstants();
+  const newPermissionIds = await seedCatalogs(prisma);
+  await seedProfiles(prisma, newPermissionIds);
+  await seedAdminUser(prisma, log);
+};
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const { prisma } = await import("../src/common/configs/prismaClient.js");
+  try {
+    await runSeed(prisma);
+    console.log("Seed aplicado.");
+  } finally {
+    await prisma.$disconnect();
+  }
+}

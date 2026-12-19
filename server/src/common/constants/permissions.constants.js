@@ -1,0 +1,23 @@
+// Catálogo único de per_id (ADR-0003, decisión 7). El cliente no tiene copia: lo lee en runtime
+// con GET /api/security/permissions/get_catalog.
+//
+// Un permiso nuevo se agrega aquí, en una migración database/migrations/NNNN_*.sql y en
+// server/prisma/seed.js (y se otorga al perfil Administrador en el seed). Los ids no se renumeran
+// ni se reutilizan. Rangos: 1-9 app, 10-49 security; los módulos del dominio empiezan en 100.
+// La ruta del objeto (security.users.view) es el per_key de tbl_permissions.
+
+export const PERMISSIONS = Object.freeze({
+  app: Object.freeze({
+    dashboard: Object.freeze({ view: 1 }),
+  }),
+  security: Object.freeze({
+    users: Object.freeze({ view: 10, create: 11, edit: 12, delete: 13, changeStatus: 14, assign: 15 }),
+    profiles: Object.freeze({ view: 20, create: 21, edit: 22, delete: 23, changeStatus: 24, assign: 25 }),
+  }),
+});
+
+/** Lista plana [{ perId, perKey }] para comparar con la BD y con el seed. */
+export const flattenPermissions = (node = PERMISSIONS, prefix = "") =>
+  Object.entries(node).flatMap(([key, value]) =>
+    typeof value === "number" ? [{ perId: value, perKey: `${prefix}${key}` }] : flattenPermissions(value, `${prefix}${key}.`)
+  );

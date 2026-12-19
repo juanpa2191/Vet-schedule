@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "target": "ES2022",
+    "paths": {
+      "api/*": ["./src/api/*"],
+      "config": ["./src/config.js"],
+      "contexts/*": ["./src/contexts/*"],
+      "hooks/*": ["./src/hooks/*"],
+      "layout/*": ["./src/layout/*"],
+      "routes": ["./src/routes"],
+      "routes/*": ["./src/routes/*"],
+      "services/*": ["./src/services/*"],
+      "themes": ["./src/themes"],
+      "themes/*": ["./src/themes/*"],
+      "ui-component/*": ["./src/ui-component/*"],
+      "utils/*": ["./src/utils/*"],
+      "views/*": ["./src/views/*"]
+    }
+  },
+  "include": ["src"]
+}

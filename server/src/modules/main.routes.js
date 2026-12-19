@@ -1,0 +1,19 @@
+// Monta cada módulo bajo /api/<área>/<módulo> (API_STANDARD). Un módulo nuevo se registra aquí.
+import express from "express";
+import authRoutes from "./auth/auth.routes.js";
+import healthRoutes from "./app/health/health.routes.js";
+import generalRoutes from "./app/general/general.routes.js";
+import usersRoutes from "./security/users/users.routes.js";
+import profilesRoutes from "./security/profiles/profiles.routes.js";
+import permissionsRoutes from "./security/permissions/permissions.routes.js";
+
+const router = express.Router();
+
+router.use("/auth", authRoutes);
+router.use("/app/health", healthRoutes);
+router.use("/app", generalRoutes);
+router.use("/security/users", usersRoutes);
+router.use("/security/profiles", profilesRoutes);
+router.use("/security/permissions", permissionsRoutes);
+
+export default router;
