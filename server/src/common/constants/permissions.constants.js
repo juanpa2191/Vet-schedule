@@ -23,6 +23,7 @@ export const PERMISSIONS = Object.freeze({
     consultations: Object.freeze({ view: 230, create: 231, edit: 232, close: 233, correct: 234 }),
     vaccinations: Object.freeze({ view: 240, create: 241, edit: 242, close: 243, correct: 244 }),
     prescriptions: Object.freeze({ view: 250, create: 251, edit: 252, close: 253, correct: 254, print: 255 }),
+    appointments: Object.freeze({ view: 300, create: 301, edit: 302, confirm: 303, attend: 304, noShow: 305, cancel: 306 }),
   }),
   security: Object.freeze({
     users: Object.freeze({ view: 10, create: 11, edit: 12, delete: 13, changeStatus: 14, assign: 15 }),

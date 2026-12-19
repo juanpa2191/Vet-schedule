@@ -1,6 +1,6 @@
 // Ficha de la mascota (ADR-0008): datos, propietario, edad calculada por el servidor y la historia
 // clínica (ADR-0009) con sus registros nuevos (consulta, vacuna, fórmula) y el carnet de vacunas
-// (ADR-0011). Las citas llegan con su ADR. Con permiso se registra, corrige o quita el fallecimiento.
+// (ADR-0011) y las próximas citas (ADR-0013). Con permiso se registra, corrige o quita el fallecimiento.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Button, Chip, Grid, Stack } from '@mui/material';
@@ -16,6 +16,7 @@ import WeightCurve from 'views/clinical/consultations/components/WeightCurve';
 import VaccinationCard from 'views/clinical/vaccinations/components/VaccinationCard';
 import VaccinationDialog from 'views/clinical/vaccinations/components/VaccinationDialog';
 import PrescriptionDialog from 'views/clinical/prescriptions/components/PrescriptionDialog';
+import UpcomingAppointments from 'views/clinical/appointments/components/UpcomingAppointments';
 import { fDateOnly } from 'utils/formatDate';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import { ageLabel, optionLabel, REPRODUCTIVE_OPTIONS, SEX_OPTIONS } from '../petTerms';
@@ -152,6 +153,7 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
               </Grid>
             </Grid>
           </SubCard>
+          {canDo('clinical.appointments.view') && <UpcomingAppointments pet={pet} reloadKey={historyKey} onChanged={reloadHistory} />}
           {canDo('clinical.consultations.view') && <WeightCurve petId={pet.petId} reloadKey={historyKey} />}
           {canDo('clinical.clinicalRecords.view') && (
             <SubCard

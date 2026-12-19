@@ -6,6 +6,7 @@ import { isDateOnly } from "../../../common/utils/date.utils.js";
 import { IDEMPOTENCY_HEADER } from "../../../common/services/idempotency.service.js";
 import { CONSULTATION_FIELDS, EXAM_STATUSES, EXAM_SYSTEMS, isValidMeasure } from "./consultationsTerms.js";
 import { isValidReason, REASON_MAX, REASON_MIN } from "../clinicalRecords/clinicalRecordsTerms.js";
+import { consultationControlRules } from "../appointments/appointments.validation.js";
 
 const optional = (field) => body(field).optional({ values: "null" });
 
@@ -59,7 +60,8 @@ export const saveConsultationSchema = [
 
 const transitionKeyRule = header(IDEMPOTENCY_HEADER).optional().isUUID().withMessage("El encabezado Idempotency-Key debe ser un UUID.");
 
-export const closeConsultationSchema = [requiredId(body, "clrId", "La consulta"), transitionKeyRule];
+// Con `control`, el cierre agenda la cita del próximo control en la misma transacción (ADR-0010, decisión 5).
+export const closeConsultationSchema = [requiredId(body, "clrId", "La consulta"), ...consultationControlRules, transitionKeyRule];
 
 export const correctConsultationSchema = [
   requiredId(body, "clrId", "La consulta"),

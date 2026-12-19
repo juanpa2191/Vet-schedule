@@ -15,6 +15,7 @@ import {
 } from "./consultations.controller.js";
 
 const P = PERMISSIONS.clinical.consultations;
+const APPOINTMENTS = PERMISSIONS.clinical.appointments;
 const routes = express.Router();
 
 routes.get("/get_consultation", verifyToken, requirePermission(P.view), getConsultationSchema, validate, getConsultationController);
@@ -26,7 +27,16 @@ routes.post(
   validate,
   saveConsultationController
 );
-routes.put("/close_consultation", verifyToken, requirePermission(P.close), closeConsultationSchema, validate, closeConsultationController);
+// Cerrar con control agenda una cita: exige además agendar (CROSS_MODULE_OPERATION, regla 8).
+routes.put(
+  "/close_consultation",
+  verifyToken,
+  requirePermission(P.close),
+  requirePermission((req) => (req.body.control ? APPOINTMENTS.create : P.close)),
+  closeConsultationSchema,
+  validate,
+  closeConsultationController
+);
 routes.put("/correct_consultation", verifyToken, requirePermission(P.correct), correctConsultationSchema, validate, correctConsultationController);
 routes.get("/get_pet_weight_history", verifyToken, requirePermission(P.view), getPetWeightHistorySchema, validate, getPetWeightHistoryController);
 

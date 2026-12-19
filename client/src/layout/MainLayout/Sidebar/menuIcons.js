@@ -1,6 +1,7 @@
 // Íconos del menú: tbl_pages.pag_icon guarda el nombre; aquí se registra el componente.
 // Un módulo nuevo con un ícono nuevo lo agrega aquí.
 import Badge from '@mui/icons-material/Badge';
+import CalendarMonth from '@mui/icons-material/CalendarMonth';
 import Category from '@mui/icons-material/Category';
 import Dashboard from '@mui/icons-material/Dashboard';
 import Folder from '@mui/icons-material/Folder';
@@ -12,6 +13,6 @@ import Settings from '@mui/icons-material/Settings';
 import Store from '@mui/icons-material/Store';
 import Vaccines from '@mui/icons-material/Vaccines';
 
-const MENU_ICONS = { Badge, Category, Dashboard, Folder, Home, People, Pets, Security, Settings, Store, Vaccines };
+const MENU_ICONS = { Badge, CalendarMonth, Category, Dashboard, Folder, Home, People, Pets, Security, Settings, Store, Vaccines };
 
 export const menuIcon = (name) => MENU_ICONS[name] ?? Folder;

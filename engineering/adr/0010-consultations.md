@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Aceptado` el 2026-12-19: Juan pidió implementar los ADR del plan v1. Implementado el 2026-12-19 salvo el cierre con cita, que llega con la agenda (ver "Cambios").
+`Aceptado` el 2026-12-19: Juan pidió implementar los ADR del plan v1. Implementado el 2026-12-19, con el cierre con cita desde la agenda (ver "Cambios").
 
 ## Fecha
 
@@ -147,6 +147,7 @@ Fase 5 de [`docs/plan-v1.md`](../../docs/plan-v1.md); el cierre con cita, en la 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
 | 2026-12-19 | Alta: crear, editar abierta, cerrar, corregir, examen por sistemas y curva de peso | [`0010-consultations/2026-12-19-alta/`](0010-consultations/2026-12-19-alta/01-implementacion.md) | Terminado sin el cierre con cita (fase 7); verificado en vivo por la API, sin prueba en navegador |
+| 2026-12-19 | Cerrar con próximo control agenda la cita en la misma transacción (decisión 5) | [`0013-appointments/2026-12-19-alta/`](0013-appointments/2026-12-19-alta/01-implementacion.md) | Terminado; verificado en vivo por la API |
 
 ## ADR relacionados
 

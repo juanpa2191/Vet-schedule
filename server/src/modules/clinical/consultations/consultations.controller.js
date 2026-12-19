@@ -1,4 +1,5 @@
 import * as service from "./consultations.service.js";
+import { closeConsultationWithControl } from "../appointments/appointments.service.js";
 import { auditContext } from "../../../common/services/audit.service.js";
 import { IDEMPOTENCY_HEADER } from "../../../common/services/idempotency.service.js";
 import { CONSULTATION_FIELDS } from "./consultationsTerms.js";
@@ -27,7 +28,14 @@ export const saveConsultationController = handle(async (req, ctx) => {
   return { status: clrId ? 200 : 201, body };
 });
 
-export const closeConsultationController = handle(async (req, ctx) => ({ body: await service.closeConsultation({ clrId: req.body.clrId, ctx, idempotencyKey: key(req) }) }));
+// Con `control`, la operación es de la agenda, dueña de la transacción que cierra y agenda (ADR-0013).
+export const closeConsultationController = handle(async (req, ctx) => {
+  const { clrId, control } = req.body;
+  const body = control
+    ? await closeConsultationWithControl({ clrId, control, ctx, idempotencyKey: key(req) })
+    : await service.closeConsultation({ clrId, ctx, idempotencyKey: key(req) });
+  return { body };
+});
 
 export const correctConsultationController = handle(async (req, ctx) => ({
   body: await service.correctConsultation({ clrId: req.body.clrId, correctionReason: req.body.correctionReason, ...content(req.body), ctx, idempotencyKey: key(req) }),

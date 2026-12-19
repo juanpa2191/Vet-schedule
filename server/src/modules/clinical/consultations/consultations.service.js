@@ -87,6 +87,24 @@ const CREATE_IDEMPOTENCY = Object.freeze({
   replay: (row) => ({ message: "Consulta creada.", clrId: row.clr_id }),
 });
 
+/**
+ * Crea el registro base y la consulta dentro de un `tx` que ya bloqueó la MASCOTA (ADR-0009, decisión
+ * 6). Lo usan crear una consulta y atender una cita (ADR-0013), que es dueña de su transacción
+ * (CROSS_MODULE_OPERATION, regla 2). Devuelve el clrId.
+ */
+export const insertConsultation = async (tx, { petId, vetId, attendedAt, columns, exams }, ctx, idempotencyData = {}) => {
+  const clrId = await createClinicalRecord(tx, { petId, type: RECORD_TYPES.CONSULTATION, attendedAt, vetId }, ctx, idempotencyData);
+  await assertNextControl(tx, columns, attendedAt, ctx);
+  await tx.tbl_consultations.create({ data: { clr_id: clrId, clr_type: RECORD_TYPES.CONSULTATION, ...columns } });
+  await writeExams(tx, clrId, exams);
+  const changes = consultationChanges(null, columns, [], exams);
+  if (changes.length) await writeAudit(tx, { entity: AUDIT_ENTITIES.CLINICAL_RECORD, recordId: clrId, operation: AUDIT_OPERATIONS.UPDATE, ctx, changes });
+  return clrId;
+};
+
+/** Contenido de una consulta recién abierta, sin datos: lo que crea atender una cita. */
+export const emptyConsultationContent = () => ({ columns: toColumns({}), exams: toExams([]) });
+
 const createConsultation = ({ petId, vetId, attendedAt, columns, exams, ctx, idempotencyKey }) =>
   runIdempotent({
     target: CREATE_IDEMPOTENCY,
@@ -98,12 +116,7 @@ const createConsultation = ({ petId, vetId, attendedAt, columns, exams, ctx, ide
       withLockedTransaction({ MASCOTA: petId }, async (tx) => {
         // "Ahora" se fija aquí y no en el contenido de la clave: el reintento sin fecha es la misma petición.
         const attendedNow = attendedAt || new Date().toISOString();
-        const clrId = await createClinicalRecord(tx, { petId, type: RECORD_TYPES.CONSULTATION, attendedAt: attendedNow, vetId }, ctx, idempotencyData);
-        await assertNextControl(tx, columns, attendedNow, ctx);
-        await tx.tbl_consultations.create({ data: { clr_id: clrId, clr_type: RECORD_TYPES.CONSULTATION, ...columns } });
-        await writeExams(tx, clrId, exams);
-        const changes = consultationChanges(null, columns, [], exams);
-        if (changes.length) await writeAudit(tx, { entity: AUDIT_ENTITIES.CLINICAL_RECORD, recordId: clrId, operation: AUDIT_OPERATIONS.UPDATE, ctx, changes });
+        const clrId = await insertConsultation(tx, { petId, vetId, attendedAt: attendedNow, columns, exams }, ctx, idempotencyData);
         return { message: "Consulta creada.", clrId };
       }),
   });
@@ -138,7 +151,22 @@ export const saveConsultation = async ({ clrId, petId, vetId, attendedAt, exams,
   return createConsultation({ petId, vetId: vetId || ctx.useId, attendedAt: attendedAt || null, columns, exams: examRows, ctx, idempotencyKey });
 };
 
-/** Cierra (firma) la consulta: motivo, peso y un diagnóstico; responsable con tarjeta (DOM-09). */
+/**
+ * Cierra la consulta dentro de un `tx` que ya bloqueó su REGISTRO_CLINICO: motivo, peso y un
+ * diagnóstico; responsable con tarjeta (DOM-09). Lo usan cerrar y cerrar con cita (ADR-0010, decisión
+ * 5). Devuelve el registro y la consulta tal como estaban.
+ */
+export const closeLockedConsultation = async (tx, clrId, ctx, historyIdempotency = {}) => {
+  const { record, consultation } = await loadLockedConsultation(tx, clrId, ctx);
+  if (record.clr_state === RECORD_STATES.OPEN) {
+    const missing = closeMissing(consultation ?? {});
+    if (missing.length) throw httpError(400, closeMissingMessage(missing));
+  }
+  await transitionClinicalRecord(tx, record, "close", ctx, { historyIdempotency });
+  return { record, consultation };
+};
+
+/** Cierra (firma) la consulta, sin agendar el control. */
 export const closeConsultation = ({ clrId, ctx, idempotencyKey }) =>
   runIdempotent({
     target: historyIdempotencyTarget("Consulta cerrada."),
@@ -147,12 +175,7 @@ export const closeConsultation = ({ clrId, ctx, idempotencyKey }) =>
     payload: { clrId, action: "close" },
     execute: (historyIdempotency) =>
       withLockedTransaction({ REGISTRO_CLINICO: clrId }, async (tx) => {
-        const { record, consultation } = await loadLockedConsultation(tx, clrId, ctx);
-        if (record.clr_state === RECORD_STATES.OPEN) {
-          const missing = closeMissing(consultation ?? {});
-          if (missing.length) throw httpError(400, closeMissingMessage(missing));
-        }
-        await transitionClinicalRecord(tx, record, "close", ctx, { historyIdempotency });
+        await closeLockedConsultation(tx, clrId, ctx, historyIdempotency);
         return { message: "Consulta cerrada." };
       }),
   });

@@ -101,9 +101,11 @@ Vacunación con `preview_next_dose` y registro rápido; fórmula con ítems, `pd
 
 Hecho: migraciones `0020` a `0022`, módulos `clinical/vaccinations` y `clinical/prescriptions`, `pdf.service.js`, carnet de vacunas en la ficha, diálogos de vacuna y fórmula, impresión del PDF desde el detalle. Reportes en [`engineering/adr/0011-vaccinations/2026-12-19-alta/`](../engineering/adr/0011-vaccinations/2026-12-19-alta/01-implementacion.md) y [`engineering/adr/0012-prescriptions/2026-12-19-alta/`](../engineering/adr/0012-prescriptions/2026-12-19-alta/01-implementacion.md).
 
-### Fase 7: agenda (ADR-0013, nivel 3 + operaciones de nivel 4, ~12 fichas)
+### Fase 7: agenda (ADR-0013, nivel 3 + operaciones de nivel 4, ~12 fichas) — terminada el 2026-12-19
 
 Citas con estados e historial, validación de cruces bajo bloqueo del veterinario, calendario por día y semana (lista del día en el celular), atender una cita (crea el registro ligado) y cierre de consulta que agenda el control (ADR-0010, decisión 5).
+
+Hecho: migraciones `0023` y `0024`, módulo `clinical/appointments`, página Agenda con calendario y filtro por veterinario, detalle con acciones, próximas citas en la ficha y cierre de consulta con control. Reporte en [`engineering/adr/0013-appointments/2026-12-19-alta/`](../engineering/adr/0013-appointments/2026-12-19-alta/01-implementacion.md).
 
 ### Después de la v1
 

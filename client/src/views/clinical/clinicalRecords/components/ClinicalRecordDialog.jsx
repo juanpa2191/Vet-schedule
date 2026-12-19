@@ -6,7 +6,7 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Alert, Button, Chip, Grid, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
-import { getClinicalRecordAPI, voidClinicalRecordAPI } from 'api/requests/clinicalRecordsApi';
+import { getClinicalRecordAPI, getVetsSelectAPI, voidClinicalRecordAPI } from 'api/requests/clinicalRecordsApi';
 import { closeConsultationAPI, getConsultationAPI } from 'api/requests/consultationsApi';
 import { closeVaccinationAPI, getVaccinationAPI } from 'api/requests/vaccinationsApi';
 import { closePrescriptionAPI, getPrescriptionAPI, getPrescriptionPdfAPI } from 'api/requests/prescriptionsApi';
@@ -14,9 +14,11 @@ import useConfirm from 'hooks/useConfirm';
 import useCanDo from 'hooks/useCanDo';
 import BaseDialog from 'ui-component/extended/BaseDialog';
 import GenericFormSection from 'ui-component/extended/GenericFormSection';
+import DateTimeField from 'ui-component/forms/DateTimeField';
+import SearchSelect from 'ui-component/forms/SearchSelect';
 import LabelValue from 'ui-component/display/LabelValue';
 import SubCard from 'ui-component/cards/SubCard';
-import { fDateTime } from 'utils/formatDate';
+import { fDateOnly, fDateTime } from 'utils/formatDate';
 import { newIdempotencyKey } from 'utils/idempotency';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import ConsultationDialog from 'views/clinical/consultations/components/ConsultationDialog';
@@ -107,12 +109,18 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
   const onChanged = useRef(null);
   const idempotencyKey = useRef(null);
   const methods = useForm({ defaultValues: { reason: '' } });
+  // Cerrar una consulta con próximo control ofrece agendar la cita en la misma operación (ADR-0010, decisión 5).
+  const [scheduling, setScheduling] = useState(false);
+  const [vets, setVets] = useState([]);
+  const controlForm = useForm({ defaultValues: { start: null, vetId: null } });
 
   // Cada tipo trae la base y su contenido en una sola llamada.
   const load = async (clrId, type) => {
     setLoading(true);
     try {
-      const { data } = SUBTYPES[type] ? await SUBTYPES[type].load(clrId) : await getClinicalRecordAPI(clrId);
+      // Sin el tipo (por ejemplo, desde la agenda), la base dice cuál es y se pide su contenido.
+      let { data } = SUBTYPES[type] ? await SUBTYPES[type].load(clrId) : await getClinicalRecordAPI(clrId);
+      if (!type && SUBTYPES[data.type]) ({ data } = await SUBTYPES[data.type].load(clrId));
       setRecord(data);
     } catch (err) {
       showError(apiErrorMessage(err, 'No se pudo cargar el registro.'));
@@ -127,6 +135,7 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
       onChanged.current = changed ?? null;
       setRecord(null);
       setVoiding(false);
+      setScheduling(false);
       setOpen(true);
       load(row.clrId, row.type);
     }
@@ -139,6 +148,17 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
 
   const closeRecord = async () => {
     const subtype = SUBTYPES[record.type];
+    const nextControl = record.type === 'CONSULTATION' ? record.consultation?.nextControlDate : null;
+    if (nextControl && canDo('clinical.appointments.create')) {
+      // Propone el día del control a las 9:00 (hora del navegador) con el veterinario responsable.
+      const [year, month, day] = nextControl.split('-').map(Number);
+      controlForm.reset({ start: new Date(year, month - 1, day, 9, 0).toISOString(), vetId: record.vetId });
+      setScheduling(true);
+      getVetsSelectAPI()
+        .then(({ data }) => setVets(data))
+        .catch(() => setVets([]));
+      return;
+    }
     const ok = await confirm({
       title: `¿Cerrar y firmar ${subtype.noun}?`,
       message: 'Después de cerrarla solo se puede corregir con un motivo.',
@@ -154,6 +174,19 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
       showError(apiErrorMessage(err, `No se pudo cerrar ${subtype.noun}.`));
     }
   };
+
+  const closeConsultation = async (control) => {
+    try {
+      const { data } = await closeConsultationAPI(record.clrId, newIdempotencyKey(), control);
+      showSuccess(data.message);
+      setScheduling(false);
+      refresh();
+    } catch (err) {
+      showError(apiErrorMessage(err, 'No se pudo cerrar la consulta.'));
+    }
+  };
+
+  const submitControl = controlForm.handleSubmit(({ start, vetId }) => closeConsultation({ start, vetId }));
 
   const printPrescription = async () => {
     try {
@@ -245,6 +278,28 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
                   ))}
                 </Stack>
               )}
+            </SubCard>
+          )}
+
+          {scheduling && (
+            <SubCard title="Cerrar y agendar el control">
+              <FormProvider {...controlForm}>
+                <Stack spacing={1.5}>
+                  <Typography variant="body2" color="text.secondary">
+                    La consulta tiene próximo control el {fDateOnly(record.consultation.nextControlDate)}. Elige la hora y el veterinario:
+                    la consulta se cierra y la cita queda agendada en un solo paso.
+                  </Typography>
+                  <DateTimeField name="start" label="Hora del control" rules={{ required: 'Elige la hora.' }} />
+                  <SearchSelect name="vetId" label="Veterinario" options={vets} rules={{ required: 'Elige el veterinario.' }} />
+                  <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }} useFlexGap>
+                    <Button onClick={() => setScheduling(false)}>Volver</Button>
+                    <Button onClick={() => closeConsultation(null)}>Cerrar sin agendar</Button>
+                    <Button variant="contained" onClick={submitControl} disabled={controlForm.formState.isSubmitting}>
+                      Cerrar y agendar
+                    </Button>
+                  </Stack>
+                </Stack>
+              </FormProvider>
             </SubCard>
           )}
 

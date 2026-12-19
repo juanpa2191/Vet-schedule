@@ -18,6 +18,7 @@ const BreedsPage = Loadable(lazy(() => import('views/admin/breeds/BreedsPage')))
 const VaccinesPage = Loadable(lazy(() => import('views/admin/vaccines/VaccinesPage')));
 const OwnersPage = Loadable(lazy(() => import('views/clinical/owners/OwnersPage')));
 const PetsPage = Loadable(lazy(() => import('views/clinical/pets/PetsPage')));
+const AppointmentsPage = Loadable(lazy(() => import('views/clinical/appointments/AppointmentsPage')));
 
 const guarded = (permission, element) => <RequirePermission permission={permission}>{element}</RequirePermission>;
 
@@ -39,12 +40,17 @@ const MainRoutes = {
     { path: 'dashboard', element: guarded('app.dashboard.view', <DashboardPage />), handle: { title: 'Inicio' } },
     { path: 'security/users', element: guarded('security.users.view', <UserPage />), handle: { title: 'Usuarios' } },
     { path: 'security/profiles', element: guarded('security.profiles.view', <ProfilePage />), handle: { title: 'Perfiles' } },
-    { path: 'admin/clinicSettings', element: guarded('admin.clinicSettings.view', <ClinicSettingsPage />), handle: { title: 'Datos de la clínica' } },
+    {
+      path: 'admin/clinicSettings',
+      element: guarded('admin.clinicSettings.view', <ClinicSettingsPage />),
+      handle: { title: 'Datos de la clínica' }
+    },
     { path: 'admin/species', element: guarded('admin.species.view', <SpeciesPage />), handle: { title: 'Especies' } },
     { path: 'admin/breeds', element: guarded('admin.breeds.view', <BreedsPage />), handle: { title: 'Razas' } },
     { path: 'admin/vaccines', element: guarded('admin.vaccines.view', <VaccinesPage />), handle: { title: 'Vacunas' } },
     { path: 'clinical/owners', element: guarded('clinical.owners.view', <OwnersPage />), handle: { title: 'Propietarios' } },
     { path: 'clinical/pets', element: guarded('clinical.pets.view', <PetsPage />), handle: { title: 'Mascotas' } },
+    { path: 'clinical/appointments', element: guarded('clinical.appointments.view', <AppointmentsPage />), handle: { title: 'Agenda' } },
     ...devRoutes,
     { path: '*', element: <NotFound />, handle: { title: 'Página no encontrada' } }
   ]

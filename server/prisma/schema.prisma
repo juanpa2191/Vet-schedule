@@ -151,6 +151,7 @@ model tbl_status {
   sta_id               Int                    @id
   sta_key              String                 @unique(map: "uq_status_key") @db.VarChar(20)
   sta_name             String                 @db.VarChar(50)
+  tbl_appointments     tbl_appointments[]
   tbl_breeds           tbl_breeds[]
   tbl_clinical_records tbl_clinical_records[]
   tbl_clinics          tbl_clinics[]
@@ -196,6 +197,11 @@ model tbl_users {
   use_delete_at                       DateTime?                     @db.Timestamp(0)
   use_idempotency_key                 String?                       @unique(map: "uq_users_idempotency_key") @db.Char(36)
   use_idempotency_hash                String?                       @db.Char(64)
+  created_appointment_history         tbl_appointment_history[]     @relation("AppointmentHistoryCreatedBy")
+  tbl_appointments_created            tbl_appointments[]            @relation("AppointmentCreatedBy")
+  tbl_appointments_deleted            tbl_appointments[]            @relation("AppointmentDeletedBy")
+  tbl_appointments_updated            tbl_appointments[]            @relation("AppointmentUpdatedBy")
+  vet_appointments                    tbl_appointments[]            @relation("AppointmentVet")
   tbl_audit_log                       tbl_audit_log[]
   tbl_breeds_created                  tbl_breeds[]                  @relation("BreedCreatedBy")
   tbl_breeds_deleted                  tbl_breeds[]                  @relation("BreedDeletedBy")
@@ -268,6 +274,7 @@ model tbl_clinics {
   cli_update_at        DateTime?              @default(now()) @db.Timestamp(0)
   cli_delete_by        String?                @db.Char(36)
   cli_delete_at        DateTime?              @db.Timestamp(0)
+  tbl_appointments     tbl_appointments[]
   tbl_clinical_records tbl_clinical_records[]
   created_by_user      tbl_users?             @relation("ClinicCreatedBy", fields: [cli_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_create_by")
   deleted_by_user      tbl_users?             @relation("ClinicDeletedBy", fields: [cli_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_delete_by")
@@ -491,6 +498,7 @@ model tbl_pets {
   pet_delete_at            DateTime?              @db.Timestamp(0)
   pet_idempotency_key      String?                @unique(map: "uq_pets_idempotency_key") @db.Char(36)
   pet_idempotency_hash     String?                @db.Char(64)
+  tbl_appointments         tbl_appointments[]
   tbl_clinical_records     tbl_clinical_records[]
   tbl_breeds               tbl_breeds?            @relation(fields: [spe_id, bre_id], references: [spe_id, bre_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_breed")
   tbl_clinics              tbl_clinics            @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_cli_id")
@@ -556,6 +564,8 @@ model tbl_clinical_records {
   clr_delete_at               DateTime?                     @db.Timestamp(0)
   clr_idempotency_key         String?                       @unique(map: "uq_clinical_records_idempotency_key") @db.Char(36)
   clr_idempotency_hash        String?                       @db.Char(64)
+  attended_appointment        tbl_appointments?             @relation("AppointmentAttention")
+  originated_appointments     tbl_appointments[]            @relation("AppointmentOrigin")
   tbl_clinical_record_history tbl_clinical_record_history[]
   tbl_clinics                 tbl_clinics                   @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_cli_id")
   closed_by_user              tbl_users?                    @relation("ClinicalRecordClosedBy", fields: [clr_closed_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_closed_by")
@@ -674,4 +684,70 @@ model tbl_vaccinations {
   @@unique([clr_id, clr_type], map: "uq_vaccinations_record")
   @@index([vac_next_dose_date], map: "idx_vaccinations_next_dose")
   @@index([vcn_id], map: "tbl_vaccinations_vcn_id")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_appointment_history {
+  aph_id               String           @id @db.Char(36)
+  apt_id               String           @db.Char(36)
+  aph_action           String           @db.VarChar(12)
+  aph_state_from       String?          @db.VarChar(10)
+  aph_state_to         String           @db.VarChar(10)
+  aph_reason           String?          @db.VarChar(300)
+  aph_operation_id     String           @db.Char(36)
+  aph_create_by        String?          @db.Char(36)
+  aph_create_at        DateTime         @default(now()) @db.Timestamp(3)
+  aph_idempotency_key  String?          @unique(map: "uq_appointment_history_idempotency_key") @db.Char(36)
+  aph_idempotency_hash String?          @db.Char(64)
+  tbl_appointments     tbl_appointments @relation(fields: [apt_id], references: [apt_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointment_history_apt_id")
+  created_by_user      tbl_users?       @relation("AppointmentHistoryCreatedBy", fields: [aph_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointment_history_create_by")
+
+  @@index([apt_id, aph_create_at], map: "idx_appointment_history_appointment")
+  @@index([aph_create_by], map: "tbl_appointment_history_create_by")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_appointments {
+  apt_id                  String                    @id @db.Char(36)
+  cli_id                  String                    @db.Char(36)
+  pet_id                  String                    @db.Char(36)
+  use_id_vet              String                    @db.Char(36)
+  apt_type                String                    @default("CONSULTATION") @db.VarChar(15)
+  apt_state               String                    @default("SCHEDULED") @db.VarChar(10)
+  apt_start               DateTime                  @db.Timestamp(0)
+  apt_end                 DateTime                  @db.Timestamp(0)
+  apt_reason              String?                   @db.VarChar(300)
+  apt_comments            String?                   @db.VarChar(1000)
+  apt_cancel_reason       String?                   @db.VarChar(300)
+  clr_id_origin           String?                   @db.Char(36)
+  clr_id_attention        String?                   @unique(map: "uq_appointments_attention") @db.Char(36)
+  sta_id                  Int                       @default(1)
+  apt_create_by           String?                   @db.Char(36)
+  apt_create_at           DateTime?                 @default(now()) @db.Timestamp(0)
+  apt_update_by           String?                   @db.Char(36)
+  apt_update_at           DateTime?                 @default(now()) @db.Timestamp(0)
+  apt_delete_by           String?                   @db.Char(36)
+  apt_delete_at           DateTime?                 @db.Timestamp(0)
+  apt_idempotency_key     String?                   @unique(map: "uq_appointments_idempotency_key") @db.Char(36)
+  apt_idempotency_hash    String?                   @db.Char(64)
+  tbl_appointment_history tbl_appointment_history[]
+  attention_record        tbl_clinical_records?     @relation("AppointmentAttention", fields: [clr_id_attention], references: [clr_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointments_attention")
+  tbl_clinics             tbl_clinics               @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointments_cli_id")
+  created_by_user         tbl_users?                @relation("AppointmentCreatedBy", fields: [apt_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointments_create_by")
+  deleted_by_user         tbl_users?                @relation("AppointmentDeletedBy", fields: [apt_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointments_delete_by")
+  origin_record           tbl_clinical_records?     @relation("AppointmentOrigin", fields: [clr_id_origin], references: [clr_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointments_origin")
+  tbl_pets                tbl_pets                  @relation(fields: [cli_id, pet_id], references: [cli_id, pet_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointments_pet")
+  tbl_status              tbl_status                @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointments_sta_id")
+  updated_by_user         tbl_users?                @relation("AppointmentUpdatedBy", fields: [apt_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointments_update_by")
+  vet_user                tbl_users                 @relation("AppointmentVet", fields: [use_id_vet], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointments_vet")
+
+  @@index([cli_id, apt_start], map: "idx_appointments_clinic_start")
+  @@index([cli_id, pet_id, apt_start], map: "idx_appointments_pet_start")
+  @@index([cli_id, use_id_vet, apt_start], map: "idx_appointments_vet_start")
+  @@index([apt_create_by], map: "tbl_appointments_create_by")
+  @@index([apt_delete_by], map: "tbl_appointments_delete_by")
+  @@index([clr_id_origin], map: "tbl_appointments_origin")
+  @@index([sta_id], map: "tbl_appointments_sta_id")
+  @@index([apt_update_by], map: "tbl_appointments_update_by")
+  @@index([use_id_vet], map: "tbl_appointments_vet")
 }

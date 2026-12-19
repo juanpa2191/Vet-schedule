@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Aceptado` el 2026-12-19: Juan pidió implementar los ADR del plan v1. Pendiente de implementar (ver [`docs/plan-v1.md`](../../docs/plan-v1.md)).
+`Aceptado` el 2026-12-19: Juan pidió implementar los ADR del plan v1. Implementado el 2026-12-19 (ver "Cambios"); recordatorios, horarios de atención y agenda en línea siguen en "Brechas".
 
 ## Fecha
 
@@ -161,7 +161,7 @@ Fase 7 de [`docs/plan-v1.md`](../../docs/plan-v1.md).
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
-| | | | |
+| 2026-12-19 | Alta: agendar, editar y reprogramar, confirmar, atender (crea la consulta o la vacunación), inasistencia, cancelar, calendario y cierre de consulta con control | [`0013-appointments/2026-12-19-alta/`](0013-appointments/2026-12-19-alta/01-implementacion.md) | Terminado; verificado en vivo por la API, sin prueba en navegador |
 
 ## ADR relacionados
 

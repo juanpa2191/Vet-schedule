@@ -1,0 +1,322 @@
+// Detalle de una cita (ADR-0013): datos, estado, historial y las acciones que el servidor permite
+// (`allowedActions`) cruzadas con los permisos (STATE_MACHINE). Atender crea en la misma operación la
+// consulta (abierta, para llenarla) o la vacunación, y abre el registro clínico que resultó.
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
+import { Button, Chip, Grid, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
+import {
+  attendAppointmentAPI,
+  cancelAppointmentAPI,
+  confirmAppointmentAPI,
+  getAppointmentAPI,
+  markNoShowAppointmentAPI
+} from 'api/requests/appointmentsApi';
+import { vaccinesApi } from 'api/requests/vaccinesApi';
+import useCanDo from 'hooks/useCanDo';
+import useConfirm from 'hooks/useConfirm';
+import BaseDialog from 'ui-component/extended/BaseDialog';
+import GenericFormSection from 'ui-component/extended/GenericFormSection';
+import LabelValue from 'ui-component/display/LabelValue';
+import SubCard from 'ui-component/cards/SubCard';
+import DateField from 'ui-component/forms/DateField';
+import RadioGroupField from 'ui-component/forms/RadioGroupField';
+import SearchSelect from 'ui-component/forms/SearchSelect';
+import { fDateTime } from 'utils/formatDate';
+import { newIdempotencyKey } from 'utils/idempotency';
+import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
+import ClinicalRecordDialog from 'views/clinical/clinicalRecords/components/ClinicalRecordDialog';
+import { EMPTY_VACCINATION, formToVaccination } from 'views/clinical/vaccinations/vaccinationTerms';
+import AppointmentDialog from './AppointmentDialog';
+import { ACTION_LABELS, CANCEL_REASON_MAX, CANCEL_REASON_MIN, STATE_CHIP_COLORS, STATE_LABELS, TYPE_LABELS } from '../appointmentTerms';
+
+const HALF = { xs: 12, sm: 6 };
+const CANCEL_FIELDS = [
+  {
+    name: 'reason',
+    label: 'Motivo de la cancelación',
+    type: 'textarea',
+    rules: {
+      required: 'Falta el motivo.',
+      minLength: { value: CANCEL_REASON_MIN, message: `Mínimo ${CANCEL_REASON_MIN} caracteres.` },
+      maxLength: { value: CANCEL_REASON_MAX, message: `Máximo ${CANCEL_REASON_MAX} caracteres.` }
+    }
+  }
+];
+const VACCINE_MODES = [
+  { value: 'catalog', label: 'Del catálogo' },
+  { value: 'other', label: 'Otra (escribir)' }
+];
+const max = (value) => ({ maxLength: { value, message: `Máximo ${value} caracteres.` } });
+const LOT_FIELDS = [
+  { name: 'laboratory', label: 'Laboratorio', rules: max(80), grid: HALF },
+  { name: 'lot', label: 'Lote', rules: max(40), grid: HALF }
+];
+
+// open(aptId, onChanged): `onChanged` recarga el calendario después de cada acción.
+const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_props, ref) {
+  const canDo = useCanDo();
+  const confirm = useConfirm();
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [apt, setApt] = useState(null);
+  const [panel, setPanel] = useState(null); // null | 'cancel' | 'vaccination'
+  const [vaccines, setVaccines] = useState([]);
+  const onChanged = useRef(null);
+  const key = useRef(null);
+  const editDialog = useRef(null);
+  const recordDialog = useRef(null);
+  const cancelForm = useForm({ defaultValues: { reason: '' } });
+  const vaccinationForm = useForm({ defaultValues: EMPTY_VACCINATION });
+  const vaccineMode = useWatch({ control: vaccinationForm.control, name: 'vaccineMode' });
+
+  const load = async (aptId) => {
+    setLoading(true);
+    try {
+      const { data } = await getAppointmentAPI(aptId);
+      setApt(data);
+    } catch (err) {
+      showError(apiErrorMessage(err, 'No se pudo cargar la cita.'));
+      setOpen(false);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useImperativeHandle(ref, () => ({
+    open(aptId, changed) {
+      onChanged.current = changed ?? null;
+      setApt(null);
+      setPanel(null);
+      setOpen(true);
+      load(aptId);
+    }
+  }));
+
+  const refresh = () => {
+    load(apt.aptId);
+    onChanged.current?.();
+  };
+
+  const run = async (call, fallback) => {
+    try {
+      const { data } = await call();
+      showSuccess(data.message);
+      setPanel(null);
+      refresh();
+      return data;
+    } catch (err) {
+      showError(apiErrorMessage(err, fallback));
+      return null;
+    }
+  };
+
+  const confirmAppointment = () => run(() => confirmAppointmentAPI(apt.aptId, newIdempotencyKey()), 'No se pudo confirmar la cita.');
+
+  const markNoShow = async () => {
+    const ok = await confirm({
+      title: '¿Marcar que no asistió?',
+      message: 'La cita queda cerrada como inasistencia.',
+      confirmText: 'Marcar inasistencia'
+    });
+    if (ok) run(() => markNoShowAppointmentAPI(apt.aptId, newIdempotencyKey()), 'No se pudo registrar la inasistencia.');
+  };
+
+  const openPanel = async (name) => {
+    key.current = newIdempotencyKey();
+    if (name === 'cancel') cancelForm.reset({ reason: '' });
+    if (name === 'vaccination') {
+      vaccinationForm.reset(EMPTY_VACCINATION);
+      try {
+        const { data } = await vaccinesApi.select();
+        setVaccines(data);
+      } catch {
+        setVaccines([]);
+      }
+    }
+    setPanel(name);
+  };
+
+  const submitCancel = cancelForm.handleSubmit(({ reason }) =>
+    run(() => cancelAppointmentAPI(apt.aptId, reason.trim(), key.current), 'No se pudo cancelar la cita.')
+  );
+
+  // Atender: el registro que resultó se abre para seguir con él (llenar y cerrar la consulta).
+  const attend = async (vaccination) => {
+    const data = await run(() => attendAppointmentAPI(apt.aptId, vaccination, key.current), 'No se pudo atender la cita.');
+    if (data?.clrId) recordDialog.current.open({ clrId: data.clrId, type: data.recordType });
+  };
+
+  const attendConsultation = async () => {
+    const ok = await confirm({
+      title: '¿Atender la cita?',
+      message: 'Se abre una consulta nueva para esta mascota, ligada a la cita.',
+      confirmText: 'Atender',
+      tone: 'primary'
+    });
+    if (!ok) return;
+    key.current = newIdempotencyKey();
+    attend(null);
+  };
+
+  const submitVaccination = vaccinationForm.handleSubmit((values) => attend(formToVaccination(values)));
+
+  const allows = (action) => Boolean(apt?.allowedActions?.includes(action));
+  const can = (permission) => canDo(`clinical.appointments.${permission}`);
+  const actions = apt
+    ? [
+        allows('edit') && can('edit') && { label: 'Editar', onClick: () => editDialog.current.open({ appointment: apt }) },
+        allows('confirm') && can('confirm') && { label: 'Confirmar', onClick: confirmAppointment },
+        allows('attend') &&
+          can('attend') &&
+          canDo('clinical.consultations.create') && { label: 'Atender: consulta', onClick: attendConsultation, primary: true },
+        allows('attend') &&
+          can('attend') &&
+          canDo('clinical.vaccinations.create') && { label: 'Atender: vacuna', onClick: () => openPanel('vaccination') },
+        allows('noShow') && can('noShow') && { label: 'No asistió', onClick: markNoShow },
+        allows('cancel') && can('cancel') && { label: 'Cancelar cita', onClick: () => openPanel('cancel'), danger: true }
+      ].filter(Boolean)
+    : [];
+
+  return (
+    <BaseDialog
+      open={open}
+      title={apt ? `${TYPE_LABELS[apt.type] ?? apt.type} · ${fDateTime(apt.start)}` : 'Cita'}
+      onClose={() => setOpen(false)}
+      onSubmit={(event) => event.preventDefault()}
+      loading={loading}
+      hideSubmit
+      maxWidth="sm"
+      fullScreenOnMobile
+    >
+      {apt && (
+        <Stack spacing={2}>
+          <Chip color={STATE_CHIP_COLORS[apt.state]} label={STATE_LABELS[apt.state]} sx={{ alignSelf: 'flex-start' }} />
+          <Grid container spacing={2}>
+            <Grid size={HALF}>
+              <LabelValue label="Mascota" value={`${apt.petName} · historia ${apt.petRecordNumber}`} />
+            </Grid>
+            <Grid size={HALF}>
+              <LabelValue label="Propietario" value={[apt.ownerName, apt.ownerMobile].filter(Boolean).join(' · ')} />
+            </Grid>
+            <Grid size={HALF}>
+              <LabelValue label="Veterinario" value={apt.vetName} />
+            </Grid>
+            <Grid size={HALF}>
+              <LabelValue label="Horario" value={`${fDateTime(apt.start)} a ${fDateTime(apt.end).slice(-5)}`} />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <LabelValue label="Motivo" value={apt.reason} />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <LabelValue label="Comentarios" value={apt.comments} sx={{ whiteSpace: 'pre-line' }} />
+            </Grid>
+            {apt.cancelReason && (
+              <Grid size={{ xs: 12 }}>
+                <LabelValue label="Motivo de la cancelación" value={apt.cancelReason} />
+              </Grid>
+            )}
+          </Grid>
+
+          {apt.attentionClrId && (
+            <Button
+              variant="outlined"
+              onClick={() => recordDialog.current.open({ clrId: apt.attentionClrId })}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              Ver el registro de la atención
+            </Button>
+          )}
+
+          {actions.length > 0 && !panel && (
+            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
+              {actions.map((action) => (
+                <Button
+                  key={action.label}
+                  variant={action.primary ? 'contained' : 'outlined'}
+                  color={action.danger ? 'error' : 'primary'}
+                  onClick={action.onClick}
+                >
+                  {action.label}
+                </Button>
+              ))}
+            </Stack>
+          )}
+
+          {panel === 'cancel' && (
+            <SubCard title="Cancelar la cita">
+              <FormProvider {...cancelForm}>
+                <Stack spacing={1.5}>
+                  <GenericFormSection fields={CANCEL_FIELDS} />
+                  <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                    <Button onClick={() => setPanel(null)}>Volver</Button>
+                    <Button variant="contained" color="error" onClick={submitCancel} disabled={cancelForm.formState.isSubmitting}>
+                      Cancelar cita
+                    </Button>
+                  </Stack>
+                </Stack>
+              </FormProvider>
+            </SubCard>
+          )}
+
+          {panel === 'vaccination' && (
+            <SubCard title="Atender: registrar la vacuna">
+              <FormProvider {...vaccinationForm}>
+                <Stack spacing={1.5}>
+                  <RadioGroupField name="vaccineMode" label="Vacuna" options={VACCINE_MODES} />
+                  {vaccineMode === 'catalog' ? (
+                    <SearchSelect
+                      name="vaccineId"
+                      label="Vacuna del catálogo"
+                      options={vaccines}
+                      rules={{ required: 'Elige la vacuna.' }}
+                    />
+                  ) : (
+                    <GenericFormSection
+                      fields={[
+                        {
+                          name: 'vaccineOther',
+                          label: 'Nombre de la vacuna',
+                          rules: { required: 'Escribe el nombre de la vacuna.', ...max(80) }
+                        }
+                      ]}
+                    />
+                  )}
+                  <GenericFormSection fields={LOT_FIELDS} />
+                  <DateField name="nextDoseDate" label="Próxima dosis" helperText="Opcional. Se puede ajustar en la vacunación." />
+                  <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                    <Button onClick={() => setPanel(null)}>Volver</Button>
+                    <Button variant="contained" onClick={submitVaccination} disabled={vaccinationForm.formState.isSubmitting}>
+                      Atender y registrar
+                    </Button>
+                  </Stack>
+                </Stack>
+              </FormProvider>
+            </SubCard>
+          )}
+
+          <SubCard title="Historial">
+            <List dense disablePadding>
+              {apt.history.map((entry) => (
+                <ListItem key={entry.aphId} disableGutters>
+                  <ListItemText
+                    primary={`${ACTION_LABELS[entry.action] ?? entry.action} · ${fDateTime(entry.createdAt)} · ${entry.createdByName ?? '—'}`}
+                    secondary={entry.reason ? `Motivo: ${entry.reason}` : null}
+                  />
+                </ListItem>
+              ))}
+            </List>
+            {apt.history.length === 0 && (
+              <Typography variant="body2" color="text.secondary">
+                Sin movimientos.
+              </Typography>
+            )}
+          </SubCard>
+        </Stack>
+      )}
+      <AppointmentDialog ref={editDialog} onSaved={refresh} />
+      <ClinicalRecordDialog ref={recordDialog} />
+    </BaseDialog>
+  );
+});
+
+export default AppointmentDetailDialog;

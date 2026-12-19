@@ -6,7 +6,7 @@ import { render } from '@testing-library/react';
 import { AppProviders } from '../../helpers/render';
 import { ConfirmProvider } from 'contexts/ConfirmContext';
 
-const api = vi.hoisted(() => ({ getClinicalRecordAPI: vi.fn(), voidClinicalRecordAPI: vi.fn() }));
+const api = vi.hoisted(() => ({ getClinicalRecordAPI: vi.fn(), voidClinicalRecordAPI: vi.fn(), getVetsSelectAPI: vi.fn() }));
 const consultations = vi.hoisted(() => ({
   getConsultationAPI: vi.fn(),
   closeConsultationAPI: vi.fn(),
@@ -87,6 +87,8 @@ describe('ClinicalRecordDialog (ADR-0009)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.getClinicalRecordAPI.mockResolvedValue({ data: RECORD });
+    // Sin el tipo, la base dice que es una consulta y se pide su contenido.
+    consultations.getConsultationAPI.mockImplementation(async () => api.getClinicalRecordAPI());
   });
 
   it('muestra el historial con lo que cambió en cada paso, y sin permiso no ofrece anular', async () => {
@@ -193,5 +195,29 @@ describe('ClinicalRecordDialog (ADR-0009)', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Imprimir PDF' }));
     await waitFor(() => expect(prescriptions.getPrescriptionPdfAPI).toHaveBeenCalledWith('r-1'));
     expect(URL.createObjectURL).toHaveBeenCalled();
+  });
+
+  it('cerrar una consulta con próximo control ofrece agendar la cita en el mismo paso', async () => {
+    permissions.allowed = new Set(['clinical.clinicalRecords.view', 'clinical.consultations.close', 'clinical.appointments.create']);
+    api.getVetsSelectAPI.mockResolvedValue({ data: [{ value: 'vet-1', label: 'Vera Vet' }] });
+    consultations.getConsultationAPI.mockResolvedValue({
+      data: {
+        ...RECORD,
+        state: 'OPEN',
+        vetId: 'vet-1',
+        allowedActions: ['close'],
+        consultation: { reason: 'Otitis', weightKg: '10.000', nextControlDate: '2027-01-20', exams: [] }
+      }
+    });
+    consultations.closeConsultationAPI.mockResolvedValue({ data: { message: 'Consulta cerrada y control agendado.' } });
+    const dialog = await openDialog({ clrId: 'r-1', type: 'CONSULTATION' });
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Cerrar y firmar' }));
+    expect(await within(dialog).findByText(/próximo control el 20 ene 2027/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cerrar y agendar' }));
+    await waitFor(() => expect(consultations.closeConsultationAPI).toHaveBeenCalled());
+    const [clrId, key, control] = consultations.closeConsultationAPI.mock.calls[0];
+    expect(clrId).toBe('r-1');
+    expect(key).toMatch(/^[0-9a-f-]{36}$/);
+    expect(control).toEqual({ start: new Date(2027, 0, 20, 9, 0).toISOString(), vetId: 'vet-1' });
   });
 });

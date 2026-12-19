@@ -25,7 +25,7 @@ import { dateProblem, suggestedNextDose, VACCINATION_FIELDS, vaccineFitsSpecies 
 const NOT_FOUND = "No se encontró la vacunación.";
 
 /** Columnas del subtipo desde lo que llega de la API (ya validado y saneado). */
-const toColumns = (input) =>
+export const vaccinationColumns = (input) =>
   Object.fromEntries(
     VACCINATION_FIELDS.map(({ field, column, type }) => {
       const value = input[field];
@@ -87,6 +87,18 @@ const CREATE_IDEMPOTENCY = Object.freeze({
   replay: (row) => ({ message: "Vacunación registrada.", clrId: row.clr_id }),
 });
 
+/**
+ * Crea el registro base y la vacunación dentro de un `tx` que ya bloqueó la MASCOTA. Lo usan registrar
+ * una vacunación y atender una cita (ADR-0013), dueña de su transacción. Devuelve el clrId.
+ */
+export const insertVaccination = async (tx, { petId, vetId, attendedAt, columns }, ctx, idempotencyData = {}) => {
+  const clrId = await createClinicalRecord(tx, { petId, type: RECORD_TYPES.VACCINATION, attendedAt, vetId }, ctx, idempotencyData);
+  await assertContent(tx, columns, { petId, attendedAt }, ctx);
+  await tx.tbl_vaccinations.create({ data: { clr_id: clrId, clr_type: RECORD_TYPES.VACCINATION, ...columns } });
+  await audit(tx, clrId, ctx, columnChanges(VACCINATION_FIELDS, null, columns));
+  return clrId;
+};
+
 const createVaccination = ({ petId, vetId, attendedAt, columns, ctx, idempotencyKey }) =>
   runIdempotent({
     target: CREATE_IDEMPOTENCY,
@@ -98,10 +110,7 @@ const createVaccination = ({ petId, vetId, attendedAt, columns, ctx, idempotency
       withLockedTransaction({ MASCOTA: petId }, async (tx) => {
         // "Ahora" se fija aquí y no en el contenido de la clave: el reintento sin fecha es la misma petición.
         const attendedNow = attendedAt || new Date().toISOString();
-        const clrId = await createClinicalRecord(tx, { petId, type: RECORD_TYPES.VACCINATION, attendedAt: attendedNow, vetId }, ctx, idempotencyData);
-        await assertContent(tx, columns, { petId, attendedAt: attendedNow }, ctx);
-        await tx.tbl_vaccinations.create({ data: { clr_id: clrId, clr_type: RECORD_TYPES.VACCINATION, ...columns } });
-        await audit(tx, clrId, ctx, columnChanges(VACCINATION_FIELDS, null, columns));
+        const clrId = await insertVaccination(tx, { petId, vetId, attendedAt: attendedNow, columns }, ctx, idempotencyData);
         return { message: "Vacunación registrada.", clrId };
       }),
   });
@@ -129,7 +138,7 @@ const updateOpenVaccination = ({ clrId, columns, ctx }) =>
  * o quien registra (el auxiliar nombra al veterinario), y la aplicación es `attendedAt` o ahora.
  */
 export const saveVaccination = async ({ clrId, petId, vetId, attendedAt, ctx, idempotencyKey, ...input }) => {
-  const columns = toColumns(input);
+  const columns = vaccinationColumns(input);
   if (clrId) return updateOpenVaccination({ clrId, columns, ctx });
   return createVaccination({ petId, vetId: vetId || ctx.useId, attendedAt: attendedAt || null, columns, ctx, idempotencyKey });
 };
@@ -151,7 +160,7 @@ export const closeVaccination = ({ clrId, ctx, idempotencyKey }) =>
 
 /** Corrige una vacunación cerrada (DOM-02): el responsable, con motivo, y algo tiene que cambiar. */
 export const correctVaccination = ({ clrId, correctionReason, ctx, idempotencyKey, ...input }) => {
-  const columns = toColumns(input);
+  const columns = vaccinationColumns(input);
   return runIdempotent({
     target: historyIdempotencyTarget("Vacunación corregida."),
     key: idempotencyKey,

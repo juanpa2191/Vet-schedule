@@ -29,13 +29,13 @@ export const SEED_PROFILES = Object.freeze([
     pro_id: "00000000-0000-7000-8000-000000000002",
     pro_name: "Veterinario",
     pro_description: "Atiende pacientes y firma los registros clínicos",
-    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 215, 220, 221, 230, 231, 232, 233, 234, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255],
+    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 215, 220, 221, 230, 231, 232, 233, 234, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255, 300, 301, 302, 303, 304, 305, 306],
   },
   {
     pro_id: "00000000-0000-7000-8000-000000000003",
     pro_name: "Auxiliar",
     pro_description: "Recepción, agenda y apoyo en la atención",
-    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 220, 230, 240, 241, 250, 255],
+    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 220, 230, 240, 241, 250, 255, 300, 301, 302, 303, 305, 306],
   },
 ]);
 
@@ -53,6 +53,7 @@ export const SEED_PAGES = Object.freeze([
   { pag_id: 200, pag_parent: null, pag_name: "Pacientes", pag_url: null, pag_icon: null, pag_order: 20, pag_type: "group" },
   { pag_id: 201, pag_parent: 200, pag_name: "Propietarios", pag_url: "/clinical/owners", pag_icon: "People", pag_order: 1, pag_type: "item" },
   { pag_id: 210, pag_parent: 200, pag_name: "Mascotas", pag_url: "/clinical/pets", pag_icon: "Pets", pag_order: 2, pag_type: "item" },
+  { pag_id: 300, pag_parent: 200, pag_name: "Agenda", pag_url: "/clinical/appointments", pag_icon: "CalendarMonth", pag_order: 0, pag_type: "item" },
 ]);
 
 /** per_key coincide con la ruta en PERMISSIONS; pag_id, la página donde se administra. */
@@ -117,6 +118,13 @@ export const SEED_PERMISSIONS = Object.freeze([
   { per_id: 253, pag_id: 210, per_key: "clinical.prescriptions.close", per_name: "Cerrar fórmulas médicas" },
   { per_id: 254, pag_id: 210, per_key: "clinical.prescriptions.correct", per_name: "Corregir fórmulas cerradas" },
   { per_id: 255, pag_id: 210, per_key: "clinical.prescriptions.print", per_name: "Imprimir fórmulas médicas" },
+  { per_id: 300, pag_id: 300, per_key: "clinical.appointments.view", per_name: "Ver la agenda" },
+  { per_id: 301, pag_id: 300, per_key: "clinical.appointments.create", per_name: "Agendar citas" },
+  { per_id: 302, pag_id: 300, per_key: "clinical.appointments.edit", per_name: "Editar y reprogramar citas" },
+  { per_id: 303, pag_id: 300, per_key: "clinical.appointments.confirm", per_name: "Confirmar citas" },
+  { per_id: 304, pag_id: 300, per_key: "clinical.appointments.attend", per_name: "Atender citas" },
+  { per_id: 305, pag_id: 300, per_key: "clinical.appointments.noShow", per_name: "Marcar inasistencia" },
+  { per_id: 306, pag_id: 300, per_key: "clinical.appointments.cancel", per_name: "Cancelar citas" },
 ]);
 
 /** Qué permiso hace visible cada página del menú. */
@@ -130,6 +138,7 @@ export const SEED_PAGE_PERMISSIONS = Object.freeze([
   { pag_id: 104, per_id: 130 },
   { pag_id: 201, per_id: 200 },
   { pag_id: 210, per_id: 210 },
+  { pag_id: 300, per_id: 300 },
 ]);
 
 const isViewPermission = (perKey) => perKey.endsWith(".view");
