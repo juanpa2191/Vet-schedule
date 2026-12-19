@@ -10,7 +10,7 @@ import { dateOnlyToDate, todayInTimezone, toDateOnly } from "../../../common/uti
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
 import { newId } from "../../../common/utils/id.utils.js";
 import { createClinicalRecord, findLockedRecord, getClinicalRecord, transitionClinicalRecord } from "../clinicalRecords/clinicalRecords.service.js";
-import { assertStateAllows, RECORD_STATES, RECORD_TYPES } from "../clinicalRecords/clinicalRecordsTerms.js";
+import { assertResponsibleVet, assertStateAllows, historyIdempotencyTarget, RECORD_STATES, RECORD_TYPES } from "../clinicalRecords/clinicalRecordsTerms.js";
 import { closeMissing, closeMissingMessage, CONSULTATION_FIELDS, consultationChanges, EXAM_SYSTEMS, measureText } from "./consultationsTerms.js";
 
 const NOT_FOUND = "No se encontró la consulta.";
@@ -77,9 +77,7 @@ const loadLockedConsultation = async (tx, clrId, ctx) => {
   return { record, consultation, exams };
 };
 
-const assertResponsible = (record, ctx, action) => {
-  if (record.use_id_vet !== ctx.useId) throw httpError(403, `Solo el veterinario responsable puede ${action} la consulta.`);
-};
+const assertResponsible = (record, ctx, verb) => assertResponsibleVet(record, ctx, verb, "la consulta");
 
 const CREATE_IDEMPOTENCY = Object.freeze({
   model: "tbl_clinical_records",
@@ -98,8 +96,10 @@ const createConsultation = ({ petId, vetId, attendedAt, columns, exams, ctx, ide
     // ADR-0009, decisión 6: crear bloquea la mascota para validar el fallecimiento bajo bloqueo.
     execute: (idempotencyData) =>
       withLockedTransaction({ MASCOTA: petId }, async (tx) => {
-        const clrId = await createClinicalRecord(tx, { petId, type: RECORD_TYPES.CONSULTATION, attendedAt, vetId }, ctx, idempotencyData);
-        await assertNextControl(tx, columns, attendedAt, ctx);
+        // "Ahora" se fija aquí y no en el contenido de la clave: el reintento sin fecha es la misma petición.
+        const attendedNow = attendedAt || new Date().toISOString();
+        const clrId = await createClinicalRecord(tx, { petId, type: RECORD_TYPES.CONSULTATION, attendedAt: attendedNow, vetId }, ctx, idempotencyData);
+        await assertNextControl(tx, columns, attendedNow, ctx);
         await tx.tbl_consultations.create({ data: { clr_id: clrId, clr_type: RECORD_TYPES.CONSULTATION, ...columns } });
         await writeExams(tx, clrId, exams);
         const changes = consultationChanges(null, columns, [], exams);
@@ -135,21 +135,13 @@ export const saveConsultation = async ({ clrId, petId, vetId, attendedAt, exams,
   const columns = toColumns(input);
   const examRows = toExams(exams);
   if (clrId) return updateOpenConsultation({ clrId, columns, exams: examRows, ctx });
-  return createConsultation({ petId, vetId: vetId || ctx.useId, attendedAt: attendedAt || new Date().toISOString(), columns, exams: examRows, ctx, idempotencyKey });
+  return createConsultation({ petId, vetId: vetId || ctx.useId, attendedAt: attendedAt || null, columns, exams: examRows, ctx, idempotencyKey });
 };
-
-const historyTarget = (replayMessage) => ({
-  model: "tbl_clinical_record_history",
-  keyField: "crh_idempotency_key",
-  hashField: "crh_idempotency_hash",
-  ownerField: "crh_create_by",
-  replay: () => ({ message: replayMessage }),
-});
 
 /** Cierra (firma) la consulta: motivo, peso y un diagnóstico; responsable con tarjeta (DOM-09). */
 export const closeConsultation = ({ clrId, ctx, idempotencyKey }) =>
   runIdempotent({
-    target: historyTarget("Consulta cerrada."),
+    target: historyIdempotencyTarget("Consulta cerrada."),
     key: idempotencyKey,
     ownerId: ctx.useId,
     payload: { clrId, action: "close" },
@@ -174,7 +166,7 @@ export const correctConsultation = ({ clrId, correctionReason, exams, ctx, idemp
   const columns = toColumns(input);
   const examRows = toExams(exams);
   return runIdempotent({
-    target: historyTarget("Consulta corregida."),
+    target: historyIdempotencyTarget("Consulta corregida."),
     key: idempotencyKey,
     ownerId: ctx.useId,
     payload: { clrId, action: "correct", correctionReason, columns, exams: examRows },

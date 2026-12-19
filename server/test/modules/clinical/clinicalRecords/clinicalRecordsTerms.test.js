@@ -55,3 +55,17 @@ describe("máquina de estados de la historia clínica (ADR-0009)", () => {
     expect(allowedActions(record("VOIDED"), signer)).toEqual([]);
   });
 });
+
+describe("ayudas de los subtipos", () => {
+  it("columnChanges compara texto, ids y fechas como texto", async () => {
+    const { columnChanges } = await import("../../../../src/modules/clinical/clinicalRecords/clinicalRecordsTerms.js");
+    const fields = [
+      { column: "a", type: "text" },
+      { column: "d", type: "date" },
+    ];
+    expect(columnChanges(fields, { a: "x", d: new Date("2026-12-10T00:00:00Z") }, { a: "x", d: new Date("2026-12-11T00:00:00Z") })).toEqual([
+      { field: "d", oldValue: "2026-12-10", newValue: "2026-12-11" },
+    ]);
+    expect(columnChanges(fields, null, { a: "", d: null })).toEqual([]);
+  });
+});

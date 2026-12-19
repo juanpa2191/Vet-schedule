@@ -70,10 +70,16 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 
 | Nombre | Dónde | Para qué | Cómo se usa |
 | --- | --- | --- | --- |
-| `isDateOnly`, `dateOnlyToDate`, `toDateOnly`, `todayInTimezone` | `common/utils/date.utils.js` | Fechas sin hora ("AAAA-MM-DD") contra columnas `DATE`, y el "hoy" de una zona horaria | `body("birthDate").custom(isDateOnly)`; `toDateOnly(row.pet_birth_date)` |
+| `isDateOnly`, `dateOnlyToDate`, `toDateOnly`, `todayInTimezone`, `addDaysToDateOnly` | `common/utils/date.utils.js` | Fechas sin hora ("AAAA-MM-DD") contra columnas `DATE`, el "hoy" de una zona horaria y sumar días a una fecha | `body("birthDate").custom(isDateOnly)`; `toDateOnly(row.pet_birth_date)`; `addDaysToDateOnly("2026-12-19", 21)` |
 | `clinicToday` | `common/services/clinicCalendar.service.js` | "Hoy" de la clínica de la sesión en su zona horaria (ADR-0005) | `const today = await clinicToday(ctx.cliId, tx)`; una fecha futura se compara como texto: `birthDate > today` |
 | `nitCheckDigit`, `isValidNit` | `common/utils/taxId.utils.js` | NIT colombiano con dígito de verificación | `body("taxId").custom(isValidNit)` |
 | `isValidPhone`, `normalizeMobile`, `isValidMobile` | `common/utils/phone.utils.js` | Teléfono fijo y móvil en E.164 (un celular colombiano de 10 dígitos recibe +57) | `body("mobile").customSanitizer(normalizeMobile).custom(isValidMobile)` |
+
+### Documentos PDF (ADR-0012)
+
+| Nombre | Dónde | Para qué | Cómo se usa |
+| --- | --- | --- | --- |
+| `renderPrescriptionPdf` | `common/services/pdf.service.js` | Fórmula médica en PDF con `pdfkit`: solo presenta lo que el módulo arma (sin BD ni cálculos) y devuelve el `Buffer`. El carnet de vacunas y `export.service.js` (DEC-027) se suman aquí con la misma forma | `const buffer = await renderPrescriptionPdf({ clinic, number, owner, pet, items, vet, signature, timezone })`; el controller responde `application/pdf` |
 
 ### Permisos
 

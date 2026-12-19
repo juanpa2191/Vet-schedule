@@ -15,6 +15,7 @@ export const paginationClinicalRecordsController = handle((req, ctx) => service.
 
 export const getClinicalRecordController = handle((req, ctx) => service.getClinicalRecord(req.query.clrId, ctx));
 
+export const getVetsSelectController = handle((_req, ctx) => service.getVetsSelect(ctx));
 export const getMyOpenClinicalRecordsController = handle((_req, ctx) => service.getMyOpenClinicalRecords(ctx));
 
 export const voidClinicalRecordController = handle((req, ctx) =>

@@ -13,9 +13,27 @@ const consultations = vi.hoisted(() => ({
   saveConsultationAPI: vi.fn(),
   correctConsultationAPI: vi.fn()
 }));
+const prescriptions = vi.hoisted(() => ({
+  getPrescriptionAPI: vi.fn(),
+  closePrescriptionAPI: vi.fn(),
+  getPrescriptionPdfAPI: vi.fn(),
+  savePrescriptionAPI: vi.fn(),
+  correctPrescriptionAPI: vi.fn(),
+  getPrescriptionOriginsAPI: vi.fn()
+}));
+const vaccinations = vi.hoisted(() => ({
+  getVaccinationAPI: vi.fn(),
+  closeVaccinationAPI: vi.fn(),
+  saveVaccinationAPI: vi.fn(),
+  correctVaccinationAPI: vi.fn(),
+  previewNextDoseAPI: vi.fn()
+}));
 const permissions = vi.hoisted(() => ({ allowed: new Set() }));
 vi.mock('api/requests/clinicalRecordsApi', () => api);
 vi.mock('api/requests/consultationsApi', () => consultations);
+vi.mock('api/requests/prescriptionsApi', () => prescriptions);
+vi.mock('api/requests/vaccinationsApi', () => vaccinations);
+vi.mock('hooks/useAuth', () => ({ default: () => ({ user: { useId: 'u-1' } }) }));
 vi.mock('hooks/useCanDo', () => ({ default: () => (path) => permissions.allowed.has(path) }));
 vi.mock('services/ToastService', () => ({ apiErrorMessage: (_e, fallback) => fallback, showError: vi.fn(), showSuccess: vi.fn() }));
 
@@ -140,5 +158,40 @@ describe('ClinicalRecordDialog (ADR-0009)', () => {
     const confirm = await screen.findByRole('dialog', { name: '¿Cerrar y firmar la consulta?' });
     await userEvent.click(within(confirm).getByRole('button', { name: 'Cerrar y firmar' }));
     await waitFor(() => expect(consultations.closeConsultationAPI).toHaveBeenCalledWith('r-1', expect.stringMatching(/^[0-9a-f-]{36}$/)));
+  });
+
+  it('una vacunación cerrada se lee con su vacuna y próxima dosis', async () => {
+    permissions.allowed = new Set(['clinical.clinicalRecords.view', 'clinical.vaccinations.correct']);
+    vaccinations.getVaccinationAPI.mockResolvedValue({
+      data: {
+        ...RECORD,
+        type: 'VACCINATION',
+        vaccination: { vaccineName: 'Rabia', lot: 'L-1', nextDoseDate: '2027-12-10', laboratory: null }
+      }
+    });
+    const dialog = await openDialog({ clrId: 'r-1', type: 'VACCINATION' });
+    expect(await within(dialog).findByText('Rabia')).toBeInTheDocument();
+    expect(within(dialog).getByText('10 dic 2027')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Corregir' })).toBeInTheDocument();
+  });
+
+  it('una fórmula cerrada se imprime en PDF con permiso; abierta, no', async () => {
+    permissions.allowed = new Set(['clinical.clinicalRecords.view', 'clinical.prescriptions.print']);
+    const prescription = {
+      number: 7,
+      diagnosis: 'Otitis',
+      notes: null,
+      items: [{ order: 1, drug: 'Amoxicilina', dose: '1 tableta', frequency: 'cada 12 horas', duration: '7 días' }]
+    };
+    prescriptions.getPrescriptionAPI.mockResolvedValue({ data: { ...RECORD, type: 'PRESCRIPTION', prescription } });
+    prescriptions.getPrescriptionPdfAPI.mockResolvedValue({ data: new Blob(['%PDF-'], { type: 'application/pdf' }) });
+    URL.createObjectURL = vi.fn(() => 'blob:formula');
+    URL.revokeObjectURL = vi.fn();
+    const dialog = await openDialog({ clrId: 'r-1', type: 'PRESCRIPTION' });
+    expect(await within(dialog).findByText('N.º 7')).toBeInTheDocument();
+    expect(within(dialog).getByText('1. Amoxicilina · 1 tableta · cada 12 horas · 7 días')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Imprimir PDF' }));
+    await waitFor(() => expect(prescriptions.getPrescriptionPdfAPI).toHaveBeenCalledWith('r-1'));
+    expect(URL.createObjectURL).toHaveBeenCalled();
   });
 });

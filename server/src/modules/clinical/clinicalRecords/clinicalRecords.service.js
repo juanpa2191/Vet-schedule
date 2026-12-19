@@ -40,14 +40,24 @@ const RECORD_SELECT = Object.freeze({
   tbl_pets: { select: { pet_name: true, pet_record_number: true } },
   // Resumen de cada tipo para la línea de tiempo; cada subtipo nuevo agrega aquí lo suyo.
   tbl_consultations: { select: { con_reason: true, con_presumptive_diagnosis: true, con_final_diagnosis: true } },
+  tbl_vaccinations: { select: { vac_vaccine_other: true, vac_next_dose_date: true, tbl_vaccines: { select: { vcn_name: true } } } },
+  tbl_prescriptions: { select: { prs_number: true, prs_diagnosis: true } },
 });
 
-/** Una línea que dice de qué fue el registro: motivo y diagnóstico de la consulta. */
+/**
+ * Una línea que dice de qué fue el registro: motivo y diagnóstico de la consulta; vacuna y próxima
+ * dosis de la vacunación; número y diagnóstico de la fórmula.
+ */
 const summaryOf = (row) => {
-  const consultation = row.tbl_consultations;
-  if (!consultation) return null;
-  const diagnosis = consultation.con_final_diagnosis || consultation.con_presumptive_diagnosis;
-  return [consultation.con_reason, diagnosis].filter(Boolean).join(" · ") || null;
+  const line = (...parts) => parts.filter(Boolean).join(" · ") || null;
+  const { tbl_consultations: consultation, tbl_vaccinations: vaccination, tbl_prescriptions: prescription } = row;
+  if (consultation) return line(consultation.con_reason, consultation.con_final_diagnosis || consultation.con_presumptive_diagnosis);
+  if (vaccination) {
+    const nextDose = toDateOnly(vaccination.vac_next_dose_date);
+    return line(vaccination.tbl_vaccines?.vcn_name ?? vaccination.vac_vaccine_other, nextDose ? `próxima dosis ${nextDose}` : null);
+  }
+  if (prescription) return line(`Fórmula N.º ${prescription.prs_number}`, prescription.prs_diagnosis);
+  return null;
 };
 
 const toDto = (row) => ({
@@ -205,6 +215,20 @@ export const paginationClinicalRecords = async ({ petId, state, type, mine, firs
 };
 
 /** "Mis registros abiertos" para el inicio (ADR-0009, decisión 7): los del veterinario en elaboración. */
+/**
+ * Veterinarios que pueden ser responsables de un registro (ADR-0011, decisión 5: el auxiliar nombra al
+ * veterinario): usuarios activos de la clínica con tarjeta profesional, por nombre.
+ */
+export const getVetsSelect = async (ctx) => {
+  const rows = await prisma.tbl_users.findMany({
+    where: { cli_id: ctx.cliId, sta_id: ACTIVE_STATUS, use_professional_card: { not: null } },
+    select: { use_id: true, use_name: true, use_lastname: true },
+    orderBy: [{ use_name: "asc" }, { use_lastname: "asc" }],
+    take: 200,
+  });
+  return rows.map((row) => ({ value: row.use_id, label: userFullName(row) }));
+};
+
 export const getMyOpenClinicalRecords = async (ctx) => {
   const rows = await prisma.tbl_clinical_records.findMany({
     where: { cli_id: ctx.cliId, use_id_vet: ctx.useId, clr_state: RECORD_STATES.OPEN },

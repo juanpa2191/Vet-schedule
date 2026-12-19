@@ -36,8 +36,8 @@ Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 3. **Una o varias clínicas:** por defecto una, con `cli_id` en las raíces para crecer (ADR-0005, implementado el 2026-12-19).
 4. **Matriz de permisos por rol** de ADR-0005, sobre todo: ¿el auxiliar registra vacunas? ¿el veterinario puede anular sus registros? Bloquea la fase 1. Por defecto se aplica la de ADR-0005 tal como está.
 5. **Un propietario por mascota:** recomiendo uno, como OkVet, con el contacto autorizado para la pareja o el familiar (ADR-0008). Bloquea la fase 3.
-6. **Desparasitación en la v1:** es el tipo más barato de sumar (casi igual a la vacunación). Si entra, es una ficha más en la fase 6.
-7. **Dependencia `pdfkit`** para la fórmula en PDF (ADR-0012). Bloquea la fase 6.
+6. **Desparasitación en la v1:** es el tipo más barato de sumar (casi igual a la vacunación). Por defecto quedó fuera de la v1 (fase 6, 2026-12-19); si Juan la quiere, es una ficha más con la forma de la vacunación.
+7. **Dependencia `pdfkit`** para la fórmula en PDF (ADR-0012). Instalada en la fase 6 (2026-12-19), como la nombra el ADR y DEC-027.
 8. **Licencia de Dandelion Pro** para este proyecto, o reemplazar sus imágenes ([DEC-038](../engineering/decisiones/DEC-038-dandelion-base-visual.md)). Antes de publicar.
 9. **ADR y DEC base de la plantilla** (0001 a 0004, DEC-001 a DEC-041): aceptarlos como están o reemplazar alguno ([`engineering/README`](../engineering/README.md), "Cómo usar esta plantilla"). Recomiendo aceptarlos todos.
 10. **Pendiente legal** (con un abogado, no bloquea el código): tiempo de conservación de la historia clínica, supresión de datos con historia asociada (Ley 1581), validez de la firma escaneada y fórmulas de medicamentos de control especial.
@@ -95,9 +95,11 @@ Crear, editar abierta, cerrar, corregir; examen por sistemas como lista editable
 
 Hecho: migraciones `0018` y `0019`, módulo `clinical/consultations`, formulario por secciones, cierre y corrección desde el detalle, curva de peso en la ficha. Reporte en [`engineering/adr/0010-consultations/2026-12-19-alta/`](../engineering/adr/0010-consultations/2026-12-19-alta/01-implementacion.md).
 
-### Fase 6: vacunación y fórmula (ADR-0011, ADR-0012, nivel 3, ~14 fichas)
+### Fase 6: vacunación y fórmula (ADR-0011, ADR-0012, nivel 3, ~14 fichas) — terminada el 2026-12-19
 
 Vacunación con `preview_next_dose` y registro rápido; fórmula con ítems, `pdf.service.js` (`pdfkit`) y PDF con firma. Pueden ir en paralelo (no comparten archivos).
+
+Hecho: migraciones `0020` a `0022`, módulos `clinical/vaccinations` y `clinical/prescriptions`, `pdf.service.js`, carnet de vacunas en la ficha, diálogos de vacuna y fórmula, impresión del PDF desde el detalle. Reportes en [`engineering/adr/0011-vaccinations/2026-12-19-alta/`](../engineering/adr/0011-vaccinations/2026-12-19-alta/01-implementacion.md) y [`engineering/adr/0012-prescriptions/2026-12-19-alta/`](../engineering/adr/0012-prescriptions/2026-12-19-alta/01-implementacion.md).
 
 ### Fase 7: agenda (ADR-0013, nivel 3 + operaciones de nivel 4, ~12 fichas)
 

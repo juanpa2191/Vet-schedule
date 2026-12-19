@@ -27,16 +27,18 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Propietarios y mascotas | Propietarios con documento único por clínica y autorización de datos (Ley 1581) en la misma alta, consentimientos solo de inserción con revocación; mascotas con número de historia consecutivo por clínica, especie y raza del catálogo o escritas, edad aproximada convertida en fecha estimada, microchip único y fallecimiento; fichas de propietario y mascota (verificado en vivo, 2026-12-19) | ADR-0007, ADR-0008 |
 | Historia clínica (base) | Registro base con estados en elaboración, cerrado y anulado; historial con motivo e id de operación unido a la bitácora; anulación; historia de la mascota en su ficha; registros abiertos del veterinario en el inicio; funciones de crear y de transición para los subtipos (verificado en vivo, 2026-12-19) | ADR-0009 |
 | Consulta | Crear, editar abierta, cerrar (firma del responsable con tarjeta) y corregir con motivo; signos vitales con rangos posibles, examen por sistemas, diagnósticos y planes; curva de peso; eliminar una mascota con historia responde 409 (verificado en vivo, 2026-12-19). El cierre con cita llega con la agenda | ADR-0010 |
+| Vacunación | El auxiliar registra nombrando al veterinario y el veterinario cierra; vacuna del catálogo (de la especie) o escrita; lote vencido rechazado; próxima dosis sugerida por el servidor y editable; carnet de vacunas en la ficha (verificado en vivo, 2026-12-19) | ADR-0011 |
+| Fórmula médica | Número consecutivo por clínica bajo bloqueo; medicamentos en texto libre; consulta de origen opcional; cierre con tarjeta y firma; corrección; PDF con `pdfkit` (`pdf.service.js`) solo de fórmulas cerradas, con firma y "corregida el …" (verificado en vivo, 2026-12-19) | ADR-0012 |
 | Identificadores | UUID v7 `char(36)` generado en el servidor (`newId()`) en todas las tablas de datos; catálogos de código con enteros fijos (verificado en vivo contra MySQL 8.4, 2026-12-19) | ADR-0014, DEC-044 |
 | Integridad | `withTransaction` / `withLockedTransaction` (REPEATABLE READ, bloqueo primero, orden fijo, 3 s), reintento acotado en idempotentes, idempotencia por clave (probado con 4 envíos simultáneos: 1 registro) | ADR-0004, DEC-012, DEC-015, DEC-016 |
 | Errores | Traducción única de errores de BD con las formas reales del adapter; mensajes de `UNIQUE` declarados | DEC-015, DEC-036 |
 | Listados | `paginate` con tope de 100, filtros en `AND`, orden por lista blanca, conteos por estado | DEC-013, DEC-022 |
-| Módulos | `auth`, `app/general` (menú), `app/health`, `security/users`, `security/profiles`, `security/permissions`, `admin/clinicSettings`, `admin/species`, `admin/breeds`, `admin/vaccines`, `clinical/owners`, `clinical/pets`, `clinical/clinicalRecords`, `clinical/consultations` | [`ARCHITECTURE.md`](ARCHITECTURE.md), "Módulos base" |
+| Módulos | `auth`, `app/general` (menú), `app/health`, `security/users`, `security/profiles`, `security/permissions`, `admin/clinicSettings`, `admin/species`, `admin/breeds`, `admin/vaccines`, `clinical/owners`, `clinical/pets`, `clinical/clinicalRecords`, `clinical/consultations`, `clinical/vaccinations`, `clinical/prescriptions` | [`ARCHITECTURE.md`](ARCHITECTURE.md), "Módulos base" |
 | Cliente | Diseño Dandelion (Mint) en claro y oscuro por usuario; login; inicio; usuarios y perfiles con filtros, pestañas por estado, tabla/tarjetas, diálogos, confirmación, asignación de permisos | DEC-038, DEC-029, FRONTEND_STANDARD |
 | PWA | Opcional con `VITE_PWA=true`: service worker con aviso de versión nueva, manifiesto, íconos; la API nunca va a caché; encabezados de caché del servidor (verificado instalable en Chrome) | DEC-039 |
 | Diseño | Móvil primero como regla para toda pantalla nueva | DEC-040 |
 | Componentes | Campos (texto, número, importe, porcentaje, selector con buscador, casilla, interruptor, opciones, fecha, fecha y hora, rango), secciones, lista editable de filas, datos y estados (vacío, error, carga), indicadores, avatar, calendario de eventos y gráficos; página de muestra `/dev/components` en desarrollo (verificada en 375 y 1440 px, claro y oscuro) | DEC-041, [`REUSE_CATALOG`](REUSE_CATALOG.md) |
-| Tests | Cliente: 22 archivos, 76 tests (Vitest + Testing Library). Servidor: 30 suites, 183 tests (incluye guardianes de arquitectura, mayúsculas, punto flotante, fichas DEC, catálogos contra migraciones, catálogo de reutilizables y nombres de lo compartido) | [`TESTING_STANDARD`](standards/TESTING_STANDARD.md) |
+| Tests | Cliente: 24 archivos, 81 tests (Vitest + Testing Library). Servidor: 33 suites, 209 tests (incluye guardianes de arquitectura, mayúsculas, punto flotante, fichas DEC, catálogos contra migraciones, catálogo de reutilizables y nombres de lo compartido) | [`TESTING_STANDARD`](standards/TESTING_STANDARD.md) |
 | CI | Auditoría, lint, tests (servidor y cliente), build, BD armada con el aprovisionador y deriva de Prisma (`.github/workflows/ci.yml`) | DEC-030, DEC-035 |
 
 ## Parcial
@@ -53,7 +55,7 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Socket.IO (tiempo real, refresco de selectores) | ARCHITECTURE, "Tiempo real" |
 | Notificaciones | ARCHITECTURE, "Módulos base" |
 | Tareas programadas (`node-cron`) | ARCHITECTURE, "Procesos automáticos" |
-| Reportes Excel / PDF | DEC-027 |
+| Reportes Excel / PDF de los listados (el PDF de la fórmula ya existe en `pdf.service.js`) | DEC-027 |
 | Aritmética monetaria (`money.utils.js`) | DEC-024 |
 | Páginas puntuales por usuario (`tbl_user_pages`) | ADR-0003 |
 
@@ -62,8 +64,8 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Estado | ADR |
 | --- | --- |
 | Aceptado (base de la plantilla, pendiente de confirmar al adoptar) | ADR-0001 (salvo recuperación por correo y MFA), ADR-0002, ADR-0003, ADR-0004 |
-| Aceptado e implementado | ADR-0005 (clínica y personal), ADR-0006 (catálogos), ADR-0007 (propietarios), ADR-0008 (mascotas), ADR-0009 (base de la historia clínica), ADR-0010 (consulta, sin el cierre con cita), ADR-0014 (UUID) |
-| Aceptado, por implementar | ADR-0011 a ADR-0013 |
+| Aceptado e implementado | ADR-0005 (clínica y personal), ADR-0006 (catálogos), ADR-0007 (propietarios), ADR-0008 (mascotas), ADR-0009 (base de la historia clínica), ADR-0010 (consulta, sin el cierre con cita), ADR-0011 (vacunación), ADR-0012 (fórmula médica), ADR-0014 (UUID) |
+| Aceptado, por implementar | ADR-0013 (agenda) |
 
 ## Pendiente de decidir
 
@@ -73,8 +75,7 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Una o varias clínicas en la v1 | Por defecto una, con `cli_id` en las raíces (implementado) |
 | Matriz de permisos por rol | Por defecto la de ADR-0005; cada fase la aplica a su módulo |
 | Uno o varios propietarios por mascota | Recomendado: uno (ADR-0008) |
-| Desparasitación en la v1 | Una ficha más en la fase 6 |
-| Dependencia `pdfkit` | Fórmula en PDF (ADR-0012) |
+| Desparasitación en la v1 | Por defecto fuera; sería un subtipo con la forma de la vacunación |
 | Licencia de Dandelion Pro para este proyecto | DEC-038 |
 | Nombre comercial del proyecto | Se usa `veterinaria` / "Historia Clínica Veterinaria" como nombre de trabajo |
 | Pendiente legal: conservación de la historia clínica, supresión de datos (Ley 1581), firma escaneada, medicamentos de control | ADR-0007, ADR-0009, ADR-0012 |

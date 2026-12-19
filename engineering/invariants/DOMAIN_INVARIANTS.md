@@ -11,8 +11,8 @@
 | DOM-05 | Cerrado ⇔ fecha y autor de cierre; anulado ⇔ fecha, autor y motivo de anulación | VIGENTE (2026-12-19) | `CHECK` | ADR-0009 |
 | DOM-06 | Un veterinario no tiene dos citas activas que se crucen | PROPUESTA | Bloqueo del veterinario + revalidación al agendar; conciliación | ADR-0013 |
 | DOM-07 | Especie del catálogo o en texto (uno solo), y la raza es de esa especie | VIGENTE (2026-12-19) | `CHECK` + FK compuesta `(spe_id, bre_id)` | ADR-0006, ADR-0008 |
-| DOM-08 | Cada registro clínico base tiene exactamente un registro de su tipo | PARCIAL (FK `(clr_id, clr_type)` y creación en una transacción; falta la conciliación) | Creación en una transacción; conciliación | ADR-0009 |
-| DOM-09 | Quien cierra un registro clínico es su veterinario responsable y tiene tarjeta profesional | VIGENTE (2026-12-19; cierre de la consulta) | Guarda en el service bajo bloqueo | ADR-0009 |
+| DOM-08 | Cada registro clínico base tiene exactamente un registro de su tipo | PARCIAL (FK `(clr_id, clr_type)` en consulta, vacunación y fórmula, y creación en una transacción; falta la conciliación) | Creación en una transacción; conciliación | ADR-0009 |
+| DOM-09 | Quien cierra un registro clínico es su veterinario responsable y tiene tarjeta profesional | VIGENTE (2026-12-19; cierre de consulta, vacunación y fórmula; la fórmula exige además firma cargada) | Guarda en el service bajo bloqueo | ADR-0009 |
 | DOM-10 | Una mascota fallecida no recibe registros ni citas posteriores a su fallecimiento | PARCIAL (guarda de registros vigente en `createClinicalRecord`; la de citas llega con ADR-0013) | Bloqueo de la mascota + guarda | ADR-0008 |
 | DOM-11 | El número de historia es único por clínica | VIGENTE (2026-12-19) | `UNIQUE (cli_id, pet_record_number)` | ADR-0008 |
 

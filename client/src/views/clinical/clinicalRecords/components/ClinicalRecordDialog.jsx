@@ -1,11 +1,15 @@
 // Detalle de un registro clínico (ADR-0009): estado, contenido del tipo, historial con quién, cuándo,
 // por qué y qué cambió en cada paso, y la anulación con motivo. Las acciones salen de `allowedActions`
-// del servidor cruzadas con los permisos (STATE_MACHINE). Consulta: editar, cerrar y corregir (ADR-0010).
+// del servidor cruzadas con los permisos (STATE_MACHINE). Cada tipo (consulta ADR-0010, vacunación
+// ADR-0011, fórmula ADR-0012) trae su contenido, su diálogo para editar y corregir, y su cierre; la
+// fórmula cerrada además se imprime en PDF.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Alert, Button, Chip, Grid, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
 import { getClinicalRecordAPI, voidClinicalRecordAPI } from 'api/requests/clinicalRecordsApi';
 import { closeConsultationAPI, getConsultationAPI } from 'api/requests/consultationsApi';
+import { closeVaccinationAPI, getVaccinationAPI } from 'api/requests/vaccinationsApi';
+import { closePrescriptionAPI, getPrescriptionAPI, getPrescriptionPdfAPI } from 'api/requests/prescriptionsApi';
 import useConfirm from 'hooks/useConfirm';
 import useCanDo from 'hooks/useCanDo';
 import BaseDialog from 'ui-component/extended/BaseDialog';
@@ -17,6 +21,11 @@ import { newIdempotencyKey } from 'utils/idempotency';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import ConsultationDialog from 'views/clinical/consultations/components/ConsultationDialog';
 import ConsultationSummary from 'views/clinical/consultations/components/ConsultationSummary';
+import VaccinationDialog from 'views/clinical/vaccinations/components/VaccinationDialog';
+import VaccinationSummary from 'views/clinical/vaccinations/components/VaccinationSummary';
+import PrescriptionDialog from 'views/clinical/prescriptions/components/PrescriptionDialog';
+import PrescriptionSummary from 'views/clinical/prescriptions/components/PrescriptionSummary';
+import { blobErrorMessage } from 'views/clinical/prescriptions/prescriptionTerms';
 import {
   ACTION_LABELS,
   changeValue,
@@ -29,6 +38,50 @@ import {
 } from '../clinicalRecordTerms';
 
 const HALF = { xs: 12, sm: 6 };
+
+// Lo propio de cada tipo: dónde está su contenido, cómo se carga y cierra, y con qué se lee.
+const SUBTYPES = {
+  CONSULTATION: {
+    content: 'consultation',
+    permission: 'clinical.consultations',
+    title: 'Consulta',
+    noun: 'la consulta',
+    load: getConsultationAPI,
+    close: closeConsultationAPI,
+    Summary: ConsultationSummary
+  },
+  VACCINATION: {
+    content: 'vaccination',
+    permission: 'clinical.vaccinations',
+    title: 'Vacunación',
+    noun: 'la vacunación',
+    load: getVaccinationAPI,
+    close: closeVaccinationAPI,
+    Summary: VaccinationSummary
+  },
+  PRESCRIPTION: {
+    content: 'prescription',
+    permission: 'clinical.prescriptions',
+    title: 'Fórmula médica',
+    noun: 'la fórmula',
+    load: getPrescriptionAPI,
+    close: closePrescriptionAPI,
+    Summary: PrescriptionSummary
+  }
+};
+
+/** Descarga el PDF como archivo (un window.open después de esperar lo bloquea el navegador). */
+const downloadBlob = (blob, fileName) => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
 const REASON_FIELDS = [
   {
     name: 'reason',
@@ -46,7 +99,7 @@ const REASON_FIELDS = [
 const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, ref) {
   const canDo = useCanDo();
   const confirm = useConfirm();
-  const consultationDialog = useRef(null);
+  const dialogs = { CONSULTATION: useRef(null), VACCINATION: useRef(null), PRESCRIPTION: useRef(null) };
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [record, setRecord] = useState(null);
@@ -55,11 +108,11 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
   const idempotencyKey = useRef(null);
   const methods = useForm({ defaultValues: { reason: '' } });
 
-  // Una consulta trae la base y su contenido en una sola llamada; los demás tipos, la base.
+  // Cada tipo trae la base y su contenido en una sola llamada.
   const load = async (clrId, type) => {
     setLoading(true);
     try {
-      const { data } = type === 'CONSULTATION' ? await getConsultationAPI(clrId) : await getClinicalRecordAPI(clrId);
+      const { data } = SUBTYPES[type] ? await SUBTYPES[type].load(clrId) : await getClinicalRecordAPI(clrId);
       setRecord(data);
     } catch (err) {
       showError(apiErrorMessage(err, 'No se pudo cargar el registro.'));
@@ -85,19 +138,29 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
   };
 
   const closeRecord = async () => {
+    const subtype = SUBTYPES[record.type];
     const ok = await confirm({
-      title: '¿Cerrar y firmar la consulta?',
+      title: `¿Cerrar y firmar ${subtype.noun}?`,
       message: 'Después de cerrarla solo se puede corregir con un motivo.',
       confirmText: 'Cerrar y firmar',
       tone: 'primary'
     });
     if (!ok) return;
     try {
-      const { data } = await closeConsultationAPI(record.clrId, newIdempotencyKey());
+      const { data } = await subtype.close(record.clrId, newIdempotencyKey());
       showSuccess(data.message);
       refresh();
     } catch (err) {
-      showError(apiErrorMessage(err, 'No se pudo cerrar la consulta.'));
+      showError(apiErrorMessage(err, `No se pudo cerrar ${subtype.noun}.`));
+    }
+  };
+
+  const printPrescription = async () => {
+    try {
+      const { data } = await getPrescriptionPdfAPI(record.clrId);
+      downloadBlob(data, `formula-${record.prescription.number}.pdf`);
+    } catch (err) {
+      showError(await blobErrorMessage(err, 'No se pudo generar el PDF de la fórmula.'));
     }
   };
 
@@ -120,22 +183,20 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
 
   const allows = (action) => Boolean(record?.allowedActions?.includes(action));
   const canVoid = allows('void') && canDo('clinical.clinicalRecords.void');
-  const isConsultation = record?.type === 'CONSULTATION' && record.consultation;
-  const consultationActions =
-    isConsultation &&
-    [
-      allows('edit') &&
-        canDo('clinical.consultations.edit') && {
-          label: 'Editar',
-          onClick: () => consultationDialog.current.open({ mode: 'edit', clrId: record.clrId, consultation: record.consultation })
-        },
-      allows('close') && canDo('clinical.consultations.close') && { label: 'Cerrar y firmar', onClick: closeRecord, primary: true },
-      allows('correct') &&
-        canDo('clinical.consultations.correct') && {
-          label: 'Corregir',
-          onClick: () => consultationDialog.current.open({ mode: 'correct', clrId: record.clrId, consultation: record.consultation })
-        }
-    ].filter(Boolean);
+  const subtype = record ? SUBTYPES[record.type] : null;
+  const content = subtype ? record[subtype.content] : null;
+  const openSubtype = (mode) =>
+    dialogs[record.type].current.open({ mode, clrId: record.clrId, petId: record.petId, [subtype.content]: content });
+  const subtypeActions = content
+    ? [
+        allows('edit') && canDo(`${subtype.permission}.edit`) && { label: 'Editar', onClick: () => openSubtype('edit') },
+        allows('close') && canDo(`${subtype.permission}.close`) && { label: 'Cerrar y firmar', onClick: closeRecord, primary: true },
+        allows('correct') && canDo(`${subtype.permission}.correct`) && { label: 'Corregir', onClick: () => openSubtype('correct') },
+        record.type === 'PRESCRIPTION' &&
+          record.state === 'CLOSED' &&
+          canDo('clinical.prescriptions.print') && { label: 'Imprimir PDF', onClick: printPrescription, primary: !allows('close') }
+      ].filter(Boolean)
+    : [];
 
   return (
     <BaseDialog
@@ -172,12 +233,12 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
             </Grid>
           </Grid>
 
-          {isConsultation && (
-            <SubCard title="Consulta">
-              <ConsultationSummary consultation={record.consultation} />
-              {consultationActions.length > 0 && (
+          {content && (
+            <SubCard title={subtype.title}>
+              <subtype.Summary {...{ [subtype.content]: content }} />
+              {subtypeActions.length > 0 && (
                 <Stack direction="row" spacing={1} sx={{ mt: 2, flexWrap: 'wrap' }} useFlexGap>
-                  {consultationActions.map((action) => (
+                  {subtypeActions.map((action) => (
                     <Button key={action.label} variant={action.primary ? 'contained' : 'outlined'} onClick={action.onClick}>
                       {action.label}
                     </Button>
@@ -239,7 +300,9 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
             ))}
         </Stack>
       )}
-      <ConsultationDialog ref={consultationDialog} onSaved={refresh} />
+      <ConsultationDialog ref={dialogs.CONSULTATION} onSaved={refresh} />
+      <VaccinationDialog ref={dialogs.VACCINATION} onSaved={refresh} />
+      <PrescriptionDialog ref={dialogs.PRESCRIPTION} onSaved={refresh} />
     </BaseDialog>
   );
 });

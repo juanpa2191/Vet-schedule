@@ -118,3 +118,11 @@ describe("endpoints de la base", () => {
     expect(prismaMock.tbl_clinical_records.findMany.mock.calls[0][0].where).toEqual({ cli_id: CLINIC, use_id_vet: VET, clr_state: "OPEN" });
   });
 });
+
+describe("veterinarios responsables (ADR-0011, decisión 5)", () => {
+  it("lista los usuarios activos de la clínica con tarjeta profesional", async () => {
+    prismaMock.tbl_users.findMany.mockResolvedValue([{ use_id: VET, use_name: "Vera", use_lastname: "Vet" }]);
+    await expect(service.getVetsSelect(ctx)).resolves.toEqual([{ value: VET, label: "Vera Vet" }]);
+    expect(prismaMock.tbl_users.findMany.mock.calls[0][0].where).toEqual({ cli_id: CLINIC, sta_id: 1, use_professional_card: { not: null } });
+  });
+});

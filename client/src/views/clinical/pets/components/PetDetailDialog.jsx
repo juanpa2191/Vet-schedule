@@ -1,5 +1,6 @@
 // Ficha de la mascota (ADR-0008): datos, propietario, edad calculada por el servidor y la historia
-// clínica (ADR-0009). Las vacunas y las citas llegan con sus ADR. Con permiso se registra, corrige o quita el fallecimiento.
+// clínica (ADR-0009) con sus registros nuevos (consulta, vacuna, fórmula) y el carnet de vacunas
+// (ADR-0011). Las citas llegan con su ADR. Con permiso se registra, corrige o quita el fallecimiento.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Button, Chip, Grid, Stack } from '@mui/material';
@@ -12,6 +13,9 @@ import SubCard from 'ui-component/cards/SubCard';
 import ClinicalHistory from 'views/clinical/clinicalRecords/components/ClinicalHistory';
 import ConsultationDialog from 'views/clinical/consultations/components/ConsultationDialog';
 import WeightCurve from 'views/clinical/consultations/components/WeightCurve';
+import VaccinationCard from 'views/clinical/vaccinations/components/VaccinationCard';
+import VaccinationDialog from 'views/clinical/vaccinations/components/VaccinationDialog';
+import PrescriptionDialog from 'views/clinical/prescriptions/components/PrescriptionDialog';
 import { fDateOnly } from 'utils/formatDate';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import { ageLabel, optionLabel, REPRODUCTIVE_OPTIONS, SEX_OPTIONS } from '../petTerms';
@@ -27,6 +31,8 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
   const [editingDeath, setEditingDeath] = useState(false);
   const onChanged = useRef(null);
   const consultationDialog = useRef(null);
+  const vaccinationDialog = useRef(null);
+  const prescriptionDialog = useRef(null);
   const [historyKey, setHistoryKey] = useState(0);
   const reloadHistory = () => setHistoryKey((key) => key + 1);
   const methods = useForm({ defaultValues: { deceasedAt: null } });
@@ -67,6 +73,25 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
         showError(apiErrorMessage(err, 'No se pudo guardar la fecha.'));
       }
     })();
+
+  // Registros nuevos solo para una mascota activa y viva; cada uno con su permiso.
+  const canRecord = pet && !pet.deceasedAt && pet.staId === 1;
+  const newRecordButtons = canRecord
+    ? [
+        canDo('clinical.consultations.create') && {
+          label: 'Nueva consulta',
+          onClick: () => consultationDialog.current.open({ mode: 'create', petId: pet.petId })
+        },
+        canDo('clinical.vaccinations.create') && {
+          label: 'Registrar vacuna',
+          onClick: () => vaccinationDialog.current.open({ mode: 'create', petId: pet.petId, speciesId: pet.speId })
+        },
+        canDo('clinical.prescriptions.create') && {
+          label: 'Nueva fórmula',
+          onClick: () => prescriptionDialog.current.open({ mode: 'create', petId: pet.petId })
+        }
+      ].filter(Boolean)
+    : [];
 
   let birth = null;
   if (pet?.birthDate) birth = pet.birthDateEstimated ? `${fDateOnly(pet.birthDate)} (aproximada)` : fDateOnly(pet.birthDate);
@@ -132,20 +157,21 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
             <SubCard
               title="Historia clínica"
               action={
-                canDo('clinical.consultations.create') && !pet.deceasedAt && pet.staId === 1 ? (
-                  <Button
-                    size="small"
-                    variant="contained"
-                    onClick={() => consultationDialog.current.open({ mode: 'create', petId: pet.petId })}
-                  >
-                    Nueva consulta
-                  </Button>
+                newRecordButtons.length ? (
+                  <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', justifyContent: 'flex-end' }} useFlexGap>
+                    {newRecordButtons.map((button, index) => (
+                      <Button key={button.label} size="small" variant={index === 0 ? 'contained' : 'outlined'} onClick={button.onClick}>
+                        {button.label}
+                      </Button>
+                    ))}
+                  </Stack>
                 ) : null
               }
             >
               <ClinicalHistory petId={pet.petId} reloadKey={historyKey} onChanged={reloadHistory} />
             </SubCard>
           )}
+          {canDo('clinical.vaccinations.view') && <VaccinationCard petId={pet.petId} reloadKey={historyKey} />}
           {canDo('clinical.pets.deceased') && (
             <SubCard title="Fallecimiento">
               {editingDeath ? (
@@ -175,6 +201,8 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
         </Stack>
       )}
       <ConsultationDialog ref={consultationDialog} onSaved={reloadHistory} />
+      <VaccinationDialog ref={vaccinationDialog} onSaved={reloadHistory} />
+      <PrescriptionDialog ref={prescriptionDialog} onSaved={reloadHistory} />
     </BaseDialog>
   );
 });

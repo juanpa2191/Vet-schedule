@@ -29,13 +29,13 @@ export const SEED_PROFILES = Object.freeze([
     pro_id: "00000000-0000-7000-8000-000000000002",
     pro_name: "Veterinario",
     pro_description: "Atiende pacientes y firma los registros clínicos",
-    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 215, 220, 221, 230, 231, 232, 233, 234],
+    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 215, 220, 221, 230, 231, 232, 233, 234, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255],
   },
   {
     pro_id: "00000000-0000-7000-8000-000000000003",
     pro_name: "Auxiliar",
     pro_description: "Recepción, agenda y apoyo en la atención",
-    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 220, 230],
+    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 220, 230, 240, 241, 250, 255],
   },
 ]);
 
@@ -106,6 +106,17 @@ export const SEED_PERMISSIONS = Object.freeze([
   { per_id: 232, pag_id: 210, per_key: "clinical.consultations.edit", per_name: "Editar consultas abiertas" },
   { per_id: 233, pag_id: 210, per_key: "clinical.consultations.close", per_name: "Cerrar consultas" },
   { per_id: 234, pag_id: 210, per_key: "clinical.consultations.correct", per_name: "Corregir consultas cerradas" },
+  { per_id: 240, pag_id: 210, per_key: "clinical.vaccinations.view", per_name: "Ver vacunaciones" },
+  { per_id: 241, pag_id: 210, per_key: "clinical.vaccinations.create", per_name: "Registrar vacunaciones" },
+  { per_id: 242, pag_id: 210, per_key: "clinical.vaccinations.edit", per_name: "Editar vacunaciones abiertas" },
+  { per_id: 243, pag_id: 210, per_key: "clinical.vaccinations.close", per_name: "Cerrar vacunaciones" },
+  { per_id: 244, pag_id: 210, per_key: "clinical.vaccinations.correct", per_name: "Corregir vacunaciones cerradas" },
+  { per_id: 250, pag_id: 210, per_key: "clinical.prescriptions.view", per_name: "Ver fórmulas médicas" },
+  { per_id: 251, pag_id: 210, per_key: "clinical.prescriptions.create", per_name: "Crear fórmulas médicas" },
+  { per_id: 252, pag_id: 210, per_key: "clinical.prescriptions.edit", per_name: "Editar fórmulas abiertas" },
+  { per_id: 253, pag_id: 210, per_key: "clinical.prescriptions.close", per_name: "Cerrar fórmulas médicas" },
+  { per_id: 254, pag_id: 210, per_key: "clinical.prescriptions.correct", per_name: "Corregir fórmulas cerradas" },
+  { per_id: 255, pag_id: 210, per_key: "clinical.prescriptions.print", per_name: "Imprimir fórmulas médicas" },
 ]);
 
 /** Qué permiso hace visible cada página del menú. */

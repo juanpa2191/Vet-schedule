@@ -10,3 +10,4 @@ export const getClinicalRecordAPI = (clrId) => httpCliente.get(`${BASE}/get_clin
 export const getMyOpenClinicalRecordsAPI = () => httpCliente.get(`${BASE}/get_my_open_clinical_records`);
 export const voidClinicalRecordAPI = (clrId, reason, idempotencyKey) =>
   httpCliente.put(`${BASE}/void_clinical_record`, { clrId, reason }, idempotencyConfig(idempotencyKey));
+export const getVetsSelectAPI = () => httpCliente.get(`${BASE}/get_vets_select`);

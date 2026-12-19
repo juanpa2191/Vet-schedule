@@ -275,6 +275,7 @@ model tbl_clinics {
   updated_by_user      tbl_users?             @relation("ClinicUpdatedBy", fields: [cli_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_update_by")
   tbl_owners           tbl_owners[]
   tbl_pets             tbl_pets[]
+  tbl_prescriptions    tbl_prescriptions[]
   tbl_users            tbl_users[]            @relation("UserClinic")
   tbl_vaccines         tbl_vaccines[]
 
@@ -362,27 +363,28 @@ model tbl_species {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model tbl_vaccines {
-  vcn_id               String       @id @db.Char(36)
-  cli_id               String       @db.Char(36)
-  vcn_name             String       @db.VarChar(80)
-  spe_id               String?      @db.Char(36)
-  vcn_booster_days     Int?         @db.SmallInt
-  sta_id               Int          @default(1)
-  vcn_name_active      String?      @db.VarChar(80)
-  vcn_create_by        String?      @db.Char(36)
-  vcn_create_at        DateTime?    @default(now()) @db.Timestamp(0)
-  vcn_update_by        String?      @db.Char(36)
-  vcn_update_at        DateTime?    @default(now()) @db.Timestamp(0)
-  vcn_delete_by        String?      @db.Char(36)
-  vcn_delete_at        DateTime?    @db.Timestamp(0)
-  vcn_idempotency_key  String?      @unique(map: "uq_vaccines_idempotency_key") @db.Char(36)
-  vcn_idempotency_hash String?      @db.Char(64)
-  tbl_clinics          tbl_clinics  @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccines_cli_id")
-  created_by_user      tbl_users?   @relation("VaccineCreatedBy", fields: [vcn_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccines_create_by")
-  deleted_by_user      tbl_users?   @relation("VaccineDeletedBy", fields: [vcn_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccines_delete_by")
-  tbl_species          tbl_species? @relation(fields: [spe_id], references: [spe_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccines_spe_id")
-  tbl_status           tbl_status   @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccines_sta_id")
-  updated_by_user      tbl_users?   @relation("VaccineUpdatedBy", fields: [vcn_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccines_update_by")
+  vcn_id               String             @id @db.Char(36)
+  cli_id               String             @db.Char(36)
+  vcn_name             String             @db.VarChar(80)
+  spe_id               String?            @db.Char(36)
+  vcn_booster_days     Int?               @db.SmallInt
+  sta_id               Int                @default(1)
+  vcn_name_active      String?            @db.VarChar(80)
+  vcn_create_by        String?            @db.Char(36)
+  vcn_create_at        DateTime?          @default(now()) @db.Timestamp(0)
+  vcn_update_by        String?            @db.Char(36)
+  vcn_update_at        DateTime?          @default(now()) @db.Timestamp(0)
+  vcn_delete_by        String?            @db.Char(36)
+  vcn_delete_at        DateTime?          @db.Timestamp(0)
+  vcn_idempotency_key  String?            @unique(map: "uq_vaccines_idempotency_key") @db.Char(36)
+  vcn_idempotency_hash String?            @db.Char(64)
+  tbl_vaccinations     tbl_vaccinations[]
+  tbl_clinics          tbl_clinics        @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccines_cli_id")
+  created_by_user      tbl_users?         @relation("VaccineCreatedBy", fields: [vcn_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccines_create_by")
+  deleted_by_user      tbl_users?         @relation("VaccineDeletedBy", fields: [vcn_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccines_delete_by")
+  tbl_species          tbl_species?       @relation(fields: [spe_id], references: [spe_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccines_spe_id")
+  tbl_status           tbl_status         @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccines_sta_id")
+  updated_by_user      tbl_users?         @relation("VaccineUpdatedBy", fields: [vcn_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccines_update_by")
 
   @@unique([cli_id, vcn_name_active], map: "uq_vaccines_clinic_name_active")
   @@index([cli_id, sta_id, vcn_name], map: "idx_vaccines_clinic_status_name")
@@ -565,6 +567,8 @@ model tbl_clinical_records {
   vet_user                    tbl_users                     @relation("ClinicalRecordVet", fields: [use_id_vet], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_vet")
   voided_by_user              tbl_users?                    @relation("ClinicalRecordVoidedBy", fields: [clr_voided_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_voided_by")
   tbl_consultations           tbl_consultations?
+  tbl_prescriptions           tbl_prescriptions?
+  tbl_vaccinations            tbl_vaccinations?
 
   @@unique([clr_id, clr_type], map: "uq_clinical_records_id_type")
   @@index([cli_id, pet_id, clr_attended_at], map: "idx_clinical_records_pet_attended")
@@ -611,6 +615,63 @@ model tbl_consultations {
   con_next_control_date     DateTime?                @db.Date
   tbl_consultation_exams    tbl_consultation_exams[]
   tbl_clinical_records      tbl_clinical_records     @relation(fields: [clr_id, clr_type], references: [clr_id, clr_type], onDelete: NoAction, onUpdate: NoAction, map: "tbl_consultations_record")
+  tbl_prescriptions         tbl_prescriptions[]
 
   @@unique([clr_id, clr_type], map: "uq_consultations_record")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_prescription_items {
+  pri_id            String            @id @db.Char(36)
+  clr_id            String            @db.Char(36)
+  pri_order         Int               @db.UnsignedTinyInt
+  pri_drug          String            @db.VarChar(150)
+  pri_presentation  String?           @db.VarChar(100)
+  pri_dose          String            @db.VarChar(100)
+  pri_route         String?           @db.VarChar(50)
+  pri_frequency     String            @db.VarChar(100)
+  pri_duration      String            @db.VarChar(100)
+  pri_quantity      Int?              @db.UnsignedSmallInt
+  pri_instructions  String?           @db.VarChar(500)
+  tbl_prescriptions tbl_prescriptions @relation(fields: [clr_id], references: [clr_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_prescription_items_clr_id")
+
+  @@unique([clr_id, pri_order], map: "uq_prescription_items_order")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_prescriptions {
+  clr_id                 String                   @id @db.Char(36)
+  clr_type               String                   @default("PRESCRIPTION") @db.VarChar(20)
+  cli_id                 String                   @db.Char(36)
+  prs_number             Int                      @db.UnsignedInt
+  clr_id_consultation    String?                  @db.Char(36)
+  prs_diagnosis          String?                  @db.VarChar(1000)
+  prs_notes              String?                  @db.VarChar(2000)
+  tbl_prescription_items tbl_prescription_items[]
+  tbl_clinics            tbl_clinics              @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_prescriptions_cli_id")
+  tbl_consultations      tbl_consultations?       @relation(fields: [clr_id_consultation], references: [clr_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_prescriptions_consultation")
+  tbl_clinical_records   tbl_clinical_records     @relation(fields: [clr_id, clr_type], references: [clr_id, clr_type], onDelete: NoAction, onUpdate: NoAction, map: "tbl_prescriptions_record")
+
+  @@unique([cli_id, prs_number], map: "uq_prescriptions_clinic_number")
+  @@unique([clr_id, clr_type], map: "uq_prescriptions_record")
+  @@index([clr_id_consultation], map: "idx_prescriptions_consultation")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_vaccinations {
+  clr_id               String               @id @db.Char(36)
+  clr_type             String               @default("VACCINATION") @db.VarChar(20)
+  vcn_id               String?              @db.Char(36)
+  vac_vaccine_other    String?              @db.VarChar(80)
+  vac_laboratory       String?              @db.VarChar(80)
+  vac_lot              String?              @db.VarChar(40)
+  vac_lot_expiry       DateTime?            @db.Date
+  vac_next_dose_date   DateTime?            @db.Date
+  vac_notes            String?              @db.VarChar(1000)
+  tbl_clinical_records tbl_clinical_records @relation(fields: [clr_id, clr_type], references: [clr_id, clr_type], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccinations_record")
+  tbl_vaccines         tbl_vaccines?        @relation(fields: [vcn_id], references: [vcn_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vaccinations_vcn_id")
+
+  @@unique([clr_id, clr_type], map: "uq_vaccinations_record")
+  @@index([vac_next_dose_date], map: "idx_vaccinations_next_dose")
+  @@index([vcn_id], map: "tbl_vaccinations_vcn_id")
 }

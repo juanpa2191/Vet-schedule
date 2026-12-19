@@ -1,5 +1,7 @@
 // Textos de la historia clínica (ADR-0009). Los códigos los define el servidor.
 import { CONSULTATION_FIELD_LABELS, examChangeText } from 'views/clinical/consultations/consultationTerms';
+import { VACCINATION_FIELD_LABELS } from 'views/clinical/vaccinations/vaccinationTerms';
+import { itemFieldLabel, PRESCRIPTION_FIELD_LABELS } from 'views/clinical/prescriptions/prescriptionTerms';
 
 export const TYPE_LABELS = { CONSULTATION: 'Consulta', VACCINATION: 'Vacunación', PRESCRIPTION: 'Fórmula médica' };
 
@@ -20,10 +22,12 @@ const FIELD_LABELS = {
   pet_id: 'Mascota',
   use_id_vet: 'Veterinario responsable',
   motivo: 'Motivo del cambio',
-  ...CONSULTATION_FIELD_LABELS
+  ...CONSULTATION_FIELD_LABELS,
+  ...VACCINATION_FIELD_LABELS,
+  ...PRESCRIPTION_FIELD_LABELS
 };
 
-export const fieldLabel = (field) => FIELD_LABELS[field] ?? field;
+export const fieldLabel = (field) => FIELD_LABELS[field] ?? itemFieldLabel(field) ?? field;
 
 /** El valor como se lee: los estados y tipos con su nombre, el resto tal cual. */
 export const changeValue = (field, value) => {

@@ -8,6 +8,7 @@ import { getClinicalRecordSchema, paginationClinicalRecordsSchema, voidClinicalR
 import {
   getClinicalRecordController,
   getMyOpenClinicalRecordsController,
+  getVetsSelectController,
   paginationClinicalRecordsController,
   voidClinicalRecordController,
 } from "./clinicalRecords.controller.js";
@@ -18,6 +19,7 @@ const routes = express.Router();
 routes.post("/pagination_clinical_records", verifyToken, requirePermission(P.view), paginationClinicalRecordsSchema, validate, paginationClinicalRecordsController);
 routes.get("/get_clinical_record", verifyToken, requirePermission(P.view), getClinicalRecordSchema, validate, getClinicalRecordController);
 routes.get("/get_my_open_clinical_records", verifyToken, requirePermission(P.view), getMyOpenClinicalRecordsController);
+routes.get("/get_vets_select", verifyToken, requirePermission(P.view), getVetsSelectController);
 routes.put("/void_clinical_record", verifyToken, requirePermission(P.void), voidClinicalRecordSchema, validate, voidClinicalRecordController);
 
 export default routes;

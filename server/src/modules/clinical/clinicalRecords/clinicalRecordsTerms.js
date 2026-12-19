@@ -84,3 +84,39 @@ export const allowedActions = (record, viewer) =>
     if (action === "edit" || action === "correct") return record.use_id_vet === viewer.useId;
     return true;
   });
+
+/** Solo el veterinario responsable edita o corrige el contenido (ADR-0009). `what`: "la consulta", "la fórmula"… */
+export const assertResponsibleVet = (record, ctx, verb, what) => {
+  if (record.use_id_vet !== ctx.useId) throw Object.assign(new Error(`Solo el veterinario responsable puede ${verb} ${what}.`), { statusCode: 403 });
+};
+
+/**
+ * Idempotencia de una transición (cerrar, corregir) en los subtipos: la clave vive en la fila del
+ * historial que esa transición escribe (crh_idempotency_key).
+ */
+export const historyIdempotencyTarget = (replayMessage) =>
+  Object.freeze({
+    model: "tbl_clinical_record_history",
+    keyField: "crh_idempotency_key",
+    hashField: "crh_idempotency_hash",
+    ownerField: "crh_create_by",
+    replay: () => ({ message: replayMessage }),
+  });
+
+/** Valor comparable (texto o null) de una columna de texto, entero, id o fecha. */
+const columnText = (type, value) => {
+  if (value === null || value === undefined || value === "") return null;
+  if (type === "date") return value instanceof Date ? value.toISOString().slice(0, 10) : String(value);
+  return String(value);
+};
+
+/**
+ * Cambios entre dos versiones de las columnas de un subtipo, con el formato de la bitácora
+ * ({ field, oldValue, newValue }). `fields` es la lista { column, type } del subtipo.
+ */
+export const columnChanges = (fields, before, after) =>
+  fields.flatMap(({ column, type }) => {
+    const oldValue = columnText(type, before?.[column]);
+    const newValue = columnText(type, after?.[column]);
+    return oldValue === newValue ? [] : [{ field: column, oldValue, newValue }];
+  });

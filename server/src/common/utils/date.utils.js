@@ -21,3 +21,10 @@ export const toDateOnly = (date) => (date ? date.toISOString().slice(0, 10) : nu
 /** Fecha de hoy en una zona horaria IANA ("America/Bogota") → "AAAA-MM-DD". */
 export const todayInTimezone = (timezone, now = new Date()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: timezone || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+
+/** "AAAA-MM-DD" más `days` días (negativo resta) → "AAAA-MM-DD", en calendario UTC, sin horas de por medio. */
+export const addDaysToDateOnly = (value, days) => {
+  const date = dateOnlyToDate(value);
+  date.setUTCDate(date.getUTCDate() + days);
+  return toDateOnly(date);
+};

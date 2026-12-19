@@ -28,6 +28,9 @@ const MODELS = [
   "tbl_clinical_record_history",
   "tbl_consultations",
   "tbl_consultation_exams",
+  "tbl_vaccinations",
+  "tbl_prescriptions",
+  "tbl_prescription_items",
 ];
 
 export const createPrismaMock = () => {
