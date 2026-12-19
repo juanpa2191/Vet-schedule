@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Propuesto`
+`Aceptado` el 2026-12-19: Juan pidió implementar los ADR del plan v1. Pendiente de implementar (ver [`docs/plan-v1.md`](../../docs/plan-v1.md)).
 
 ## Fecha
 

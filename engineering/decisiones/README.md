@@ -66,6 +66,6 @@ Desde `DEC-037`.
 | [DEC-039](DEC-039-pwa-opcional.md) | 2026-12-01 | PWA opcional, activada con `VITE_PWA` | Vigente | — |
 | [DEC-040](DEC-040-movil-primero.md) | 2026-12-01 | Móvil primero: cada pantalla se diseña y construye desde el celular | Obligatoria | — |
 | [DEC-041](DEC-041-biblioteca-componentes.md) | 2026-12-01 | Biblioteca de componentes reutilizables y tests del cliente | Obligatoria | — |
-| [DEC-042](DEC-042-area-clinical.md) | 2026-12-19 | Área `clinical` para la atención veterinaria | Propuesta | 0005, 0009 |
-| [DEC-043](DEC-043-nombres-dominio-veterinaria.md) | 2026-12-19 | Nombres, prefijos, bloqueos y rangos de permisos del dominio veterinario | Propuesta | 0005–0014 |
+| [DEC-042](DEC-042-area-clinical.md) | 2026-12-19 | Área `clinical` para la atención veterinaria | Obligatoria | 0005, 0009 |
+| [DEC-043](DEC-043-nombres-dominio-veterinaria.md) | 2026-12-19 | Nombres, prefijos, bloqueos y rangos de permisos del dominio veterinario | Obligatoria | 0005–0014 |
 | [DEC-044](DEC-044-uuid-todas-las-tablas.md) | 2026-12-19 | UUID v7 como clave de todas las tablas de datos; catálogos de código con enteros fijos | Obligatoria | 0014 |

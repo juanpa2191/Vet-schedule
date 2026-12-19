@@ -6,7 +6,7 @@ import { IDEMPOTENCY_HEADER } from "../../../common/services/idempotency.service
 
 export const paginationUsersController = async (req, res, next) => {
   try {
-    return res.status(200).json(await service.paginationUsers(req.body));
+    return res.status(200).json(await service.paginationUsers(req.body, auditContext(req)));
   } catch (err) {
     return next(err);
   }
@@ -14,7 +14,7 @@ export const paginationUsersController = async (req, res, next) => {
 
 export const getUserController = async (req, res, next) => {
   try {
-    return res.status(200).json(await service.getUser(req.query.useId));
+    return res.status(200).json(await service.getUser(req.query.useId, auditContext(req)));
   } catch (err) {
     return next(err);
   }
@@ -22,13 +22,14 @@ export const getUserController = async (req, res, next) => {
 
 export const saveUserController = async (req, res, next) => {
   try {
-    const { useId, name, lastname, email, proId, password } = req.body;
+    const { useId, name, lastname, email, proId, professionalCard, password } = req.body;
     const result = await service.saveUser({
       useId: useId || 0,
       name,
       lastname,
       email,
       proId,
+      professionalCard,
       password: password || null,
       ctx: auditContext(req),
       idempotencyKey: req.get(IDEMPOTENCY_HEADER) || null,
@@ -51,6 +52,23 @@ export const changeStatusUserController = async (req, res, next) => {
 export const deleteUserController = async (req, res, next) => {
   try {
     return res.status(200).json(await service.deleteUser({ useId: req.body.useId, ctx: auditContext(req) }));
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const getUserSignatureController = async (req, res, next) => {
+  try {
+    return res.status(200).json(await service.getUserSignature({ useId: req.query.useId, ctx: auditContext(req) }));
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const saveUserSignatureController = async (req, res, next) => {
+  try {
+    const { useId, image } = req.body;
+    return res.status(200).json(await service.saveUserSignature({ useId, image, ctx: auditContext(req) }));
   } catch (err) {
     return next(err);
   }

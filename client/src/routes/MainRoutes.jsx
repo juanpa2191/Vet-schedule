@@ -12,6 +12,7 @@ import RequirePermission from './RequirePermission';
 const DashboardPage = Loadable(lazy(() => import('views/dashboard/DashboardPage')));
 const UserPage = Loadable(lazy(() => import('views/security/users/UserPage')));
 const ProfilePage = Loadable(lazy(() => import('views/security/profiles/ProfilePage')));
+const ClinicSettingsPage = Loadable(lazy(() => import('views/admin/clinicSettings/ClinicSettingsPage')));
 
 const guarded = (permission, element) => <RequirePermission permission={permission}>{element}</RequirePermission>;
 
@@ -33,6 +34,7 @@ const MainRoutes = {
     { path: 'dashboard', element: guarded('app.dashboard.view', <DashboardPage />), handle: { title: 'Inicio' } },
     { path: 'security/users', element: guarded('security.users.view', <UserPage />), handle: { title: 'Usuarios' } },
     { path: 'security/profiles', element: guarded('security.profiles.view', <ProfilePage />), handle: { title: 'Perfiles' } },
+    { path: 'admin/clinicSettings', element: guarded('admin.clinicSettings.view', <ClinicSettingsPage />), handle: { title: 'Datos de la clínica' } },
     ...devRoutes,
     { path: '*', element: <NotFound />, handle: { title: 'Página no encontrada' } }
   ]

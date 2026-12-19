@@ -1,6 +1,6 @@
 # DEC-043 — Nombres, prefijos, bloqueos y rangos de permisos del dominio veterinario
 
-**Fecha:** 2026-12-19 · **Tipo:** Propuesta (pasa a Obligatoria al implementarse) · **ADR:** [0005](../adr/0005-clinicSettings.md) a [0014](../adr/0014-domainIds.md)
+**Fecha:** 2026-12-19 · **Tipo:** Obligatoria (aprobada el 2026-12-19; en uso desde ADR-0005) · **ADR:** [0005](../adr/0005-clinicSettings.md) a [0014](../adr/0014-domainIds.md)
 
 ## Contexto
 

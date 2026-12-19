@@ -17,3 +17,6 @@ Estándar completo: [`engineering/standards/DATABASE_STANDARD.md`](../../enginee
 | INV-D03 | `ck_user_permissions_granted`: una excepción concede (1) o niega (0) | `bdtemplate.sql` |
 | INV-D04 | `ck_users_theme_mode`: tema `light` o `dark` | `bdtemplate.sql` |
 | INV-D05 | `ck_pages_item_url`: una página de tipo `item` tiene URL | `bdtemplate.sql` |
+| INV-D06 | `tbl_users_cli_id` (`cli_id NOT NULL`): todo usuario pertenece a una clínica (ADR-0005) | `0005_users_clinic_professional.sql` |
+| INV-D07 | `uq_user_signatures_user`: una firma por usuario | `0006_user_signatures.sql` |
+| INV-D08 | `ck_user_signatures_mime` y `ck_user_signatures_size`: firma PNG o JPEG de 1 byte a 200 KB | `0006_user_signatures.sql` |

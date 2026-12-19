@@ -17,7 +17,8 @@ import { isId } from "../utils/id.utils.js";
  * posición y se registra en LOCKABLE (y se actualiza ADR-0004).
  */
 export const LOCK_ORDER = Object.freeze([
-  // — raíces del dominio del proyecto —
+  // — raíces del dominio del proyecto (DEC-043) —
+  "CLINICA",
   "PERFIL",
   "USUARIO",
   // — catálogos (DEC-019) —
@@ -29,6 +30,7 @@ export const LOCK_ORDER = Object.freeze([
  * petición. `idType`: "uuid" (tablas de datos, ADR-0014) o "int" (catálogos con id fijo).
  */
 export const LOCKABLE = Object.freeze({
+  CLINICA: { table: "tbl_clinics", idColumn: "cli_id", idType: "uuid" },
   PERFIL: { table: "tbl_profiles", idColumn: "pro_id", idType: "uuid" },
   USUARIO: { table: "tbl_users", idColumn: "use_id", idType: "uuid" },
 });

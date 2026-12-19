@@ -22,7 +22,7 @@ export const saveProfilePermissionsController = async (req, res, next) => {
 
 export const getUserPermissionsController = async (req, res, next) => {
   try {
-    return res.status(200).json(await service.getUserPermissions(req.query.useId));
+    return res.status(200).json(await service.getUserPermissions(req.query.useId, auditContext(req)));
   } catch (err) {
     return next(err);
   }

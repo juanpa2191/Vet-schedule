@@ -53,7 +53,7 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `IDEMPOTENCY_HEADER`, `payloadHash` | `common/services/idempotency.service.js` | Nombre del encabezado y huella del contenido | `req.get(IDEMPOTENCY_HEADER)` |
 | `writeAudit` | `common/services/audit.service.js` | Fila de bitácora dentro de la transacción | `await writeAudit(tx, { ...auditContext(req), entity, entityId, operation, changes })` |
 | `writeAuditEvent` | `common/services/audit.service.js` | Evento sin cambio de datos (login fallido) | `await writeAuditEvent({ ...anonymousContext(ip), … })` |
-| `auditContext`, `anonymousContext` | `common/services/audit.service.js` | Autor, IP e id de operación desde la petición | `auditContext(req)` |
+| `auditContext`, `anonymousContext` | `common/services/audit.service.js` | Autor, clínica de la sesión (`cliId`, alcance de datos de [ADR-0005](adr/0005-clinicSettings.md)), IP e id de operación desde la petición | `auditContext(req)` |
 | `diffFields` | `common/services/audit.service.js` | Cambios campo a campo para la bitácora (oculta los sensibles) | `diffFields(before, after, ["pro_name", "pro_description"])` |
 | `AUDIT_ENTITIES`, `AUDIT_OPERATIONS`, `SENSITIVE_FIELDS` | `common/services/audit.service.js` | Catálogos de la bitácora. Una entidad nueva se agrega a `AUDIT_ENTITIES` | `AUDIT_OPERATIONS.CREATE` |
 

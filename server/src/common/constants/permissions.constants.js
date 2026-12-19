@@ -3,12 +3,15 @@
 //
 // Un permiso nuevo se agrega aquí, en una migración database/migrations/NNNN_*.sql y en
 // server/prisma/seed.js (y se otorga al perfil Administrador en el seed). Los ids no se renumeran
-// ni se reutilizan. Rangos: 1-9 app, 10-49 security; los módulos del dominio empiezan en 100.
+// ni se reutilizan. Rangos: 1-9 app, 10-49 security; los módulos del dominio empiezan en 100 (DEC-043).
 // La ruta del objeto (security.users.view) es el per_key de tbl_permissions.
 
 export const PERMISSIONS = Object.freeze({
   app: Object.freeze({
     dashboard: Object.freeze({ view: 1 }),
+  }),
+  admin: Object.freeze({
+    clinicSettings: Object.freeze({ view: 100, edit: 101 }),
   }),
   security: Object.freeze({
     users: Object.freeze({ view: 10, create: 11, edit: 12, delete: 13, changeStatus: 14, assign: 15 }),

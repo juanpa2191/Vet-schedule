@@ -1,6 +1,6 @@
 # DEC-042 — Área `clinical` para la atención veterinaria
 
-**Fecha:** 2026-12-19 · **Tipo:** Propuesta (pasa a Obligatoria cuando Juan la apruebe y se implemente el primer módulo del área) · **ADR:** [0005](../adr/0005-clinicSettings.md), [0009](../adr/0009-clinicalRecords.md)
+**Fecha:** 2026-12-19 · **Tipo:** Obligatoria (aprobada el 2026-12-19; el área nace con su primer módulo, `clinical/owners`) · **ADR:** [0005](../adr/0005-clinicSettings.md), [0009](../adr/0009-clinicalRecords.md)
 
 ## Contexto
 

@@ -6,6 +6,7 @@ import generalRoutes from "./app/general/general.routes.js";
 import usersRoutes from "./security/users/users.routes.js";
 import profilesRoutes from "./security/profiles/profiles.routes.js";
 import permissionsRoutes from "./security/permissions/permissions.routes.js";
+import clinicSettingsRoutes from "./admin/clinicSettings/clinicSettings.routes.js";
 
 const router = express.Router();
 
@@ -15,5 +16,6 @@ router.use("/app", generalRoutes);
 router.use("/security/users", usersRoutes);
 router.use("/security/profiles", profilesRoutes);
 router.use("/security/permissions", permissionsRoutes);
+router.use("/admin/clinicSettings", clinicSettingsRoutes);
 
 export default router;

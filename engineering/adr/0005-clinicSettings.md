@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Propuesto`
+`Aceptado` el 2026-12-19 e implementado. Decidido por defecto, a la espera de que Juan lo cambie si quiere: una sola clínica y la matriz de permisos de abajo.
 
 ## Fecha
 
@@ -52,7 +52,7 @@ Ese documento pide además que todas las tablas lleven el id de la clínica "aun
 | Anular un registro clínico | ✔ | ✔ | — |
 | Agenda (ver, agendar, confirmar, cancelar, marcar no asistió) | ✔ | ✔ | ✔ |
 
-Cerrar o corregir un registro clínico exige, además del permiso, ser el veterinario responsable con tarjeta profesional ([ADR-0009](0009-clinicalRecords.md)). Esta matriz es una **propuesta para que Juan la confirme**.
+Cerrar o corregir un registro clínico exige, además del permiso, ser el veterinario responsable con tarjeta profesional ([ADR-0009](0009-clinicalRecords.md)). Esta matriz es el **valor por defecto** (2026-12-19) hasta que Juan la cambie. Hoy los perfiles Veterinario y Auxiliar tienen solo *ver inicio* y *ver los datos de la clínica*; cada fase les suma los permisos de su módulo según la matriz.
 
 ## Justificación
 
@@ -99,7 +99,7 @@ erDiagram
 
 ## Autorización
 
-Permisos nuevos en el rango 100–109 (`admin.clinicSettings.view`, `admin.clinicSettings.edit`). La firma usa `security.users.edit`.
+Permisos nuevos en el rango 100–109: `admin.clinicSettings.view` (100) y `admin.clinicSettings.edit` (101), en el grupo de menú "Administración" (páginas 100 y 101). La firma usa `security.users.edit`.
 
 ## Auditoría
 
@@ -167,13 +167,13 @@ No aplica.
 
 ## Plan de implementación
 
-Fase 1 de [`docs/plan-v1.md`](../../docs/plan-v1.md). El desglose se escribe cuando este ADR se acepte.
+Fase 1 de [`docs/plan-v1.md`](../../docs/plan-v1.md), terminada el 2026-12-19.
 
 ## Cambios
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
-| | | | |
+| 2026-12-19 | Alta: clínica, alcance por clínica, perfiles, tarjeta profesional y firma | [`0005-clinicSettings/2026-12-19-alta/`](0005-clinicSettings/2026-12-19-alta/01-implementacion.md) | Terminado (verificado en vivo por la API; sin prueba en navegador) |
 
 ## ADR relacionados
 

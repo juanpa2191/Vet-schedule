@@ -29,6 +29,8 @@ export const verifyToken = async (req, _res, next) => {
       useId: user.use_id,
       // El perfil se lee de la BD en cada petición: un cambio de perfil aplica sin re-loguearse.
       proId: user.pro_id,
+      // Alcance de datos (ADR-0005, decisión 2): la clínica sale de la sesión, nunca de la petición.
+      cliId: user.cli_id,
       sid: session.ses_key,
       name: user.use_name,
       lastname: user.use_lastname,

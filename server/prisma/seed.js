@@ -17,12 +17,36 @@ import { newId } from "../src/common/utils/id.utils.js";
 /** Id fijo del perfil Administrador: el mismo que siembra 0003_seed_admin_profile.sql (ADR-0014). */
 export const ADMIN_PROFILE_ID = "00000000-0000-7000-8000-000000000001";
 
+/** Clínica única de la v1, sembrada por 0004_clinics.sql (ADR-0005). */
+export const DEFAULT_CLINIC_ID = "00000000-0000-7000-8000-0000000000c1";
+
+/**
+ * Perfiles base además del Administrador (ADR-0005, decisión 3), con los permisos que reciben al
+ * crearse. Coinciden con 0008_seed_vet_aux_profiles.sql.
+ */
+export const SEED_PROFILES = Object.freeze([
+  {
+    pro_id: "00000000-0000-7000-8000-000000000002",
+    pro_name: "Veterinario",
+    pro_description: "Atiende pacientes y firma los registros clínicos",
+    perIds: [1, 100],
+  },
+  {
+    pro_id: "00000000-0000-7000-8000-000000000003",
+    pro_name: "Auxiliar",
+    pro_description: "Recepción, agenda y apoyo en la atención",
+    perIds: [1, 100],
+  },
+]);
+
 export const SEED_PAGES = Object.freeze([
   { pag_id: 1, pag_parent: null, pag_name: "General", pag_url: null, pag_icon: null, pag_order: 1, pag_type: "group" },
   { pag_id: 2, pag_parent: 1, pag_name: "Inicio", pag_url: "/dashboard", pag_icon: "Home", pag_order: 1, pag_type: "item" },
   { pag_id: 10, pag_parent: null, pag_name: "Seguridad", pag_url: null, pag_icon: null, pag_order: 90, pag_type: "group" },
   { pag_id: 11, pag_parent: 10, pag_name: "Usuarios", pag_url: "/security/users", pag_icon: "People", pag_order: 1, pag_type: "item" },
   { pag_id: 12, pag_parent: 10, pag_name: "Perfiles", pag_url: "/security/profiles", pag_icon: "Badge", pag_order: 2, pag_type: "item" },
+  { pag_id: 100, pag_parent: null, pag_name: "Administración", pag_url: null, pag_icon: null, pag_order: 80, pag_type: "group" },
+  { pag_id: 101, pag_parent: 100, pag_name: "Datos de la clínica", pag_url: "/admin/clinicSettings", pag_icon: "Store", pag_order: 1, pag_type: "item" },
 ]);
 
 /** per_key coincide con la ruta en PERMISSIONS; pag_id, la página donde se administra. */
@@ -40,6 +64,8 @@ export const SEED_PERMISSIONS = Object.freeze([
   { per_id: 23, pag_id: 12, per_key: "security.profiles.delete", per_name: "Eliminar perfiles" },
   { per_id: 24, pag_id: 12, per_key: "security.profiles.changeStatus", per_name: "Activar o desactivar perfiles" },
   { per_id: 25, pag_id: 12, per_key: "security.profiles.assign", per_name: "Asignar permisos a perfiles" },
+  { per_id: 100, pag_id: 101, per_key: "admin.clinicSettings.view", per_name: "Ver los datos de la clínica" },
+  { per_id: 101, pag_id: 101, per_key: "admin.clinicSettings.edit", per_name: "Editar los datos de la clínica" },
 ]);
 
 /** Qué permiso hace visible cada página del menú. */
@@ -47,6 +73,7 @@ export const SEED_PAGE_PERMISSIONS = Object.freeze([
   { pag_id: 2, per_id: 1 },
   { pag_id: 11, per_id: 10 },
   { pag_id: 12, per_id: 20 },
+  { pag_id: 101, per_id: 100 },
 ]);
 
 const isViewPermission = (perKey) => perKey.endsWith(".view");
@@ -83,6 +110,14 @@ const seedProfiles = async (prisma, newPermissionIds) => {
     data: SEED_PERMISSIONS.map((p) => ({ pro_id: ADMIN_PROFILE_ID, per_id: p.per_id })),
     skipDuplicates: true,
   });
+  // Perfiles base: se crean si faltan, con sus permisos solo al crearse (no se repone lo que un
+  // administrador quitó después).
+  for (const { perIds, ...profile } of SEED_PROFILES) {
+    const exists = await prisma.tbl_profiles.findUnique({ where: { pro_id: profile.pro_id }, select: { pro_id: true } });
+    if (exists) continue;
+    await prisma.tbl_profiles.create({ data: { ...profile, sta_id: STATUS.ACTIVE.id } });
+    await prisma.tbl_profile_permissions.createMany({ data: perIds.map((perId) => ({ pro_id: profile.pro_id, per_id: perId })), skipDuplicates: true });
+  }
   // Un `view` NUEVO va a todos los perfiles existentes (decisión explícita por permiso: bajo riesgo).
   // Solo al aparecer: el seed corre en cada arranque de desarrollo y no debe deshacer lo que un
   // administrador quitó después.
@@ -110,6 +145,7 @@ const seedAdminUser = async (prisma, log) => {
       use_email: email,
       use_password: await bcrypt.hash(password, 10),
       pro_id: ADMIN_PROFILE_ID,
+      cli_id: DEFAULT_CLINIC_ID,
       sta_id: STATUS.ACTIVE.id,
     },
   });

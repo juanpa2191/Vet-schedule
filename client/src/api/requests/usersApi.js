@@ -9,3 +9,5 @@ export const getUserAPI = (useId) => httpCliente.get(`${BASE}/get_user`, { param
 export const saveUserAPI = (params, idempotencyKey) => httpCliente.post(`${BASE}/save_user`, params, idempotencyConfig(idempotencyKey));
 export const changeStatusUserAPI = (useId, staId) => httpCliente.put(`${BASE}/change_status_user`, { useId, staId });
 export const deleteUserAPI = (useId) => httpCliente.put(`${BASE}/delete_user`, { useId });
+export const getUserSignatureAPI = (useId) => httpCliente.get(`${BASE}/get_user_signature`, { params: { useId } });
+export const saveUserSignatureAPI = (useId, image) => httpCliente.put(`${BASE}/save_user_signature`, { useId, image });

@@ -50,15 +50,15 @@ Se numeran desde `0005`. Sugerencia de orden: un ADR por catálogo o módulo, y 
 
 | ADR | Tema | Estado |
 | --- | --- | --- |
-| [0005](0005-clinicSettings.md) | Clínica, personal (tres roles como perfiles, tarjeta y firma) y alcance de datos por clínica | Propuesto |
-| [0006](0006-veterinaryCatalogs.md) | Catálogos: especies, razas y vacunas; construye `defineMaster` / `MasterPage` | Propuesto |
-| [0007](0007-owners.md) | Propietarios y consentimiento de datos (Ley 1581) | Propuesto |
-| [0008](0008-pets.md) | Mascotas: número de historia, edad estimada, fallecimiento | Propuesto |
-| [0009](0009-clinicalRecords.md) | Historia clínica: registro base + tabla por tipo, abierto → cerrado → anulado, correcciones con motivo | Propuesto |
-| [0010](0010-consultations.md) | Consulta: signos vitales, examen por sistemas, cierre que agenda el control | Propuesto |
-| [0011](0011-vaccinations.md) | Vacunación con próxima dosis sugerida | Propuesto |
-| [0012](0012-prescriptions.md) | Fórmula médica con PDF firmado (`pdfkit`) | Propuesto |
-| [0013](0013-appointments.md) | Agenda: estados de la cita y sin cruces por veterinario | Propuesto |
+| [0005](0005-clinicSettings.md) | Clínica, personal (tres roles como perfiles, tarjeta y firma) y alcance de datos por clínica | Aceptado (implementado) |
+| [0006](0006-veterinaryCatalogs.md) | Catálogos: especies, razas y vacunas; construye `defineMaster` / `MasterPage` | Aceptado (por implementar) |
+| [0007](0007-owners.md) | Propietarios y consentimiento de datos (Ley 1581) | Aceptado (por implementar) |
+| [0008](0008-pets.md) | Mascotas: número de historia, edad estimada, fallecimiento | Aceptado (por implementar) |
+| [0009](0009-clinicalRecords.md) | Historia clínica: registro base + tabla por tipo, abierto → cerrado → anulado, correcciones con motivo | Aceptado (por implementar) |
+| [0010](0010-consultations.md) | Consulta: signos vitales, examen por sistemas, cierre que agenda el control | Aceptado (por implementar) |
+| [0011](0011-vaccinations.md) | Vacunación con próxima dosis sugerida | Aceptado (por implementar) |
+| [0012](0012-prescriptions.md) | Fórmula médica con PDF firmado (`pdfkit`) | Aceptado (por implementar) |
+| [0013](0013-appointments.md) | Agenda: estados de la cita y sin cruces por veterinario | Aceptado (por implementar) |
 | [0014](0014-domainIds.md) | Ids UUID v7 (`char(36)`) en todas las tablas de datos, también las base; catálogos de código con enteros fijos | Aceptado (implementado) |
 
 Plan de construcción y orden: [`docs/plan-v1.md`](../../docs/plan-v1.md).

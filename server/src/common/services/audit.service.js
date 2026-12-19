@@ -11,6 +11,7 @@ export const AUDIT_ENTITIES = Object.freeze({
   PROFILE: "PERFIL",
   PROFILE_PERMISSION: "PERMISO_PERFIL",
   USER_PERMISSION: "PERMISO_USUARIO",
+  CLINIC: "CLINICA",
 });
 
 export const AUDIT_OPERATIONS = Object.freeze({
@@ -39,12 +40,14 @@ const VALID_OPERATIONS = new Set(Object.values(AUDIT_OPERATIONS));
 /** Contexto de auditoría desde la petición: autor siempre de req.user (DEC-005). */
 export const auditContext = (req) => ({
   useId: req.user?.useId ?? null,
+  // Clínica de la sesión: los services la usan como alcance de datos (ADR-0005). No va a la bitácora.
+  cliId: req.user?.cliId ?? null,
   ip: req.ip ?? null,
   operationId: randomUUID(),
 });
 
 /** Contexto para acciones sin sesión (login fallido, robo de refresh). */
-export const anonymousContext = (ip) => ({ useId: null, ip: ip ?? null, operationId: randomUUID() });
+export const anonymousContext = (ip) => ({ useId: null, cliId: null, ip: ip ?? null, operationId: randomUUID() });
 
 const toText = (value) => {
   if (value === null || value === undefined) return null;

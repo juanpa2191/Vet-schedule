@@ -121,9 +121,10 @@ export const saveProfilePermissions = ({ proId, perIds, ctx }) =>
 
 // — Usuario (DEC-026) —
 
-const loadUserForPermissions = (client, useId) =>
+// Solo usuarios de la clínica de la sesión (ADR-0005): otro alcance responde 404.
+const loadUserForPermissions = (client, useId, cliId) =>
   client.tbl_users.findFirst({
-    where: { use_id: useId, sta_id: { not: DELETED_STATUS } },
+    where: { use_id: useId, cli_id: cliId, sta_id: { not: DELETED_STATUS } },
     select: {
       use_id: true,
       use_name: true,
@@ -143,8 +144,8 @@ const exceptionLabel = (exceptions, perId) => {
   return exceptions.get(perId) ? "granted" : "denied";
 };
 
-export const getUserPermissions = async (useId) => {
-  const user = await loadUserForPermissions(prisma, useId);
+export const getUserPermissions = async (useId, { cliId }) => {
+  const user = await loadUserForPermissions(prisma, useId, cliId);
   if (!user) throw notFound("No se encontró el usuario.");
   const profileSet = new Set(user.tbl_profiles.tbl_profile_permissions.map((row) => row.per_id));
   const exceptions = new Map(user.tbl_user_permissions.map((row) => [row.per_id, Number(row.usp_granted) === 1]));
@@ -177,7 +178,7 @@ export const saveUserPermissions = ({ useId, perIds, ctx }) =>
   withLockedTransaction(
     { USUARIO: useId },
     async (tx) => {
-      const user = await loadUserForPermissions(tx, useId);
+      const user = await loadUserForPermissions(tx, useId, ctx.cliId);
       if (!user) throw notFound("No se encontró el usuario.");
       const desired = [...new Set(perIds)];
       await assertKnownPermissions(tx, desired);

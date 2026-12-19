@@ -31,10 +31,10 @@ El alcance aprobado se mantiene. Estos puntos del documento de alcance cambian d
 
 Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 
-1. **Aceptar los ADR 0005 a 0013 y las fichas DEC-042 y DEC-043** (en estado *Propuesto*). Bloquea su fase. ADR-0014 (UUID) ya está decidido e implementado.
+1. ~~Aceptar los ADR 0005 a 0013 y las fichas DEC-042 y DEC-043.~~ Juan pidió implementarlos el 2026-12-19; ADR-0005 y ADR-0014 ya están implementados.
 2. **Catálogos de código con ids enteros** (estados, páginas, permisos): quedaron fuera del cambio a UUID porque son constantes del código, no datos que se crean (ADR-0014, decisión 5). Si los quieres también en UUID, es un cambio más. No bloquea nada.
-3. **Una o varias clínicas:** recomiendo una en la v1, con `cli_id` preparado para crecer (ADR-0005). Bloquea la fase 1.
-4. **Matriz de permisos por rol** de ADR-0005, sobre todo: ¿el auxiliar registra vacunas? ¿el veterinario puede anular sus registros? Bloquea la fase 1.
+3. **Una o varias clínicas:** por defecto una, con `cli_id` en las raíces para crecer (ADR-0005, implementado el 2026-12-19).
+4. **Matriz de permisos por rol** de ADR-0005, sobre todo: ¿el auxiliar registra vacunas? ¿el veterinario puede anular sus registros? Bloquea la fase 1. Por defecto se aplica la de ADR-0005 tal como está.
 5. **Un propietario por mascota:** recomiendo uno, como OkVet, con el contacto autorizado para la pareja o el familiar (ADR-0008). Bloquea la fase 3.
 6. **Desparasitación en la v1:** es el tipo más barato de sumar (casi igual a la vacunación). Si entra, es una ficha más en la fase 6.
 7. **Dependencia `pdfkit`** para la fórmula en PDF (ADR-0012). Bloquea la fase 6.
@@ -54,7 +54,7 @@ Cada fase termina con lint, tests y QA funcional en verde. Antes de cada una se 
 | 0.2 | Primer arranque (`npm install`, `npm run dev`, `DATABASE_URL`), CI en verde en el repo nuevo | Infra |
 | 0.3 | Marcar los ADR y DEC base como aceptados (decisión 9) y actualizar `PROJECT_STATE` | Documentación |
 
-### Fase 1: clínica, personal y alcance (ADR-0005 y ADR-0014, nivel 2, ~12 fichas)
+### Fase 1: clínica, personal y alcance (ADR-0005 y ADR-0014) — terminada el 2026-12-19
 
 | # | Ficha | Capa |
 | --- | --- | --- |

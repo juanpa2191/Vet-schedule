@@ -55,6 +55,6 @@ Un módulo puede mezclar niveles: una entidad de nivel 3 puede tener operaciones
 | `security/` | Usuarios, perfiles, permisos | Base |
 | `app/` | Transversales: menú, sesión, notificaciones, documentos, health | Base |
 | `admin/` | Catálogos (maestros) del dominio | Base ([DEC-017](../decisiones/DEC-017-areas-idioma-nombres.md)) |
-| `clinical/` | Atención veterinaria: propietarios, mascotas, historia clínica, consulta, vacunación, fórmula, agenda | [DEC-042](../decisiones/DEC-042-area-clinical.md) (propuesta, pendiente de aprobación) |
+| `clinical/` | Atención veterinaria: propietarios, mascotas, historia clínica, consulta, vacunación, fórmula, agenda | [DEC-042](../decisiones/DEC-042-area-clinical.md) |
 
 Nombres de varias palabras: carpeta, archivos y segmento de URL en camelCase (`identityDocuments`); acciones en snake_case (`save_identity_document`). Ver [DEC-017](../decisiones/DEC-017-areas-idioma-nombres.md).

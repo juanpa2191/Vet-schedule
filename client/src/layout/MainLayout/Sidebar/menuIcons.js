@@ -7,7 +7,8 @@ import Home from '@mui/icons-material/Home';
 import People from '@mui/icons-material/People';
 import Security from '@mui/icons-material/Security';
 import Settings from '@mui/icons-material/Settings';
+import Store from '@mui/icons-material/Store';
 
-const MENU_ICONS = { Badge, Dashboard, Folder, Home, People, Security, Settings };
+const MENU_ICONS = { Badge, Dashboard, Folder, Home, People, Security, Settings, Store };
 
 export const menuIcon = (name) => MENU_ICONS[name] ?? Folder;

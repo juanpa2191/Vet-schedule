@@ -4,15 +4,17 @@
 import PropTypes from 'prop-types';
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
+import { Box } from '@mui/material';
 import { getUserAPI, saveUserAPI } from 'api/requests/usersApi';
 import { getProfilesSelectAPI } from 'api/requests/profilesApi';
 import useAuth from 'hooks/useAuth';
 import BaseDialog from 'ui-component/extended/BaseDialog';
 import GenericFormSection from 'ui-component/extended/GenericFormSection';
 import { newIdempotencyKey } from 'utils/idempotency';
+import UserSignatureField from './UserSignatureField';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 
-const EMPTY = { useId: null, name: '', lastname: '', email: '', proId: '', password: '' };
+const EMPTY = { useId: null, name: '', lastname: '', email: '', proId: '', professionalCard: '', password: '' };
 const PASSWORD_PATTERN = (value) =>
   !value || (value.length >= 8 && /[A-Za-z]/.test(value) && /\d/.test(value)) || 'Mínimo 8 caracteres, con letras y números.';
 
@@ -52,7 +54,15 @@ const UserDialog = forwardRef(function UserDialog({ onSaved }, ref) {
       setLoading(true);
       try {
         const [{ data }] = await Promise.all([getUserAPI(item.useId), loadProfiles(item.proId)]);
-        methods.reset({ useId: data.useId, name: data.name, lastname: data.lastname, email: data.email, proId: data.proId, password: '' });
+        methods.reset({
+          useId: data.useId,
+          name: data.name,
+          lastname: data.lastname,
+          email: data.email,
+          proId: data.proId,
+          professionalCard: data.professionalCard ?? '',
+          password: ''
+        });
       } catch (err) {
         showError(apiErrorMessage(err, 'No se pudo cargar el usuario.'));
         setOpen(false);
@@ -78,6 +88,12 @@ const UserDialog = forwardRef(function UserDialog({ onSaved }, ref) {
       type: 'select',
       options: profiles.map((p) => ({ value: p.value, label: p.label })),
       rules: { required: 'El perfil es requerido.' }
+    },
+    {
+      name: 'professionalCard',
+      label: 'Tarjeta profesional (opcional)',
+      helperText: 'Obligatoria para quien firma registros clínicos y fórmulas.',
+      rules: { maxLength: { value: 30, message: 'Máximo 30 caracteres.' } }
     },
     ...(isSelf
       ? []
@@ -119,6 +135,11 @@ const UserDialog = forwardRef(function UserDialog({ onSaved }, ref) {
       <FormProvider {...methods}>
         <GenericFormSection fields={fields} />
       </FormProvider>
+      {useId && !loading && (
+        <Box sx={{ mt: 3 }}>
+          <UserSignatureField useId={useId} />
+        </Box>
+      )}
     </BaseDialog>
   );
 });

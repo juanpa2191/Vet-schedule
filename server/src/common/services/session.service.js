@@ -68,7 +68,7 @@ export const findLiveSession = ({ sid, useId }) =>
     select: {
       ses_key: true,
       tbl_users: {
-        select: { use_id: true, use_name: true, use_lastname: true, use_email: true, pro_id: true, use_theme_mode: true },
+        select: { use_id: true, use_name: true, use_lastname: true, use_email: true, pro_id: true, cli_id: true, use_theme_mode: true },
       },
     },
   });
