@@ -2,7 +2,10 @@
 // (perdería lo escrito); sí con Cancelar, la ✕ o Esc. `loading` es solo la carga inicial; al guardar,
 // el formulario sigue visible y el botón dice "Guardando…". Con `closable={false}` no se puede cerrar
 // (sin ✕, sin Cancelar, sin Esc): solo para un paso obligatorio, como cambiar la contraseña temporal.
+// El id del título es propio de cada diálogo (useId): con diálogos anidados (la ficha de la mascota y
+// encima la consulta) cada uno se anuncia con su título, no con el del primero que hay en la página.
 import PropTypes from 'prop-types';
+import { useId } from 'react';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, useMediaQuery } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 
@@ -21,6 +24,7 @@ export default function BaseDialog({
   closable = true
 }) {
   const isMobile = useMediaQuery((theme) => theme.breakpoints.down('sm'));
+  const titleId = useId();
 
   const handleClose = (_event, reason) => {
     if (!closable || reason === 'backdropClick' || saving) return;
@@ -35,10 +39,10 @@ export default function BaseDialog({
       fullWidth
       fullScreen={fullScreenOnMobile && isMobile}
       disableEscapeKeyDown={!closable}
-      aria-labelledby="base-dialog-title"
+      aria-labelledby={titleId}
     >
       <Box component="form" noValidate onSubmit={onSubmit} sx={{ display: 'contents' }}>
-        <DialogTitle id="base-dialog-title" sx={{ pr: closable ? 6 : 3 }}>
+        <DialogTitle id={titleId} sx={{ pr: closable ? 6 : 3 }}>
           {title}
           {closable && (
             <IconButton

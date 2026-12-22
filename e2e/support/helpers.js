@@ -1,0 +1,223 @@
+// Utilidades del recorrido: estado compartido entre archivos, inicio de sesión, capturas y los
+// campos de la app que no son un input simple (selector con buscador, fechas de MUI X, acciones por fila).
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+import { expect } from '@playwright/test';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const STATE_FILE = path.join(ROOT, '.state', 'run.json');
+const SHOTS_DIR = path.join(ROOT, 'screenshots');
+
+// ---------------------------------------------------------------------------------------------
+// Usuarios sembrados (las mismas variables que usa el seed del servidor: SEED_ADMIN_*, SEED_PLATFORM_*).
+// ---------------------------------------------------------------------------------------------
+const required = (name) => {
+  const value = process.env[name];
+  if (!value) throw new Error(`Falta la variable de entorno ${name} (la misma que usa el seed del servidor).`);
+  return value;
+};
+
+export const platformUser = () => ({ email: required('SEED_PLATFORM_EMAIL'), password: required('SEED_PLATFORM_PASSWORD') });
+export const seedAdminUser = () => ({ email: required('SEED_ADMIN_EMAIL'), password: required('SEED_ADMIN_PASSWORD') });
+
+// Contraseñas que el recorrido pone a los usuarios que crea. Solo existen en la BD de prueba.
+export const NEW_PASSWORD = 'Recorrido2026e2e';
+export const VET_PASSWORD = 'Veterinario2026e2e';
+
+// ---------------------------------------------------------------------------------------------
+// Estado compartido entre archivos (corren en orden y en un solo worker).
+// ---------------------------------------------------------------------------------------------
+export const readState = () => {
+  if (!fs.existsSync(STATE_FILE)) {
+    throw new Error('No está el estado del recorrido (.state/run.json): corre primero 01-platform.spec.js.');
+  }
+  return JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
+};
+
+export const writeState = (patch) => {
+  const current = fs.existsSync(STATE_FILE) ? JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) : {};
+  const next = { ...current, ...patch };
+  fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
+  fs.writeFileSync(STATE_FILE, JSON.stringify(next, null, 2));
+  return next;
+};
+
+export const resetState = (initial) => {
+  fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
+  fs.writeFileSync(STATE_FILE, JSON.stringify(initial, null, 2));
+  return initial;
+};
+
+// ---------------------------------------------------------------------------------------------
+// Capturas de pantalla completas, con nombre descriptivo, en screenshots/ (van al artefacto del CI).
+// ---------------------------------------------------------------------------------------------
+export const shot = async (page, name) => {
+  fs.mkdirSync(SHOTS_DIR, { recursive: true });
+  // Deja terminar las animaciones de MUI (diálogos, avisos) antes de la foto.
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(SHOTS_DIR, `${name}.png`), fullPage: true });
+};
+
+// ---------------------------------------------------------------------------------------------
+// Datos únicos por corrida (se puede correr varias veces contra la misma BD).
+// ---------------------------------------------------------------------------------------------
+const NIT_WEIGHTS = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71];
+
+/** NIT colombiano con su dígito de verificación (el servidor lo valida). */
+export const nit = (number) => {
+  const digits = String(number).split('').reverse();
+  const sum = digits.reduce((total, digit, index) => total + Number(digit) * NIT_WEIGHTS[index], 0);
+  const remainder = sum % 11;
+  return `${number}-${remainder > 1 ? 11 - remainder : remainder}`;
+};
+
+const bogotaParts = (offsetDays) => {
+  const date = new Date(Date.now() + offsetDays * 86_400_000);
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric' })
+    .formatToParts(date)
+    .reduce((acc, part) => ({ ...acc, [part.type]: part.value }), {});
+};
+
+/** Fecha de Bogotá dentro de `offsetDays` días, como "dd/mm/aaaa" (lo que se escribe en los campos de fecha). */
+export const bogotaDate = (offsetDays = 0) => {
+  const { day, month, year } = bogotaParts(offsetDays);
+  return `${day}/${month}/${year}`;
+};
+
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** La misma fecha como la muestra la app (fDateTime de utils/formatDate.js): "24 dic 2026". */
+export const bogotaLabel = (offsetDays = 0) => {
+  const { day, month, year } = bogotaParts(offsetDays);
+  return `${Number(day)} ${MONTHS[Number(month) - 1]} ${year}`;
+};
+
+// ---------------------------------------------------------------------------------------------
+// Sesión.
+// ---------------------------------------------------------------------------------------------
+export const login = async (page, { email, password }) => {
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  await page.getByLabel('Correo', { exact: true }).fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Ingresar' }).click();
+  await expect(page.getByRole('button', { name: 'Cuenta' })).toBeVisible();
+};
+
+export const logout = async (page) => {
+  await page.getByRole('button', { name: 'Cuenta' }).click();
+  await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+};
+
+/** Abre una pantalla por su URL (la misma de tbl_pages) y espera su título. */
+export const openPage = async (page, url, title) => {
+  await page.goto(url);
+  await expect(page.getByRole('heading', { name: title, exact: true }).first()).toBeVisible();
+};
+
+// ---------------------------------------------------------------------------------------------
+// Diálogos, filas y campos.
+// ---------------------------------------------------------------------------------------------
+
+/** El diálogo abierto con ese título (texto o expresión regular). */
+export const dialog = (page, title) => page.getByRole('dialog', { name: title });
+
+/** Avisos (react-toastify): espera el texto del aviso de éxito o error. */
+export const expectToast = async (page, text) => {
+  await expect(page.locator('.Toastify').getByText(text).first()).toBeVisible();
+};
+
+/** Fila de un listado que contiene el texto. */
+export const row = (page, text) => page.getByRole('row').filter({ hasText: text });
+
+/**
+ * Acción de una fila: hasta dos acciones se ven como botones con su nombre; desde tres, en el menú
+ * "Acciones" (TableActions).
+ */
+export const rowAction = async (page, rowLocator, label) => {
+  const direct = rowLocator.getByRole('button', { name: label, exact: true });
+  if (await direct.count()) {
+    await direct.click();
+    return;
+  }
+  await rowLocator.getByRole('button', { name: 'Acciones' }).click();
+  await page.getByRole('menuitem', { name: label, exact: true }).click();
+};
+
+/** Botón del diálogo de confirmación (ConfirmContext: un solo diálogo, titulado por #confirm-title). */
+export const confirm = async (page, buttonText) => {
+  const box = page.locator('[role="dialog"][aria-labelledby="confirm-title"]');
+  await expect(box).toBeVisible();
+  await box.getByRole('button', { name: buttonText, exact: true }).click();
+  await expect(box).toBeHidden();
+};
+
+/**
+ * Selector con buscador (SearchSelect, Autocomplete de MUI): escribe para filtrar y elige la opción
+ * que contiene `optionText`.
+ */
+export const pickOption = async (page, scope, label, search, optionText = search) => {
+  const input = scope.getByRole('combobox', { name: label, exact: true });
+  await input.click();
+  await input.fill(search);
+  await page.getByRole('option').filter({ hasText: optionText }).first().click();
+};
+
+/** Select simple de MUI (TextField select de GenericFormSection). */
+export const selectOption = async (page, scope, label, optionText) => {
+  await scope.getByRole('combobox', { name: label }).click();
+  await page.getByRole('option', { name: optionText, exact: true }).click();
+};
+
+/**
+ * Campo de fecha o de fecha y hora de MUI X (secciones editables, role="group"): pone el foco en
+ * la primera sección y escribe los dígitos; cada sección pasa sola a la siguiente.
+ * `text`: "dd/mm/aaaa" o "dd/mm/aaaa HH:mm".
+ */
+export const typeDate = async (page, scope, label, text) => {
+  const group = scope.getByRole('group', { name: label, exact: true });
+  await group.getByRole('spinbutton').first().click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Backspace');
+  await group.getByRole('spinbutton').first().click();
+  await page.keyboard.type(text.replace(/\D/g, ''), { delay: 40 });
+  await page.keyboard.press('Tab');
+};
+
+/**
+ * Imagen PNG válida (firma de prueba): una raya oscura sobre fondo blanco de 120×40. Se arma aquí con
+ * zlib para no versionar un binario; pdfkit la vuelve a leer al generar la fórmula.
+ */
+export const signaturePng = () => {
+  const width = 120;
+  const height = 40;
+  const raw = Buffer.alloc((width * 3 + 1) * height, 0xff);
+  for (let y = 0; y < height; y += 1) {
+    raw[y * (width * 3 + 1)] = 0; // filtro "none" de la fila
+    if (y >= 18 && y <= 21) {
+      for (let x = 10; x < width - 10; x += 1) raw.fill(0x20, y * (width * 3 + 1) + 1 + x * 3, y * (width * 3 + 1) + 4 + x * 3);
+    }
+  }
+  const chunk = (type, data) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(zlib.crc32(body) >>> 0);
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8; // bits por canal
+  header[9] = 2; // RGB
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', zlib.deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0))
+  ]);
+};

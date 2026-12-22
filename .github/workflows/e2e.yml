@@ -1,0 +1,130 @@
+# Recorrido en el navegador (Playwright, e2e/): con la app real servida por el servidor (el build del
+# cliente en el mismo origen, server/app.js) y una base MySQL nueva, recorre la plataforma y dos
+# clínicas como lo haría una persona: clínicas, primer ingreso, usuarios, perfiles, propietarios,
+# mascotas, consulta, vacunación, fórmula con PDF, agenda y el aislamiento entre clínicas.
+# Las capturas de cada pantalla, el reporte y las trazas de los fallos quedan en el artefacto
+# "e2e-recorrido" de la ejecución. Las credenciales son de un solo uso y solo existen en esta BD.
+name: E2E · navegador
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  walkthrough:
+    name: Recorrido en Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: app_e2e
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      # Valores desechables, solo de esta ejecución (nunca los de desarrollo o producción).
+      NODE_ENV: development
+      PORT: 4000
+      TZ: UTC
+      DATABASE_URL: mysql://root:ci@127.0.0.1:3306/app_e2e?allowPublicKeyRetrieval=true
+      DB_AUTO_SETUP: 'false'
+      JWT_SECRET: e2e-only-secret-not-used-anywhere-else-000000
+      CORS_ORIGINS: http://localhost:4000
+      SEED_ADMIN_EMAIL: admin@e2e.local
+      SEED_ADMIN_PASSWORD: e2e-only-password-1
+      SEED_PLATFORM_EMAIL: plataforma@e2e.local
+      SEED_PLATFORM_PASSWORD: e2e-only-password-2
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: server/package.json
+
+      - name: Instalar el servidor
+        working-directory: server
+        run: npm ci --no-audit --no-fund
+
+      - name: Instalar el cliente
+        working-directory: client
+        run: npm ci --no-audit --no-fund
+
+      # El servidor sirve client/dist como la SPA en el mismo origen que la API.
+      - name: Build del cliente
+        working-directory: client
+        env:
+          VITE_APP_BASE_NAME: /
+          VITE_API_URL: /api
+          VITE_PWA: 'false'
+        run: npm run build
+
+      - name: Base de datos (esquema, migraciones y seed)
+        working-directory: server
+        run: node scripts/dbSetup.js
+
+      - name: Arrancar el servidor
+        working-directory: server
+        run: |
+          nohup node server.js > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:4000/api/app/health > /dev/null; then echo "Servidor listo"; exit 0; fi
+            sleep 1
+          done
+          echo "::error::El servidor no respondió en /api/app/health"
+          cat "$RUNNER_TEMP/server.log"
+          exit 1
+
+      - name: Instalar Playwright y Chromium
+        working-directory: e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Recorrido
+        id: walkthrough
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Log del servidor
+        if: ${{ failure() }}
+        run: tail -n 200 "$RUNNER_TEMP/server.log" || true
+
+      - name: Resumen
+        if: ${{ !cancelled() }}
+        run: |
+          shots=$(ls e2e/screenshots/*.png 2>/dev/null | wc -l)
+          if [ "${{ steps.walkthrough.outcome }}" = "success" ]; then
+            echo "### Recorrido en el navegador ✅" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Recorrido en el navegador ❌" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Chromium con la app servida por el servidor y MySQL 8.0 nuevo: plataforma, dos clínicas y su aislamiento. ${shots} capturas en el artefacto **e2e-recorrido** (screenshots/, playwright-report/ y las trazas de los fallos en test-results/)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Subir capturas, reporte y trazas
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-recorrido
+          path: |
+            e2e/screenshots/
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 14

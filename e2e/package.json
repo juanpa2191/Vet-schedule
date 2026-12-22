@@ -1,0 +1,19 @@
+{
+  "name": "veterinaria-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Recorrido de la aplicación en el navegador con Playwright (ver README.md).",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report playwright-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "volta": {
+    "node": "24.21.0"
+  }
+}

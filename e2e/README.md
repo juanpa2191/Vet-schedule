@@ -1,0 +1,51 @@
+# Recorrido en el navegador (Playwright)
+
+Pruebas de punta a punta en Chromium contra la app real: el servidor sirve el build del cliente en
+el mismo origen (`http://localhost:4000`) y usa una base MySQL. No reemplazan los tests unitarios ni
+las pruebas de aislamiento de `server/test/isolation/`: recorren las pantallas como una persona.
+
+## Qué cubre
+
+Los archivos de `tests/` corren en orden, en un solo worker; cada uno deja en `.state/` lo que el
+siguiente necesita (las clínicas creadas y sus contraseñas de prueba).
+
+| Archivo | Qué recorre |
+| --- | --- |
+| `01-platform.spec.js` | Usuario de la plataforma: crea las clínicas A y B con su primer administrador, lee la contraseña temporal, edita una clínica, suspende y reactiva otra |
+| `02-clinic-a-admin.spec.js` | Primer ingreso del administrador de A (el cambio de la contraseña temporal no se puede saltar), un veterinario con tarjeta profesional y firma, un perfil con permisos, un propietario con la autorización de datos (Ley 1581) y una mascota con su ficha |
+| `03-clinic-a-vet.spec.js` | La veterinaria de A: consulta (crear, cerrar y firmar, corregir), consulta con próximo control que agenda la cita al cerrarse, vacunación, fórmula con descarga del PDF, y la agenda (agendar, confirmar, reprogramar, cancelar, atender) |
+| `04-isolation.spec.js` | El administrador de B no ve propietarios, mascotas, citas ni usuarios de A; A no ve el propietario que crea B |
+| `05-seed-admin.spec.js` | El administrador sembrado de la primera clínica (`SEED_ADMIN_*`) entra y ve solo su clínica |
+
+Cada pantalla importante queda en `screenshots/` (página completa, con nombre descriptivo). El
+reporte HTML queda en `playwright-report/` y las trazas de los fallos en `test-results/`. En el CI
+(`.github/workflows/e2e.yml`) las tres carpetas se suben como el artefacto `e2e-recorrido`.
+
+## Correrlo en local
+
+1. MySQL en marcha y `server/.env` con `DATABASE_URL` (ver el `README.md` de la raíz). Mejor una base
+   aparte, porque el recorrido crea clínicas y datos de prueba.
+2. Build del cliente y servidor arrancado (sirve `client/dist` en el puerto 4000):
+
+   ```bash
+   cd client && npm run build
+   cd ../server && npm run dev
+   ```
+
+3. En otra terminal, con las credenciales sembradas de `server/.env`:
+
+   ```bash
+   cd e2e
+   npm install
+   npx playwright install chromium
+   export SEED_PLATFORM_EMAIL=... SEED_PLATFORM_PASSWORD=... SEED_ADMIN_EMAIL=... SEED_ADMIN_PASSWORD=...
+   npx playwright test
+   npx playwright show-report playwright-report
+   ```
+
+Con `npm run dev` en la raíz el cliente de Vite corre en el puerto 3000: para usarlo,
+`E2E_BASE_URL=http://localhost:3000 npx playwright test`.
+
+El recorrido se puede repetir contra la misma base: los nombres llevan un sufijo por corrida. El
+límite de intentos fallidos de inicio de sesión (10 cada 15 minutos por IP) no se toca: cada archivo
+entra una sola vez por usuario.
