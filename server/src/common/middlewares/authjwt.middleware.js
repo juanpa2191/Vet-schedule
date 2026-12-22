@@ -1,6 +1,7 @@
 // verifyToken (ENDPOINT_STANDARD, paso 1; DEC-002): firma válida, sesión viva en tbl_sessions y
-// usuario activo. Llena req.user; el sujeto y el autor de toda operación salen de aquí (DEC-005).
+// usuario activo en una clínica activa. Llena req.user; el sujeto y el autor de toda operación salen de aquí (DEC-005).
 import { ACCESS_COOKIE, findLiveSession, verifyAccessToken } from "../services/session.service.js";
+import { runInClinicScope } from "../services/clinicScope.service.js";
 import { httpError } from "../utils/httpError.utils.js";
 
 const readToken = (req) => {
@@ -36,8 +37,11 @@ export const verifyToken = async (req, _res, next) => {
       lastname: user.use_lastname,
       email: user.use_email,
       themeMode: user.use_theme_mode,
+      // Contraseña temporal (ADR-0015): hasta cambiarla, requirePermission rechaza las rutas de negocio.
+      mustChangePassword: Boolean(user.use_must_change_password),
     };
-    return next();
+    // Alcance central (ADR-0015, decisión 2): el resto de la petición corre con la clínica de la sesión.
+    return runInClinicScope(user.cli_id, () => next());
   } catch (err) {
     return next(err);
   }

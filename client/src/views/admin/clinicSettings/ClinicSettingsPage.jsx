@@ -12,44 +12,7 @@ import GenericFormSection from 'ui-component/extended/GenericFormSection';
 import Loader from 'ui-component/extended/Loader';
 import ErrorState from 'ui-component/display/ErrorState';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
-
-const EMPTY = { name: '', taxId: '', address: '', city: '', phone: '', email: '', timezone: 'America/Bogota' };
-const HALF = { xs: 12, sm: 6 };
-
-const TIMEZONES = ['America/Bogota', 'America/Lima', 'America/Guayaquil', 'America/Panama', 'America/Caracas', 'America/Mexico_City', 'UTC'];
-
-const FIELDS = [
-  { name: 'name', label: 'Nombre de la clínica', rules: { required: 'El nombre es requerido.', maxLength: { value: 150, message: 'Máximo 150 caracteres.' } } },
-  {
-    name: 'taxId',
-    label: 'NIT',
-    grid: HALF,
-    helperText: 'Con el dígito de verificación: 900123456-8',
-    rules: {
-      required: 'El NIT es requerido.',
-      pattern: { value: /^\d{6,15}-\d$/, message: 'Usa el formato 900123456-8.' }
-    }
-  },
-  { name: 'phone', label: 'Teléfono', grid: HALF, rules: { required: 'El teléfono es requerido.', maxLength: { value: 30, message: 'Máximo 30 caracteres.' } } },
-  { name: 'address', label: 'Dirección', rules: { required: 'La dirección es requerida.', maxLength: { value: 200, message: 'Máximo 200 caracteres.' } } },
-  { name: 'city', label: 'Ciudad', grid: HALF, rules: { required: 'La ciudad es requerida.', maxLength: { value: 100, message: 'Máximo 100 caracteres.' } } },
-  {
-    name: 'email',
-    label: 'Correo (opcional)',
-    type: 'email',
-    grid: HALF,
-    rules: { validate: (value) => !value || /^[^\s@]+@[^\s@]+$/.test(value) || 'Correo inválido.' }
-  },
-  {
-    name: 'timezone',
-    label: 'Zona horaria',
-    type: 'select',
-    grid: HALF,
-    options: TIMEZONES.map((zone) => ({ value: zone, label: zone })),
-    helperText: 'Con ella se muestran las fechas y se decide qué es "hoy" en la agenda.',
-    rules: { required: 'La zona horaria es requerida.' }
-  }
-];
+import { CLINIC_EMPTY as EMPTY, CLINIC_FIELDS as FIELDS } from './clinicFields';
 
 export default function ClinicSettingsPage() {
   const canDo = useCanDo();

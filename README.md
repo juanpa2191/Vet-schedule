@@ -61,6 +61,15 @@ SEED_ADMIN_PASSWORD=<generada al azar>
 
 Cámbiala desde la aplicación después del primer ingreso. Si algo falla, el mensaje del servidor en la terminal dice qué falta.
 
+Ese usuario administra la primera clínica. Para crear más clínicas se entra con el usuario de la plataforma ([ADR-0015](engineering/adr/0015-multiClinic.md)), también en `server/.env`:
+
+```env
+SEED_PLATFORM_EMAIL=plataforma@template.local
+SEED_PLATFORM_PASSWORD=<generada al azar>
+```
+
+Si tu `server/.env` es anterior y no tiene esas dos líneas, agrégalas con una contraseña tuya (mínimo 8 caracteres, con letras y números) y reinicia el servidor.
+
 ## Uso diario
 
 ```bash

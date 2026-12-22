@@ -69,3 +69,5 @@ Desde `DEC-037`.
 | [DEC-042](DEC-042-area-clinical.md) | 2026-12-19 | Área `clinical` para la atención veterinaria | Obligatoria | 0005, 0009 |
 | [DEC-043](DEC-043-nombres-dominio-veterinaria.md) | 2026-12-19 | Nombres, prefijos, bloqueos y rangos de permisos del dominio veterinario | Obligatoria | 0005–0014 |
 | [DEC-044](DEC-044-uuid-todas-las-tablas.md) | 2026-12-19 | UUID v7 como clave de todas las tablas de datos; catálogos de código con enteros fijos | Obligatoria | 0014 |
+| [DEC-045](DEC-045-alcance-clinica-central.md) | 2026-12-22 | Alcance de clínica central en Prisma, que falla cerrado | Obligatoria | 0015 |
+| [DEC-046](DEC-046-area-platform.md) | 2026-12-22 | Área `platform` para administrar las clínicas | Obligatoria | 0015 |

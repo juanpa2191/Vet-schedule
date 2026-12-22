@@ -17,6 +17,7 @@ import consultationsRoutes from "./clinical/consultations/consultations.routes.j
 import vaccinationsRoutes from "./clinical/vaccinations/vaccinations.routes.js";
 import prescriptionsRoutes from "./clinical/prescriptions/prescriptions.routes.js";
 import appointmentsRoutes from "./clinical/appointments/appointments.routes.js";
+import clinicsRoutes from "./platform/clinics/clinics.routes.js";
 
 const router = express.Router();
 
@@ -37,5 +38,6 @@ router.use("/clinical/consultations", consultationsRoutes);
 router.use("/clinical/vaccinations", vaccinationsRoutes);
 router.use("/clinical/prescriptions", prescriptionsRoutes);
 router.use("/clinical/appointments", appointmentsRoutes);
+router.use("/platform/clinics", clinicsRoutes);
 
 export default router;

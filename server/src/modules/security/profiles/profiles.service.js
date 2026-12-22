@@ -1,5 +1,7 @@
 // Perfiles: módulo de referencia de CRUD (CRUD_STANDARD). Ante una duda de forma, se copia este.
 // Auditoría funcional (ADR-0002, decisión 9: permisos, perfiles y estado de usuarios).
+// Perfiles por clínica (ADR-0015, decisión 5): el alcance lo pone la extensión de Prisma; la creación
+// lleva además la clínica de la sesión.
 import { prisma } from "../../../common/configs/prismaClient.js";
 import { ACTIVE_STATUS, DELETED_STATUS, INACTIVE_STATUS, STATUS_NAMES } from "../../../common/constants/status.constants.js";
 import { withLockedTransaction, withTransaction } from "../../../common/services/transaction.service.js";
@@ -17,6 +19,7 @@ import {
 import { USER_NAME_SELECT, userFullName } from "../../../common/utils/user.utils.js";
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
 import { newId } from "../../../common/utils/id.utils.js";
+import { BASE_PROFILE_KEYS } from "../../../common/constants/platform.constants.js";
 
 const AUDITED_FIELDS = ["pro_name", "pro_description", "sta_id"];
 const NOT_FOUND = "No se encontró el perfil.";
@@ -116,7 +119,7 @@ export const saveProfile = async ({ proId, name, description, ctx, idempotencyKe
         withTransaction(async (tx) => {
           await assertNameAvailable(tx, name);
           const created = await tx.tbl_profiles.create({
-            data: { pro_id: newId(), ...data, ...idempotencyData, sta_id: ACTIVE_STATUS, pro_create_by: ctx.useId, pro_update_by: ctx.useId },
+            data: { pro_id: newId(), cli_id: ctx.cliId, ...data, ...idempotencyData, sta_id: ACTIVE_STATUS, pro_create_by: ctx.useId, pro_update_by: ctx.useId },
             select: { pro_id: true },
           });
           await writeAudit(tx, {
@@ -148,6 +151,12 @@ export const saveProfile = async ({ proId, name, description, ctx, idempotencyKe
   );
 };
 
+// Toda clínica conserva su perfil Administrador (y la plataforma el suyo): no se desactiva ni se elimina (ADR-0015).
+const PROTECTED_BASE_KEYS = new Set([BASE_PROFILE_KEYS.ADMIN, BASE_PROFILE_KEYS.PLATFORM]);
+const assertNotProtected = (profile, action) => {
+  if (PROTECTED_BASE_KEYS.has(profile.pro_base_key)) throw httpError(409, `No se puede ${action} el perfil Administrador de la clínica.`);
+};
+
 const activeUsersCount = (tx, proId) => tx.tbl_users.count({ where: { pro_id: proId, sta_id: { not: DELETED_STATUS } } });
 
 const usersInUseError = (count, action) =>
@@ -160,6 +169,7 @@ export const changeStatusProfile = ({ proId, staId, ctx }) =>
       const before = await tx.tbl_profiles.findUnique({ where: { pro_id: proId } });
       if (!before || before.sta_id === DELETED_STATUS) throw notFound(NOT_FOUND);
       if (before.sta_id === staId) return { message: "El perfil ya tenía ese estado." };
+      if (staId === INACTIVE_STATUS) assertNotProtected(before, "desactivar");
       if (staId === INACTIVE_STATUS) {
         const count = await activeUsersCount(tx, proId);
         if (count > 0) throw usersInUseError(count, "desactivar");
@@ -182,6 +192,7 @@ export const deleteProfile = ({ proId, ctx }) =>
   withLockedTransaction({ PERFIL: proId }, async (tx) => {
     const before = await tx.tbl_profiles.findUnique({ where: { pro_id: proId } });
     if (!before || before.sta_id === DELETED_STATUS) throw notFound(NOT_FOUND);
+    assertNotProtected(before, "eliminar");
     const count = await activeUsersCount(tx, proId);
     if (count > 0) throw usersInUseError(count, "eliminar");
     await tx.tbl_profiles.update({

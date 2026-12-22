@@ -10,6 +10,7 @@ import {
   writeAudit,
   writeAuditEvent,
 } from "../../common/services/audit.service.js";
+import { runWithoutClinicScope } from "../../common/services/clinicScope.service.js";
 import { createSession, revokeSession, revokeSessionByKey, rotateRefreshToken } from "../../common/services/session.service.js";
 import { getEffectivePermissionIds } from "../../common/services/effectivePermissions.service.js";
 import { httpError } from "../../common/utils/httpError.utils.js";
@@ -72,12 +73,18 @@ export const registerFailedLogin = (useId, ctx, reason) =>
     }
   });
 
+// El login aún no sabe la clínica: busca el correo en todas (es único en la base, ADR-0015, decisión 7).
+const findLoginUser = (email) =>
+  runWithoutClinicScope(() =>
+    prisma.tbl_users.findFirst({
+      where: { use_email: email, sta_id: { not: DELETED_STATUS } },
+      select: { use_id: true, use_password: true, sta_id: true, tbl_login_attempts: true, tbl_clinics: { select: { sta_id: true } } },
+    })
+  );
+
 export const login = async ({ email, password, ip, userAgent }) => {
   const ctx = anonymousContext(ip);
-  const user = await prisma.tbl_users.findFirst({
-    where: { use_email: email, sta_id: { not: DELETED_STATUS } },
-    select: { use_id: true, use_password: true, sta_id: true, tbl_login_attempts: true },
-  });
+  const user = await findLoginUser(email);
 
   if (!user) {
     await bcrypt.compare(String(password), getDummyHash());
@@ -92,8 +99,11 @@ export const login = async ({ email, password, ip, userAgent }) => {
   }
 
   const valid = await bcrypt.compare(String(password), user.use_password);
-  if (!valid || user.sta_id !== ACTIVE_STATUS) {
-    await registerFailedLogin(user.use_id, ctx, valid ? "Usuario inactivo" : "Contraseña incorrecta");
+  const clinicActive = user.tbl_clinics?.sta_id === ACTIVE_STATUS;
+  if (!valid || user.sta_id !== ACTIVE_STATUS || !clinicActive) {
+    let reason = "Contraseña incorrecta";
+    if (valid) reason = user.sta_id === ACTIVE_STATUS ? "Clínica suspendida" : "Usuario inactivo";
+    await registerFailedLogin(user.use_id, ctx, reason);
     throw httpError(401, INVALID_CREDENTIALS);
   }
 
@@ -145,6 +155,7 @@ export const sessionInfo = async (user) => {
       email: user.email,
       proId: user.proId,
       profileName: profile?.pro_name ?? null,
+      mustChangePassword: Boolean(user.mustChangePassword),
     },
     themeMode: user.themeMode,
     permissions: [...permissions].sort((a, b) => a - b),
@@ -178,7 +189,7 @@ export const updatePassword = async ({ currentPassword, newPassword, ctx, sid })
     if (!locked || locked.use_password !== user.use_password) {
       throw httpError(409, "La contraseña cambió mientras se procesaba. Intenta de nuevo.");
     }
-    await tx.tbl_users.update({ where: { use_id: useId }, data: { use_password: newHash, use_update_by: useId } });
+    await tx.tbl_users.update({ where: { use_id: useId }, data: { use_password: newHash, use_must_change_password: false, use_update_by: useId } });
     await revokeSession(tx, useId, { exceptSid: sid });
     await writeAudit(tx, {
       entity: AUDIT_ENTITIES.USER,

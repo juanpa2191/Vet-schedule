@@ -28,11 +28,15 @@ Tests que recorren el código y fallan si alguien rompe una regla de arquitectur
 | `decisionReferences.guard.test.js` | Que el código cite una ficha DEC inexistente, retirada o reemplazada sin citar la nueva |
 | Constantes contra migraciones | Que `permissions.constants.js`, `status.constants.js` y los `UNIQUE` declarados por los módulos (`main.uniques.js`) no coincidan con las migraciones y el seed |
 | `reuseCatalog.guard.test.js` | Que algo compartido (`server/src/common/`, `client/src/{utils,hooks,ui-component,…}`) falte en [`REUSE_CATALOG`](../REUSE_CATALOG.md), o que el catálogo nombre algo que ya no existe; y nombres fuera de patrón: hooks `use<Algo>`, componentes en PascalCase, formateadores `f<Qué>`, reglas `<qué>Rule`, sufijo de capa en el servidor ([`REUSE_CATALOG`](../REUSE_CATALOG.md), "Nombres") |
-| Alcance (si aplica) | Que un controller de un área con alcance olvide pasar el alcance al service |
+| Alcance de clínica (`clinicScope.guard.test.js`) | Que un modelo con `cli_id` falte en `CLINIC_SCOPED_MODELS`, que se use `runWithoutClinicScope` fuera de `platform`, el login y el arranque, que un módulo use consultas en crudo o tome `cliId` de la petición ([DEC-045](../decisiones/DEC-045-alcance-clinica-central.md)) |
 
 ### Lo que los unitarios no cubren
 
 La concurrencia real, los códigos que devuelve el adapter de MySQL y las migraciones se verifican **en vivo** contra la BD de desarrollo, y el reporte dice cómo se probó. Cuando el cambio lo implementaron varios agentes, las pruebas funcionales las hace un agente distinto en `npm run qa` (BD `<bd>_qa`), con los escenarios mínimos de [`AGENT_ORCHESTRATION`](../AGENT_ORCHESTRATION.md). Las invariantes declaradas en el esquema tienen su script de verificación ([`DATABASE_STANDARD`](DATABASE_STANDARD.md)). Supertest puede usarse para tests de integración; si se agregan, van en `test/integration/` contra una BD descartable.
+
+### Aislamiento entre clínicas
+
+`npm run test:isolation` (`test/isolation/`, configuración aparte: `npm test` no la corre) arma una BD descartable cuyo nombre debe contener `isolation`, crea dos clínicas por la API de la plataforma y comprueba que un usuario de una no lee ni escribe nada de la otra: detalle por id (404), cada escritura con ids ajenos (404 y la fila intacta), listados y selectores, referencias cruzadas, idempotencia, `cliId` en el cuerpo ignorado, el área `platform` y la suspensión. Corre en el CI, en el trabajo de la base de datos ([ADR-0015](../adr/0015-multiClinic.md), decisión 3). Un módulo nuevo del área `clinical`, `admin` o `security` suma sus casos a esta suite.
 
 ## Cliente
 

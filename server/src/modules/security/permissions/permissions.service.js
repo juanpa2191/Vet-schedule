@@ -7,6 +7,14 @@ import { withLockedTransaction } from "../../../common/services/transaction.serv
 import { AUDIT_ENTITIES, AUDIT_OPERATIONS, writeAudit } from "../../../common/services/audit.service.js";
 import { combineEffective } from "../../../common/services/effectivePermissions.service.js";
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
+import { currentClinicId } from "../../../common/services/clinicScope.service.js";
+import { PLATFORM_CLINIC_ID, isPlatformOnlyPermission } from "../../../common/constants/platform.constants.js";
+
+/**
+ * Los permisos de la plataforma (ADR-0015) solo se ven y se asignan desde la clínica Plataforma: el
+ * administrador de una clínica no puede darse permisos para crear clínicas ni gestionar especies.
+ */
+const isVisibleFor = (cliId) => (perId) => cliId === PLATFORM_CLINIC_ID || !isPlatformOnlyPermission(perId);
 
 export const getCatalog = () => PERMISSIONS;
 
@@ -30,26 +38,28 @@ const loadPermissionTree = async (client = prisma) => {
   return { pages, orphans };
 };
 
-const shapeTree = ({ pages, orphans }, decorate) => {
+const shapeTree = ({ pages, orphans }, decorate, visible = isVisibleFor(currentClinicId())) => {
   const toPermission = (perm) => ({ perId: perm.per_id, key: perm.per_key, name: perm.per_name, ...decorate(perm.per_id) });
+  const visiblePermissions = (list) => list.filter((perm) => visible(perm.per_id));
   const groups = pages
     .filter((page) => page.pag_type === "group")
     .map((group) => ({
       pagId: group.pag_id,
       name: group.pag_name,
       pages: pages
-        .filter((page) => page.pag_parent === group.pag_id && page.tbl_permissions.length > 0)
-        .map((page) => ({ pagId: page.pag_id, name: page.pag_name, permissions: page.tbl_permissions.map(toPermission) })),
+        .filter((page) => page.pag_parent === group.pag_id && visiblePermissions(page.tbl_permissions).length > 0)
+        .map((page) => ({ pagId: page.pag_id, name: page.pag_name, permissions: visiblePermissions(page.tbl_permissions).map(toPermission) })),
     }))
     .filter((group) => group.pages.length > 0);
-  if (orphans.length) {
-    groups.push({ pagId: null, name: "Otros", pages: [{ pagId: null, name: "Sin página", permissions: orphans.map(toPermission) }] });
+  if (visiblePermissions(orphans).length) {
+    groups.push({ pagId: null, name: "Otros", pages: [{ pagId: null, name: "Sin página", permissions: visiblePermissions(orphans).map(toPermission) }] });
   }
   return groups;
 };
 
-const assertKnownPermissions = async (tx, perIds) => {
+const assertKnownPermissions = async (tx, perIds, cliId) => {
   if (perIds.length === 0) return;
+  if (!perIds.every(isVisibleFor(cliId))) throw httpError(400, "La lista contiene permisos que no existen.");
   const found = await tx.tbl_permissions.count({ where: { per_id: { in: perIds } } });
   if (found !== perIds.length) throw httpError(400, "La lista contiene permisos que no existen.");
 };
@@ -105,7 +115,7 @@ export const saveProfilePermissions = ({ proId, perIds, ctx }) =>
       const profile = await tx.tbl_profiles.findUnique({ where: { pro_id: proId }, select: { sta_id: true } });
       if (!profile || profile.sta_id === DELETED_STATUS) throw notFound("No se encontró el perfil.");
       const desired = [...new Set(perIds)];
-      await assertKnownPermissions(tx, desired);
+      await assertKnownPermissions(tx, desired, ctx.cliId);
 
       const current = new Set((await tx.tbl_profile_permissions.findMany({ where: { pro_id: proId } })).map((row) => row.per_id));
       const added = desired.filter((perId) => !current.has(perId));
@@ -181,7 +191,7 @@ export const saveUserPermissions = ({ useId, perIds, ctx }) =>
       const user = await loadUserForPermissions(tx, useId, ctx.cliId);
       if (!user) throw notFound("No se encontró el usuario.");
       const desired = [...new Set(perIds)];
-      await assertKnownPermissions(tx, desired);
+      await assertKnownPermissions(tx, desired, ctx.cliId);
 
       const profileSet = new Set(user.tbl_profiles.tbl_profile_permissions.map((row) => row.per_id));
       const before = combineEffective(profileSet, user.tbl_user_permissions);

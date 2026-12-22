@@ -107,9 +107,9 @@ Citas con estados e historial, validación de cruces bajo bloqueo del veterinari
 
 Hecho: migraciones `0023` y `0024`, módulo `clinical/appointments`, página Agenda con calendario y filtro por veterinario, detalle con acciones, próximas citas en la ficha y cierre de consulta con control. Reporte en [`engineering/adr/0013-appointments/2026-12-19-alta/`](../engineering/adr/0013-appointments/2026-12-19-alta/01-implementacion.md).
 
-### Fase 8: varias clínicas (ADR-0015, aceptado el 2026-12-22)
+### Fase 8: varias clínicas (ADR-0015) — terminada el 2026-12-22
 
-[ADR-0015](../engineering/adr/0015-multiClinic.md) aprobado por Juan el 2026-12-22; la implementación empieza cuando él lo indique. Borrador del desglose, con las decisiones del ADR (perfiles por clínica, especies y razas solo de la plataforma, una cuenta por clínica, área `platform`):
+Hecho: migraciones `0025` y `0026`, alcance central de clínica, área `platform/clinics`, perfiles por clínica, contraseña temporal, pantallas y 201 pruebas de aislamiento en el CI. Reporte en [`engineering/adr/0015-multiClinic/2026-12-22-alta/`](../engineering/adr/0015-multiClinic/2026-12-22-alta/01-implementacion.md). Desglose que se siguió, con las decisiones del ADR (perfiles por clínica, especies y razas solo de la plataforma, una cuenta por clínica, área `platform`):
 
 | # | Ficha | Capa |
 | --- | --- | --- |

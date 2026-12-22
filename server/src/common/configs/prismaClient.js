@@ -4,6 +4,7 @@ import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "@prisma/client";
 import { ENV } from "./env.config.js";
 import { parseDatabaseUrl } from "./dbUrl.config.js";
+import { clinicScopeExtension } from "../services/clinicScope.service.js";
 
 const adapter = new PrismaMariaDb({
   ...parseDatabaseUrl(ENV.databaseUrl),
@@ -13,4 +14,6 @@ const adapter = new PrismaMariaDb({
   initSql: "SET time_zone = '+00:00'",
 });
 
-export const prisma = new PrismaClient({ adapter });
+// Alcance de clínica central (ADR-0015): toda consulta a un modelo con cli_id lleva la clínica del
+// contexto de la petición, o lanza si no hay contexto.
+export const prisma = new PrismaClient({ adapter }).$extends(clinicScopeExtension);

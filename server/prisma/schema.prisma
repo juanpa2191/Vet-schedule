@@ -94,11 +94,14 @@ model tbl_profile_permissions {
 
 model tbl_profiles {
   pro_id                  String                    @id @db.Char(36)
+  cli_id                  String                    @db.Char(36)
   pro_name                String                    @db.VarChar(100)
   pro_description         String?                   @db.VarChar(255)
+  /// Perfil base de la clínica (ADMIN, VET, AUX, PLATFORM; ADR-0015); NULL en los perfiles propios.
+  pro_base_key            String?                   @db.VarChar(20)
   sta_id                  Int                       @default(1)
   /// Columna generada (VIRTUAL): unicidad del nombre entre no eliminados. Nunca se escribe.
-  pro_name_active         String?                   @unique(map: "uq_profiles_name_active") @db.VarChar(100)
+  pro_name_active         String?                   @db.VarChar(100)
   pro_create_by           String?                   @db.Char(36)
   pro_create_at           DateTime?                 @default(now()) @db.Timestamp(0)
   pro_update_by           String?                   @db.Char(36)
@@ -108,13 +111,18 @@ model tbl_profiles {
   pro_idempotency_key     String?                   @unique(map: "uq_profiles_idempotency_key") @db.Char(36)
   pro_idempotency_hash    String?                   @db.Char(64)
   tbl_profile_permissions tbl_profile_permissions[]
+  tbl_clinics             tbl_clinics               @relation("ProfileClinic", fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_profiles_cli_id")
   created_by_user         tbl_users?                @relation("ProfileCreatedBy", fields: [pro_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_profiles_create_by")
   deleted_by_user         tbl_users?                @relation("ProfileDeletedBy", fields: [pro_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_profiles_delete_by")
   tbl_status              tbl_status                @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_profiles_sta_id")
   updated_by_user         tbl_users?                @relation("ProfileUpdatedBy", fields: [pro_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_profiles_update_by")
   tbl_users               tbl_users[]               @relation("UserProfile")
 
+  @@unique([cli_id, pro_base_key], map: "uq_profiles_clinic_base_key")
+  @@unique([cli_id, pro_name_active], map: "uq_profiles_clinic_name_active")
+  @@unique([cli_id, pro_id], map: "uq_profiles_clinic_profile")
   @@index([sta_id, pro_name], map: "idx_profiles_status_name")
+  @@index([cli_id, sta_id, pro_name], map: "idx_profiles_clinic_status_name")
   @@index([pro_create_by], map: "tbl_profiles_create_by")
   @@index([pro_delete_by], map: "tbl_profiles_delete_by")
   @@index([pro_update_by], map: "tbl_profiles_update_by")
@@ -187,6 +195,8 @@ model tbl_users {
   sta_id                              Int                           @default(1)
   use_theme_mode                      String                        @default("light") @db.VarChar(5)
   use_professional_card               String?                       @db.VarChar(30)
+  /// Contraseña temporal (ADR-0015): hasta cambiarla, solo puede cambiarla.
+  use_must_change_password            Boolean                       @default(false)
   /// Columna generada (VIRTUAL): unicidad del correo entre no eliminados. Nunca se escribe.
   use_email_active                    String?                       @unique(map: "uq_users_email_active") @db.VarChar(150)
   use_create_by                       String?                       @db.Char(36)
@@ -241,7 +251,7 @@ model tbl_users {
   tbl_users_created                   tbl_users[]                   @relation("UserCreatedBy")
   deleted_by_user                     tbl_users?                    @relation("UserDeletedBy", fields: [use_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_delete_by")
   tbl_users_deleted                   tbl_users[]                   @relation("UserDeletedBy")
-  tbl_profiles                        tbl_profiles                  @relation("UserProfile", fields: [pro_id], references: [pro_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_pro_id")
+  tbl_profiles                        tbl_profiles                  @relation("UserProfile", fields: [cli_id, pro_id], references: [cli_id, pro_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_profile")
   tbl_status                          tbl_status                    @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_sta_id")
   updated_by_user                     tbl_users?                    @relation("UserUpdatedBy", fields: [use_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_users_update_by")
   tbl_users_updated                   tbl_users[]                   @relation("UserUpdatedBy")
@@ -256,6 +266,7 @@ model tbl_users {
   @@index([sta_id], map: "tbl_users_sta_id")
   @@index([use_update_by], map: "tbl_users_update_by")
   @@index([cli_id, sta_id], map: "idx_users_clinic_status")
+  @@index([cli_id, pro_id], map: "idx_users_clinic_profile")
 }
 
 model tbl_clinics {
@@ -274,6 +285,8 @@ model tbl_clinics {
   cli_update_at        DateTime?              @default(now()) @db.Timestamp(0)
   cli_delete_by        String?                @db.Char(36)
   cli_delete_at        DateTime?              @db.Timestamp(0)
+  cli_idempotency_key  String?                @unique(map: "uq_clinics_idempotency_key") @db.Char(36)
+  cli_idempotency_hash String?                @db.Char(64)
   tbl_appointments     tbl_appointments[]
   tbl_clinical_records tbl_clinical_records[]
   created_by_user      tbl_users?             @relation("ClinicCreatedBy", fields: [cli_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_create_by")
@@ -283,6 +296,7 @@ model tbl_clinics {
   tbl_owners           tbl_owners[]
   tbl_pets             tbl_pets[]
   tbl_prescriptions    tbl_prescriptions[]
+  tbl_profiles         tbl_profiles[]         @relation("ProfileClinic")
   tbl_users            tbl_users[]            @relation("UserClinic")
   tbl_vaccines         tbl_vaccines[]
 

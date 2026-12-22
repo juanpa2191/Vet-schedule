@@ -1,5 +1,5 @@
 // Carga server/.env. En desarrollo, si no existe, lo crea desde .env.template generando los
-// secretos (JWT_SECRET, SEED_ADMIN_PASSWORD), para que el primer arranque sea solo `npm run dev`
+// secretos (JWT_SECRET, SEED_ADMIN_PASSWORD, SEED_PLATFORM_PASSWORD), para que el primer arranque sea solo `npm run dev`
 // (DEC-037). Nunca hay un secreto por defecto en el código (ADR-0001, decisión 6): se generan al azar
 // y quedan solo en el .env local.
 //
@@ -18,6 +18,7 @@ const TEMPLATE_PATH = path.join(SERVER_ROOT, ".env.template");
 const GENERATED_SECRETS = {
   JWT_SECRET: () => crypto.randomBytes(48).toString("base64url"),
   SEED_ADMIN_PASSWORD: () => `${crypto.randomBytes(9).toString("base64url")}9a`,
+  SEED_PLATFORM_PASSWORD: () => `${crypto.randomBytes(9).toString("base64url")}9a`,
 };
 
 const fillGeneratedSecrets = (content) =>

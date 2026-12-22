@@ -8,6 +8,7 @@
     "dev": "nodemon server.js",
     "start": "node server.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test:isolation": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.isolation.config.js --runInBand",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "db:setup": "node scripts/dbSetup.js",

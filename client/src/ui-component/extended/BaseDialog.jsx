@@ -1,6 +1,7 @@
 // Diálogo de edición (FRONTEND_STANDARD, "Anatomía de un diálogo"): no se cierra con un clic fuera
 // (perdería lo escrito); sí con Cancelar, la ✕ o Esc. `loading` es solo la carga inicial; al guardar,
-// el formulario sigue visible y el botón dice "Guardando…".
+// el formulario sigue visible y el botón dice "Guardando…". Con `closable={false}` no se puede cerrar
+// (sin ✕, sin Cancelar, sin Esc): solo para un paso obligatorio, como cambiar la contraseña temporal.
 import PropTypes from 'prop-types';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, useMediaQuery } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
@@ -16,12 +17,13 @@ export default function BaseDialog({
   maxWidth = 'sm',
   fullScreenOnMobile = false,
   children,
-  hideSubmit = false
+  hideSubmit = false,
+  closable = true
 }) {
   const isMobile = useMediaQuery((theme) => theme.breakpoints.down('sm'));
 
   const handleClose = (_event, reason) => {
-    if (reason === 'backdropClick' || saving) return;
+    if (!closable || reason === 'backdropClick' || saving) return;
     onClose();
   };
 
@@ -32,19 +34,22 @@ export default function BaseDialog({
       maxWidth={maxWidth}
       fullWidth
       fullScreen={fullScreenOnMobile && isMobile}
+      disableEscapeKeyDown={!closable}
       aria-labelledby="base-dialog-title"
     >
       <Box component="form" noValidate onSubmit={onSubmit} sx={{ display: 'contents' }}>
-        <DialogTitle id="base-dialog-title" sx={{ pr: 6 }}>
+        <DialogTitle id="base-dialog-title" sx={{ pr: closable ? 6 : 3 }}>
           {title}
-          <IconButton
-            aria-label="Cerrar"
-            onClick={() => handleClose(null, 'closeButton')}
-            sx={{ position: 'absolute', right: 12, top: 12 }}
-            disabled={saving}
-          >
-            <CloseIcon />
-          </IconButton>
+          {closable && (
+            <IconButton
+              aria-label="Cerrar"
+              onClick={() => handleClose(null, 'closeButton')}
+              sx={{ position: 'absolute', right: 12, top: 12 }}
+              disabled={saving}
+            >
+              <CloseIcon />
+            </IconButton>
+          )}
         </DialogTitle>
         <DialogContent dividers>
           {loading ? (
@@ -56,9 +61,11 @@ export default function BaseDialog({
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => handleClose(null, 'cancel')} color="inherit" disabled={saving}>
-            Cancelar
-          </Button>
+          {closable && (
+            <Button onClick={() => handleClose(null, 'cancel')} color="inherit" disabled={saving}>
+              Cancelar
+            </Button>
+          )}
           {!hideSubmit && (
             <Button type="submit" variant="contained" disabled={loading || saving}>
               {saving ? 'Guardando…' : submitText}
@@ -81,5 +88,6 @@ BaseDialog.propTypes = {
   maxWidth: PropTypes.string,
   fullScreenOnMobile: PropTypes.bool,
   children: PropTypes.node,
-  hideSubmit: PropTypes.bool
+  hideSubmit: PropTypes.bool,
+  closable: PropTypes.bool
 };

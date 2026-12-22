@@ -4,9 +4,13 @@
 import { hasEffectivePermission } from "../services/effectivePermissions.service.js";
 import { httpError } from "../utils/httpError.utils.js";
 
+export const MUST_CHANGE_PASSWORD = "Debes cambiar tu contraseña temporal antes de continuar.";
+
 export const requirePermission = (permission) => async (req, _res, next) => {
   try {
     if (!req.user) return next(httpError(401, "Sesión no iniciada."));
+    // Contraseña temporal (ADR-0015, decisión 4): ninguna ruta de negocio hasta cambiarla.
+    if (req.user.mustChangePassword) return next(httpError(403, MUST_CHANGE_PASSWORD));
     const resolved = typeof permission === "function" ? permission(req) : permission;
     const allowed = await hasEffectivePermission(req.user, resolved);
     if (!allowed) return next(httpError(403, "No tienes permiso para realizar esta acción."));

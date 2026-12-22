@@ -2,7 +2,9 @@
 
 ## Estado
 
-`Aceptado` el 2026-12-22: Juan lo aprobó con los cinco valores de "Decisiones tomadas con Juan" ("Aprobar así", 2026-12-22). Por implementar (fase 8 del plan).
+`Aceptado` el 2026-12-22: Juan lo aprobó con los cinco valores de "Decisiones tomadas con Juan" ("Aprobar así", 2026-12-22). Implementado el 2026-12-22 ([reporte](0015-multiClinic/2026-12-22-alta/01-implementacion.md); [DEC-045](../decisiones/DEC-045-alcance-clinica-central.md), [DEC-046](../decisiones/DEC-046-area-platform.md)).
+
+**Aclaración (2026-12-22, al implementar):** la marca de perfil base quedó como clave `pro_base_key` (`ADMIN`, `VET`, `AUX`, `PLATFORM`) en vez de `pro_is_base`, y el perfil Administrador de cada clínica no se elimina ni se desactiva.
 
 ## Fecha
 
@@ -250,13 +252,13 @@ Pruebas de aislamiento en el trabajo del CI que tiene MySQL. Un despliegue apart
 
 ## Plan de implementación
 
-Fase 8 de [`docs/plan-v1.md`](../../docs/plan-v1.md). Juan aprobó el ADR el 2026-12-22; la implementación empieza cuando él lo indique. El detalle irá en `0015-multiClinic/<fecha>-alta/desglose.md`.
+Fase 8 de [`docs/plan-v1.md`](../../docs/plan-v1.md), terminada el 2026-12-22. El detalle irá en `0015-multiClinic/<fecha>-alta/desglose.md`.
 
 ## Cambios
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
-| | Alta: varias clínicas | `0015-multiClinic/<fecha>-alta/` | Por empezar (ADR aceptado el 2026-12-22) |
+| 2026-12-22 | Alta: varias clínicas | [`0015-multiClinic/2026-12-22-alta/`](0015-multiClinic/2026-12-22-alta/01-implementacion.md) | Terminado (201 pruebas de aislamiento contra MySQL; sin prueba en navegador) |
 
 ## ADR relacionados
 

@@ -8,7 +8,7 @@ jest.unstable_mockModule("../../../src/common/configs/prismaClient.js", () => ({
 const { login, lockDurationFor, INVALID_CREDENTIALS, registerFailedLogin, updatePassword } = await import("../../../src/modules/auth/auth.service.js");
 
 const hash = bcrypt.hashSync("correcta123", 4);
-const activeUser = (extra = {}) => ({ use_id: testId(3), use_password: hash, sta_id: 1, tbl_login_attempts: null, ...extra });
+const activeUser = (extra = {}) => ({ use_id: testId(3), use_password: hash, sta_id: 1, tbl_login_attempts: null, tbl_clinics: { sta_id: 1 }, ...extra });
 
 describe("login (DEC-003)", () => {
   beforeEach(() => {
@@ -39,6 +39,13 @@ describe("login (DEC-003)", () => {
   it("usuario inactivo con la contraseña correcta: mismo mensaje", async () => {
     prismaMock.tbl_users.findFirst.mockResolvedValue(activeUser({ sta_id: 2 }));
     await expect(login({ email: "a@b.com", password: "correcta123" })).rejects.toMatchObject({ message: INVALID_CREDENTIALS });
+  });
+
+  it("usuario de una clínica suspendida (ADR-0015): mismo mensaje y cuenta el fallo", async () => {
+    prismaMock.tbl_login_attempts.upsert.mockClear();
+    prismaMock.tbl_users.findFirst.mockResolvedValue(activeUser({ tbl_clinics: { sta_id: 2 } }));
+    await expect(login({ email: "a@b.com", password: "correcta123" })).rejects.toMatchObject({ statusCode: 401, message: INVALID_CREDENTIALS });
+    expect(prismaMock.tbl_login_attempts.upsert).toHaveBeenCalled();
   });
 
   it("login correcto crea una sesión y no devuelve el hash", async () => {
@@ -76,5 +83,12 @@ describe("updatePassword (ADR-0001, decisión 12)", () => {
     prismaMock.tbl_sessions.deleteMany.mockResolvedValue({ count: 2 });
     await updatePassword({ currentPassword: "correcta123", newPassword: "nueva1234", ctx: { useId: testId(3), operationId: "o" }, sid: "actual" });
     expect(prismaMock.tbl_sessions.deleteMany).toHaveBeenCalledWith({ where: { use_id: testId(3), ses_key: { not: "actual" } } });
+  });
+
+  it("quita la marca de contraseña temporal (ADR-0015)", async () => {
+    prismaMock.tbl_users.findUnique.mockResolvedValue({ use_password: hash });
+    prismaMock.tbl_users.update.mockClear();
+    await updatePassword({ currentPassword: "correcta123", newPassword: "nueva1234", ctx: { useId: testId(3), operationId: "o" }, sid: "actual" });
+    expect(prismaMock.tbl_users.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ use_must_change_password: false }) }));
   });
 });

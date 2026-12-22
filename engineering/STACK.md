@@ -94,7 +94,7 @@ server/
 ├── .env.template               versionado; .env se crea solo en el primer arranque de desarrollo
 ├── prisma/
 │   ├── schema.prisma           por introspección (db pull), nunca prisma migrate
-│   └── seed.js                 catálogos idempotentes y primer usuario (SEED_ADMIN_*)
+│   └── seed.js                 catálogos idempotentes y primeros usuarios (SEED_ADMIN_*, SEED_PLATFORM_*)
 ├── scripts/dbSetup.js          npm run db:setup: aprovisiona y siembra a mano (DEC-037)
 ├── src/
 │   ├── bootstrap/              loadEnv.js (crea/carga .env), dbProvision.js (DEC-037)
@@ -188,7 +188,8 @@ Cada proyecto tiene un `.env.template` versionado y un `.env` local que no se ve
 | `JWT_REFRESH_EXPIRES_IN` | Vida del refresh token | `7d`; un valor inválido hace fallar el arranque |
 | `PORT`, `APP_NAME` | Puerto de la API; nombre del servicio en el health check (`<APP_NAME>-api`) | `4000`, `template` |
 | `CORS_ORIGINS` | Orígenes permitidos, separados por coma | `http://localhost:3000` |
-| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME`, `SEED_ADMIN_LASTNAME` | Primer usuario (perfil Administrador) si `tbl_users` está vacía | La contraseña se genera sola en el primer arranque de desarrollo |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME`, `SEED_ADMIN_LASTNAME` | Primer usuario (perfil Administrador) de la primera clínica si no tiene usuarios | La contraseña se genera sola en el primer arranque de desarrollo |
+| `SEED_PLATFORM_EMAIL`, `SEED_PLATFORM_PASSWORD` | Primer usuario de la plataforma (crea clínicas, ADR-0015) si la plataforma no tiene usuarios | Opcionales; la contraseña se genera sola en el primer arranque de desarrollo |
 | `LOG_LEVEL` | Nivel de Winston | `http` en desarrollo, `info` en producción |
 | `MAIL_*` | Nodemailer *(al agregar)* | |
 | `NODE_ENV` | `production` en el despliegue | Oculta stacks y mensajes no clasificados; desactiva el aprovisionamiento |

@@ -56,19 +56,28 @@ export const createSession = async (tx, { useId, ip, userAgent }) => {
   return { sid, refreshToken };
 };
 
-/** Sesión viva + usuario activo (lo que exige verifyToken en cada petición). */
+/** Sesión viva + usuario activo en una clínica activa (lo que exige verifyToken en cada petición, ADR-0015). */
 export const findLiveSession = ({ sid, useId }) =>
   prisma.tbl_sessions.findFirst({
     where: {
       ses_key: sid,
       use_id: useId,
       ses_expires_at: { gt: new Date() },
-      tbl_users: { sta_id: ACTIVE_STATUS },
+      tbl_users: { sta_id: ACTIVE_STATUS, tbl_clinics: { sta_id: ACTIVE_STATUS } },
     },
     select: {
       ses_key: true,
       tbl_users: {
-        select: { use_id: true, use_name: true, use_lastname: true, use_email: true, pro_id: true, cli_id: true, use_theme_mode: true },
+        select: {
+          use_id: true,
+          use_name: true,
+          use_lastname: true,
+          use_email: true,
+          pro_id: true,
+          cli_id: true,
+          use_theme_mode: true,
+          use_must_change_password: true,
+        },
       },
     },
   });

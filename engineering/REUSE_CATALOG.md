@@ -81,6 +81,19 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | --- | --- | --- | --- |
 | `renderPrescriptionPdf` | `common/services/pdf.service.js` | Fórmula médica en PDF con `pdfkit`: solo presenta lo que el módulo arma (sin BD ni cálculos) y devuelve el `Buffer`. El carnet de vacunas y `export.service.js` (DEC-027) se suman aquí con la misma forma | `const buffer = await renderPrescriptionPdf({ clinic, number, owner, pet, items, vet, signature, timezone })`; el controller responde `application/pdf` |
 
+### Varias clínicas (ADR-0015)
+
+| Nombre | Dónde | Para qué | Cómo se usa |
+| --- | --- | --- | --- |
+| `CLINIC_SCOPED_MODELS`, `clinicScopeExtension`, `applyClinicScope`, `ClinicScopeError` | `common/services/clinicScope.service.js` | Alcance de clínica central: la extensión de Prisma suma `cli_id` del contexto a toda consulta de un modelo con `cli_id` y falla cerrado sin contexto. Un modelo nuevo con `cli_id` se agrega a la lista ([DEC-045](decisiones/DEC-045-alcance-clinica-central.md)) | Ya montada en `configs/prismaClient.js`; un módulo no la llama |
+| `runInClinicScope`, `currentClinicId` | `common/services/clinicScope.service.js` | Abrir el contexto con la clínica de la sesión (lo hace `verifyToken`) y leerla | Un proceso sin petición (cron, cola): `runInClinicScope(cliId, () => trabajo())` |
+| `runWithoutClinicScope` | `common/services/clinicScope.service.js` | Correr fuera del alcance: solo el área `platform`, el login y el arranque (guardián) | `runWithoutClinicScope(async () => { … })` en `platform/clinics/clinics.service.js` |
+| `requirePlatform` | `common/middlewares/requirePlatform.middleware.js` | El área `platform` solo responde a sesiones de la clínica Plataforma (404 para las demás) | `routes.post("/x", verifyToken, requirePlatform, requirePermission(P.view), …)` |
+| `MUST_CHANGE_PASSWORD` | `common/middlewares/requirePermission.middleware.js` | Mensaje del 403 mientras el usuario tiene contraseña temporal | Lo usa `requirePermission` |
+| `PLATFORM_CLINIC_ID`, `PLATFORM_PROFILE_ID`, `BASE_PROFILE_KEYS` | `common/constants/platform.constants.js` | Clínica y perfil reservados de la plataforma; claves de los perfiles base (`pro_base_key`) | `if (ctx.cliId === PLATFORM_CLINIC_ID) …` |
+| `PLATFORM_ONLY_PERMISSION_IDS`, `isPlatformOnlyPermission`, `clinicAdminPermissionIds`, `PLATFORM_PROFILE_PERMISSION_IDS` | `common/constants/platform.constants.js` | Qué permisos son solo de la plataforma, cuáles recibe el Administrador de una clínica y cuáles el de la plataforma | Semilla, alta de clínicas y asignación de permisos |
+| `BASE_CLINIC_PROFILES`, `ADMIN_PROFILE_NAME`, `ADMIN_PROFILE_DESCRIPTION`, `BASE_VACCINES` | `common/constants/platform.constants.js` | Perfiles base y vacunas con que arranca cada clínica nueva | `platform/clinics/clinics.service.js` (`createClinic`) y `prisma/seed.js` |
+
 ### Permisos
 
 | Nombre | Dónde | Para qué | Cómo se usa |
@@ -155,10 +168,10 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `SubCard` | `ui-component/cards/SubCard.jsx` | Bloque dentro de una página o diálogo | `<SubCard title="Datos">` |
 | `DataTable` | `ui-component/extended/DataTable.jsx` | Tabla paginada y ordenada en el servidor; tarjetas en móvil | Ver `views/security/profiles/ProfilePage.jsx` (`columns` estables) |
 | `TableActions` | `ui-component/extended/TableActions.jsx` | Acciones por fila (botones o menú ⋮, con `confirm`) | `actions={[{ label, icon, tone, onClick, confirm }]}` |
-| `StatusTabs` | `ui-component/extended/StatusTabs.jsx` | Pestañas por estado con conteo | `<StatusTabs value={list.staId} onChange={list.setStaId} counts={list.statusCounts} />` |
+| `StatusTabs` | `ui-component/extended/StatusTabs.jsx` | Pestañas por estado con conteo; `labels` cambia los nombres ("Activas", "Suspendidas") | `<StatusTabs value={list.staId} onChange={list.setStaId} counts={list.statusCounts} />` |
 | `StatusChip` | `ui-component/extended/StatusChip.jsx` | Estado de un registro con color y texto | `<StatusChip staId={row.staId} />` |
 | `FilterButton`, `FilterPopper` | `ui-component/extended/` | Botón Filtros con contador y su panel | `<FilterButton fields={FILTER_FIELDS} filters={filters} />` |
-| `BaseDialog` | `ui-component/extended/BaseDialog.jsx` | Diálogo de edición (no se cierra con clic afuera) | `<BaseDialog open title onClose onSubmit saving>` |
+| `BaseDialog` | `ui-component/extended/BaseDialog.jsx` | Diálogo de edición (no se cierra con clic afuera); `closable={false}` quita cerrar y cancelar (cambio de contraseña obligatorio) | `<BaseDialog open title onClose onSubmit saving>` |
 | `GenericFormSection` | `ui-component/extended/GenericFormSection.jsx` | Campos de formulario declarados en un arreglo (react-hook-form) | `<GenericFormSection fields={[{ name, label, type, rules, grid }]} />` |
 | `LastModifiedCell` | `ui-component/extended/LastModifiedCell.jsx` | Columna "Última modificación" (autor y fecha) | `<LastModifiedCell name={row.updatedByName} date={row.updatedAt} />` |
 | `PermissionsTree`, `collectPermissionIds` | `ui-component/extended/` | Árbol de permisos con selección | Ver `views/security/profiles/components/ProfilePermissionsDialog.jsx` |

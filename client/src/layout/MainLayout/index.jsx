@@ -1,11 +1,14 @@
 // Layout autenticado (estilo "left-sidebar" de Dandelion): sidebar, header flotante, banda de color
 // y el título de la página con sus migas sobre la banda. El menú sale de GET /app/get_menu.
+// Con contraseña temporal (ADR-0015) no se monta la página: solo el cambio obligatorio de contraseña.
 import { useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useMatches } from 'react-router-dom';
 import { Box, Breadcrumbs, Typography, useMediaQuery } from '@mui/material';
 import { getMenuAPI } from 'api/requests/generalApi';
+import useAuth from 'hooks/useAuth';
 import { apiErrorMessage, showError } from 'services/ToastService';
 import { APP_NAME } from 'config';
+import ForcedPasswordChange from 'views/account/ForcedPasswordChange';
 import Decoration from './Decoration';
 import Header from './Header/Header';
 import Sidebar from './Sidebar/Sidebar';
@@ -20,6 +23,8 @@ const findInMenu = (menu, pathname) => {
 
 export default function MainLayout() {
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('lg'));
+  const { user } = useAuth();
+  const mustChangePassword = Boolean(user?.mustChangePassword);
   // Un estado por modo: el del escritorio (ancho completo o mini) no abre el cajón del teléfono.
   // Con uno solo, al pasar de escritorio a teléfono el cajón temporal se montaba abierto un
   // instante y dejaba el body con overflow: hidden (sin scroll) aunque ya no se viera.
@@ -84,9 +89,10 @@ export default function MainLayout() {
               </Breadcrumbs>
             )}
           </Box>
-          <Outlet />
+          {!mustChangePassword && <Outlet />}
         </Box>
       </Box>
+      <ForcedPasswordChange />
     </Box>
   );
 }

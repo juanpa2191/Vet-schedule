@@ -15,6 +15,7 @@ import consultationsUniques from "./clinical/consultations/consultations.uniques
 import vaccinationsUniques from "./clinical/vaccinations/vaccinations.uniques.js";
 import prescriptionsUniques from "./clinical/prescriptions/prescriptions.uniques.js";
 import appointmentsUniques from "./clinical/appointments/appointments.uniques.js";
+import clinicsUniques from "./platform/clinics/clinics.uniques.js";
 
 export const UNIQUES = mergeUniques(
   CORE_UNIQUES,
@@ -31,5 +32,6 @@ export const UNIQUES = mergeUniques(
   consultationsUniques,
   vaccinationsUniques,
   prescriptionsUniques,
-  appointmentsUniques
+  appointmentsUniques,
+  clinicsUniques
 );

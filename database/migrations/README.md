@@ -12,7 +12,7 @@ Estándar completo: [`engineering/standards/DATABASE_STANDARD.md`](../../enginee
 
 | ID | Restricción | Migración |
 | --- | --- | --- |
-| INV-D01 | `uq_profiles_name_active`: nombre de perfil único entre no eliminados | `bdtemplate.sql` |
+| INV-D01 | ~~`uq_profiles_name_active`: nombre de perfil único entre no eliminados~~ Reemplazada por INV-D25 (único por clínica) | `bdtemplate.sql` |
 | INV-D02 | `uq_users_email_active`: correo de usuario único entre no eliminados | `bdtemplate.sql` |
 | INV-D03 | `ck_user_permissions_granted`: una excepción concede (1) o niega (0) | `bdtemplate.sql` |
 | INV-D04 | `ck_users_theme_mode`: tema `light` o `dark` | `bdtemplate.sql` |
@@ -36,3 +36,4 @@ Estándar completo: [`engineering/standards/DATABASE_STANDARD.md`](../../enginee
 | INV-D22 | `tbl_prescriptions_record` y `ck_prescriptions_type` (DOM-08); `uq_prescriptions_clinic_number`: número de fórmula único por clínica; `uq_prescription_items_order` y `ck_prescription_items_quantity` (ADR-0012) | `0021_prescriptions.sql` |
 | INV-D23 | `ck_appointments_type`, `_state`, `_range` (inicio < fin), `_never_deleted`, `_cancelled` (cancelada ⇔ motivo) y `_attended` (atendida ⇔ registro); FK `(cli_id, pet_id)` a la mascota; `uq_appointments_attention`: un registro atiende una sola cita (ADR-0013). El cruce de horarios (DOM-06) no cabe en un `CHECK`: lo garantiza el bloqueo del veterinario | `0023_appointments.sql` |
 | INV-D24 | `ck_appointment_history_action` y `ck_appointment_history_reason`: cancelar lleva motivo | `0023_appointments.sql` |
+| INV-D25 | `tbl_profiles_cli_id` (`cli_id NOT NULL`), `uq_profiles_clinic_name_active` (nombre único por clínica, reemplaza a INV-D01), `uq_profiles_clinic_base_key` y `ck_profiles_base_key`: un perfil base de cada tipo por clínica; `tbl_users_profile` (FK `(cli_id, pro_id)`): usuario y perfil de la misma clínica (ADR-0015) | `0025_multi_clinic.sql` |

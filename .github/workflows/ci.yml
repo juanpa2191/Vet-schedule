@@ -3,7 +3,8 @@
 # lint y compile. Cada job publica un resumen con gráficos en la página de la
 # ejecución (.github/scripts/ci-summary.mjs, DEC-033). El job de base de datos
 # arma una BD vacía con todas las migraciones y comprueba que schema.prisma la
-# describa (DEC-035).
+# describa (DEC-035); después corre las pruebas de aislamiento entre clínicas
+# contra MySQL real (ADR-0015, decisión 3).
 # Instala con `npm ci` sobre los package-lock.json versionados, igual que el
 # servidor de despliegue (npm install). La versión de Node sale del campo
 # "volta" de cada package.json, la misma que en local.
@@ -87,6 +88,23 @@ jobs:
           else
             echo "::error file=server/prisma/schema.prisma::schema.prisma no coincide con las migraciones. Aplica la migración en tu BD de desarrollo y corre 'npx prisma db pull' en server/ (o agrega la migración que falta)."
             echo "❌ schema.prisma no coincide con las migraciones: ver el detalle en el log del paso." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      # Aislamiento entre clínicas (ADR-0015, decisión 3): con la app real y dos clínicas creadas por la
+      # API, un usuario de A nunca lee ni escribe datos de B. Usa su propia base en el mismo MySQL
+      # (test/isolation/ la borra y la arma desde cero en cada corrida), no la de los pasos anteriores.
+      - name: Aislamiento entre clínicas
+        working-directory: server
+        env:
+          DATABASE_URL: mysql://root:ci@127.0.0.1:3306/app_isolation?allowPublicKeyRetrieval=true
+          TZ: UTC
+        run: |
+          if npm run test:isolation -- --ci; then
+            echo "Aislamiento entre clínicas ✅ (test/isolation: una clínica nunca lee ni escribe datos de otra)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error file=server/test/isolation/clinicIsolation.int.test.js::Falló una prueba de aislamiento entre clínicas: ver el detalle en el log del paso."
+            echo "❌ Aislamiento entre clínicas: falló al menos una prueba (ver el log del paso)." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
 

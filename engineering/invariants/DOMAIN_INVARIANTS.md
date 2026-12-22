@@ -15,5 +15,8 @@
 | DOM-09 | Quien cierra un registro clínico es su veterinario responsable y tiene tarjeta profesional | VIGENTE (2026-12-19; cierre de consulta, vacunación y fórmula; la fórmula exige además firma cargada) | Guarda en el service bajo bloqueo | ADR-0009 |
 | DOM-10 | Una mascota fallecida no recibe registros ni citas posteriores a su fallecimiento | VIGENTE (2026-12-19; registros en `createClinicalRecord` y citas en la agenda, bajo el bloqueo de la mascota) | Bloqueo de la mascota + guarda | ADR-0008 |
 | DOM-11 | El número de historia es único por clínica | VIGENTE (2026-12-19) | `UNIQUE (cli_id, pet_record_number)` | ADR-0008 |
+| DOM-12 | Un usuario de una clínica nunca lee ni escribe datos de otra | VIGENTE (2026-12-22) | Extensión de Prisma por clínica (DEC-045), FK compuestas entre raíces, suite `test/isolation/` en el CI | ADR-0015 |
+| DOM-13 | Un usuario y su perfil son de la misma clínica; el perfil Administrador de cada clínica no se elimina ni se desactiva | VIGENTE (2026-12-22) | FK `(cli_id, pro_id)` (`tbl_users_profile`) + guarda en `security/profiles` | ADR-0015 |
+| DOM-14 | Los usuarios de una clínica suspendida no entran ni conservan sesión | VIGENTE (2026-12-22) | `verifyToken` y el login exigen la clínica activa; suspender borra sus sesiones | ADR-0015 |
 
 Las de estructura se listan además en `database/migrations/README.md` con la migración que las declara y se comprueban con el script de verificación de invariantes.

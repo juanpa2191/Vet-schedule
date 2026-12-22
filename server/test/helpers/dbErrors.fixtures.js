@@ -14,9 +14,9 @@ export const uniqueViolation = () =>
     "P2002",
     {
       originalCode: "1062",
-      originalMessage: "Duplicate entry 'Operador' for key 'tbl_profiles.uq_profiles_name_active'",
+      originalMessage: "Duplicate entry 'Operador' for key 'tbl_profiles.uq_profiles_clinic_name_active'",
       kind: "UniqueConstraintViolation",
-      constraint: { index: "uq_profiles_name_active" },
+      constraint: { index: "uq_profiles_clinic_name_active" },
       table: "tbl_profiles",
     },
     { modelName: "tbl_profiles" }

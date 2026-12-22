@@ -7,7 +7,7 @@ jest.unstable_mockModule("../../../../src/common/configs/prismaClient.js", () =>
 const service = await import("../../../../src/modules/security/profiles/profiles.service.js");
 const { payloadHash } = await import("../../../../src/common/services/idempotency.service.js");
 
-const ctx = { useId: testId(1), ip: "::1", operationId: "op" };
+const ctx = { useId: testId(1), cliId: testId(50), ip: "::1", operationId: "op" };
 const KEY = "0b6c3f6e-1b7a-4c1e-9f1e-2a3b4c5d6e7f";
 const profile = (extra = {}) => ({ pro_id: testId(2), pro_name: "Operador", pro_description: null, sta_id: 1, ...extra });
 
@@ -24,6 +24,7 @@ describe("profiles.service (CRUD_STANDARD, paso 6)", () => {
       pro_update_by: testId(1),
       pro_idempotency_key: KEY,
       sta_id: 1,
+      cli_id: testId(50),
     });
   });
 
@@ -69,5 +70,18 @@ describe("profiles.service (CRUD_STANDARD, paso 6)", () => {
     prismaMock.tbl_profiles.findUnique.mockResolvedValue(profile());
     prismaMock.tbl_users.count.mockResolvedValue(2);
     await expect(service.deleteProfile({ proId: testId(2), ctx })).rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining("2 usuarios") });
+  });
+
+  it.each(["ADMIN", "PLATFORM"])("el perfil Administrador (%s) no se elimina ni se desactiva (ADR-0015)", async (baseKey) => {
+    prismaMock.tbl_profiles.findUnique.mockResolvedValue(profile({ pro_base_key: baseKey }));
+    prismaMock.tbl_users.count.mockResolvedValue(0);
+    await expect(service.deleteProfile({ proId: testId(2), ctx })).rejects.toMatchObject({ statusCode: 409 });
+    await expect(service.changeStatusProfile({ proId: testId(2), staId: 2, ctx })).rejects.toMatchObject({ statusCode: 409 });
+  });
+
+  it("los perfiles base Veterinario y Auxiliar sí se pueden eliminar sin usuarios", async () => {
+    prismaMock.tbl_profiles.findUnique.mockResolvedValue(profile({ pro_base_key: "VET" }));
+    prismaMock.tbl_users.count.mockResolvedValue(0);
+    await expect(service.deleteProfile({ proId: testId(2), ctx })).resolves.toEqual({ message: "Perfil eliminado." });
   });
 });

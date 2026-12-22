@@ -1,0 +1,572 @@
+// Aislamiento entre clínicas contra MySQL real (ADR-0015, decisión 3): un usuario de la clínica A nunca
+// lee ni escribe datos de la clínica B. Todo pasa por la API, con la app real, las cookies de sesión y el
+// filtro central de clínica (clinicScope.service.js), como en producción.
+//
+// Corre con `npm run test:isolation` y DATABASE_URL de una base dedicada (se borra en cada corrida).
+import { startTestServer } from "./testServer.js";
+import { createClient, describeResponse, expectStatus, totalRequests } from "./httpClient.js";
+import {
+  NEW_ADMIN_PASSWORD,
+  TINY_PNG,
+  allIdsOf,
+  clinicBody,
+  createClinicThroughPlatform,
+  dateOnlyDaysAgo,
+  plusMinutes,
+  seedClinicData,
+  tomorrowAtUtc,
+} from "./clinicFixtures.js";
+
+const ITEMS = [{ drug: "Ibuprofeno", dose: "100 mg", frequency: "cada 8 horas", duration: "3 días" }];
+
+let server;
+let platform;
+const clients = {};
+const clinics = {};
+const firstLogin = {};
+
+/** Ids de `ids` que aparecen en la respuesta. */
+const leakedIds = (body, ids) => {
+  const text = JSON.stringify(body);
+  return ids.filter((id) => text.includes(id));
+};
+
+/** Rango de la agenda que cubre la cita de mañana. */
+const agendaRange = () => ({ from: new Date(Date.now() - 86_400_000).toISOString(), to: new Date(Date.now() + 7 * 86_400_000).toISOString() });
+
+/** Primer ingreso del administrador de una clínica nueva: contraseña temporal → 403 → cambio → 200. */
+const activateClinicAdmin = async (label, created) => {
+  const client = createClient(server.baseUrl, `administrador ${label}`);
+  const login = await client.login(created.adminEmail, created.temporaryPassword);
+  const session = await client.get("/auth/verify_token");
+  const beforeChange = await client.post("/clinical/owners/pagination_owners", {});
+  const change = await client.put("/auth/update_password", { currentPassword: created.temporaryPassword, newPassword: NEW_ADMIN_PASSWORD });
+  const afterChange = await client.post("/clinical/owners/pagination_owners", {});
+  firstLogin[label] = {
+    login: login.status,
+    mustChangePassword: session.body?.user?.mustChangePassword,
+    beforeChange: beforeChange.status,
+    change: change.status,
+    afterChange: afterChange.status,
+  };
+  return client;
+};
+
+beforeAll(async () => {
+  server = await startTestServer();
+  platform = createClient(server.baseUrl, "plataforma");
+  expectStatus(await platform.login(process.env.SEED_PLATFORM_EMAIL, process.env.SEED_PLATFORM_PASSWORD), 200, "login de la plataforma");
+
+  const createdA = await createClinicThroughPlatform(platform, "A", "900111222");
+  const createdB = await createClinicThroughPlatform(platform, "B", "900333444");
+
+  clients.A = await activateClinicAdmin("A", createdA);
+  clients.B = await activateClinicAdmin("B", createdB);
+
+  clinics.A = { ...(await seedClinicData(clients.A, "A")), cliId: createdA.cliId, adminEmail: createdA.adminEmail };
+  clinics.B = { ...(await seedClinicData(clients.B, "B")), cliId: createdB.cliId, adminEmail: createdB.adminEmail };
+});
+
+afterAll(async () => {
+  await server?.close();
+});
+
+describe("Alta de clínicas por la plataforma", () => {
+  test.each(["A", "B"])("el primer administrador de %s entra con la contraseña temporal y no usa rutas de negocio hasta cambiarla", (label) => {
+    expect(firstLogin[label]).toEqual({ login: 200, mustChangePassword: true, beforeChange: 403, change: 200, afterChange: 200 });
+  });
+
+  test("los consecutivos son de cada clínica: la primera mascota y la primera fórmula de cada una son la número 1", () => {
+    expect([clinics.A.petRecordNumber, clinics.B.petRecordNumber]).toEqual([1, 1]);
+    expect([clinics.A.prescriptionNumber, clinics.B.prescriptionNumber]).toEqual([1, 1]);
+  });
+
+  test("cada clínica recibe perfiles y vacunas base propios, con ids distintos", () => {
+    expect(leakedIds(clinics.A.baseProfileIds, clinics.B.baseProfileIds)).toEqual([]);
+    expect(leakedIds(clinics.A.baseVaccineIds, clinics.B.baseVaccineIds)).toEqual([]);
+    expect(clinics.A.baseVaccineIds.length).toBeGreaterThan(1);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Listados y selectores. `call(client, X)` lista como `client` usando los ids de la clínica X en los
+// filtros; `own` son los ids de X que el listado debe traer cuando lo pide la propia X.
+// ---------------------------------------------------------------------------------------------
+const LISTS = [
+  { name: "propietarios", call: (c) => c.post("/clinical/owners/pagination_owners", {}), own: ["ownId"] },
+  { name: "selector de propietarios", call: (c) => c.get("/clinical/owners/get_owners_select"), own: ["ownId"] },
+  { name: "mascotas", call: (c) => c.post("/clinical/pets/pagination_pets", {}), own: ["petId", "ownId"] },
+  {
+    name: "historia clínica",
+    call: (c) => c.post("/clinical/clinicalRecords/pagination_clinical_records", {}),
+    own: ["consultationId", "closedConsultationId", "vaccinationId", "prescriptionId"],
+  },
+  { name: "mis registros abiertos", call: (c) => c.get("/clinical/clinicalRecords/get_my_open_clinical_records"), own: ["consultationId", "prescriptionId"] },
+  { name: "selector de veterinarios", call: (c) => c.get("/clinical/clinicalRecords/get_vets_select"), own: ["vetUseId", "adminUseId"] },
+  { name: "agenda", call: (c) => c.get("/clinical/appointments/get_appointments", agendaRange()), own: ["aptId"] },
+  { name: "usuarios", call: (c) => c.post("/security/users/pagination_users", {}), own: ["vetUseId", "adminUseId"] },
+  { name: "perfiles", call: (c) => c.post("/security/profiles/pagination_profiles", {}), own: ["proId", "vetProId", "adminProId"] },
+  { name: "selector de perfiles", call: (c) => c.get("/security/profiles/get_profiles_select"), own: ["proId", "vetProId"] },
+  { name: "vacunas de la clínica", call: (c) => c.post("/admin/vaccines/pagination_vaccines", {}), own: ["vcnId"] },
+  { name: "selector de vacunas", call: (c) => c.get("/admin/vaccines/get_vaccines_select"), own: ["vcnId"] },
+  { name: "datos de la clínica", call: (c) => c.get("/admin/clinicSettings/get_clinic_settings"), own: ["cliId"] },
+  { name: "menú", call: (c) => c.get("/app/get_menu"), own: [] },
+  // Con los ids de X en los filtros: a la otra clínica no le deben abrir nada.
+  { name: "curva de peso de la mascota", call: (c, X) => c.get("/clinical/consultations/get_pet_weight_history", { petId: X.petId }), own: ["closedConsultationId"] },
+  { name: "carnet de vacunas de la mascota", call: (c, X) => c.get("/clinical/vaccinations/get_pet_vaccinations", { petId: X.petId }), own: ["vaccinationId"] },
+  { name: "próximas citas de la mascota", call: (c, X) => c.get("/clinical/appointments/get_pet_upcoming_appointments", { petId: X.petId }), own: ["aptId"] },
+  { name: "consultas de origen de una fórmula", call: (c, X) => c.get("/clinical/prescriptions/get_prescription_origins", { petId: X.petId }), own: ["consultationId"] },
+  {
+    name: "historia clínica filtrada por mascota",
+    call: (c, X) => c.post("/clinical/clinicalRecords/pagination_clinical_records", { petId: X.petId }),
+    own: ["consultationId", "vaccinationId", "prescriptionId"],
+  },
+  { name: "mascotas filtradas por propietario", call: (c, X) => c.post("/clinical/pets/pagination_pets", { ownId: X.ownId }), own: ["petId"] },
+  { name: "agenda filtrada por veterinario", call: (c, X) => c.get("/clinical/appointments/get_appointments", { ...agendaRange(), vetId: X.vetUseId }), own: ["aptId"] },
+  { name: "agenda filtrada por mascota", call: (c, X) => c.get("/clinical/appointments/get_appointments", { ...agendaRange(), petId: X.petId }), own: ["aptId"] },
+  { name: "usuarios filtrados por perfil", call: (c, X) => c.post("/security/users/pagination_users", { proId: X.vetProId }), own: ["vetUseId"] },
+  { name: "perfiles filtrados por id", call: (c, X) => c.post("/security/profiles/pagination_profiles", { proId: X.proId }), own: ["proId"] },
+  { name: "selector de propietarios con includeId", call: (c, X) => c.get("/clinical/owners/get_owners_select", { includeId: X.ownId }), own: ["ownId"] },
+  { name: "selector de perfiles con includeId", call: (c, X) => c.get("/security/profiles/get_profiles_select", { includeId: X.proId }), own: ["proId"] },
+  { name: "selector de vacunas con includeId", call: (c, X) => c.get("/admin/vaccines/get_vaccines_select", { includeId: X.vcnId }), own: ["vcnId"] },
+];
+
+describe("Control positivo: cada clínica ve lo suyo", () => {
+  const cases = LISTS.filter((list) => list.own.length > 0).flatMap((list) => ["A", "B"].map((label) => [list.name, label, list]));
+  test.each(cases)("%s: la clínica %s ve sus propios datos", async (_name, label, list) => {
+    const res = await list.call(clients[label], clinics[label]);
+    expectStatus(res, 200, `${list.name} como ${label}`);
+    const expected = list.own.map((key) => clinics[label][key]);
+    expect(leakedIds(res.body, expected)).toEqual(expected);
+  });
+});
+
+describe("Listados y selectores: una clínica nunca ve ids de la otra", () => {
+  const cases = LISTS.flatMap((list) =>
+    [
+      ["A", "B"],
+      ["B", "A"],
+    ].map(([viewer, other]) => [list.name, viewer, other, list])
+  );
+  test.each(cases)("%s: la clínica %s no ve nada de %s, ni filtrando por sus ids", async (_name, viewer, other, list) => {
+    const res = await list.call(clients[viewer], clinics[other]);
+    expect([200, 404]).toContain(res.status);
+    expect(leakedIds(res.body, allIdsOf(clinics[other]))).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Detalle por id. `ownStatus`: lo que responde a la propia clínica (control positivo).
+// ---------------------------------------------------------------------------------------------
+const DETAILS = [
+  { name: "propietario", call: (c, X) => c.get("/clinical/owners/get_owner", { ownId: X.ownId }) },
+  { name: "mascota", call: (c, X) => c.get("/clinical/pets/get_pet", { petId: X.petId }) },
+  { name: "registro clínico (consulta)", call: (c, X) => c.get("/clinical/clinicalRecords/get_clinical_record", { clrId: X.consultationId }) },
+  { name: "registro clínico (vacunación)", call: (c, X) => c.get("/clinical/clinicalRecords/get_clinical_record", { clrId: X.vaccinationId }) },
+  { name: "registro clínico (fórmula)", call: (c, X) => c.get("/clinical/clinicalRecords/get_clinical_record", { clrId: X.prescriptionId }) },
+  { name: "consulta abierta", call: (c, X) => c.get("/clinical/consultations/get_consultation", { clrId: X.consultationId }) },
+  { name: "consulta cerrada", call: (c, X) => c.get("/clinical/consultations/get_consultation", { clrId: X.closedConsultationId }) },
+  { name: "vacunación", call: (c, X) => c.get("/clinical/vaccinations/get_vaccination", { clrId: X.vaccinationId }) },
+  { name: "fórmula", call: (c, X) => c.get("/clinical/prescriptions/get_prescription", { clrId: X.prescriptionId }) },
+  // La fórmula está abierta: a su clínica le responde 409 (solo se imprime cerrada); a la otra, 404.
+  { name: "PDF de la fórmula", call: (c, X) => c.get("/clinical/prescriptions/get_prescription_pdf", { clrId: X.prescriptionId }), ownStatus: 409 },
+  { name: "cita", call: (c, X) => c.get("/clinical/appointments/get_appointment", { aptId: X.aptId }) },
+  { name: "próxima dosis sugerida de una vacuna", call: (c, X) => c.get("/clinical/vaccinations/preview_next_dose", { vaccineId: X.vcnId }) },
+  { name: "vacuna del catálogo", call: (c, X) => c.get("/admin/vaccines/get_vaccine", { vcnId: X.vcnId }) },
+  { name: "usuario veterinario", call: (c, X) => c.get("/security/users/get_user", { useId: X.vetUseId }) },
+  { name: "usuario administrador", call: (c, X) => c.get("/security/users/get_user", { useId: X.adminUseId }) },
+  { name: "firma del usuario", call: (c, X) => c.get("/security/users/get_user_signature", { useId: X.vetUseId }) },
+  { name: "perfil propio", call: (c, X) => c.get("/security/profiles/get_profile", { proId: X.proId }) },
+  { name: "perfil Administrador", call: (c, X) => c.get("/security/profiles/get_profile", { proId: X.adminProId }) },
+  { name: "permisos del perfil", call: (c, X) => c.get("/security/permissions/get_profile_permissions", { proId: X.proId }) },
+  { name: "permisos del perfil Administrador", call: (c, X) => c.get("/security/permissions/get_profile_permissions", { proId: X.adminProId }) },
+  { name: "permisos del usuario", call: (c, X) => c.get("/security/permissions/get_user_permissions", { useId: X.vetUseId }) },
+];
+
+describe("Detalle: un id de B responde 404 a A", () => {
+  test.each(DETAILS.map((detail) => [detail.name, detail]))("%s", async (_name, detail) => {
+    const own = await detail.call(clients.B, clinics.B);
+    expect({ status: own.status }).toEqual({ status: detail.ownStatus ?? 200 });
+
+    const res = await detail.call(clients.A, clinics.B);
+    expect({ what: describeResponse(`${detail.name} de B como A`, res), status: res.status }).toEqual(expect.objectContaining({ status: 404 }));
+    expect(leakedIds(res.body, allIdsOf(clinics.B))).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Escrituras de A con ids de B. Cuerpos válidos (un 400 de validación no prueba nada): las referencias
+// que no son el objetivo apuntan a datos de A. `call(client, own, target)`: own = A, target = B.
+// ---------------------------------------------------------------------------------------------
+const MUTATIONS = [
+  // Propietarios
+  {
+    name: "editar el propietario",
+    call: (c, own, t) =>
+      c.post("/clinical/owners/save_owner", { ownId: t.ownId, documentType: "CC", documentNumber: "55667788", name: "Cambiado por A", mobile: "3009998877" }),
+  },
+  { name: "registrar consentimiento", call: (c, own, t) => c.post("/clinical/owners/save_consent", { ownId: t.ownId, method: "DIGITAL_FORM" }) },
+  { name: "revocar consentimiento", call: (c, own, t) => c.put("/clinical/owners/revoke_consent", { ownId: t.ownId, reason: "Revocado desde otra clínica" }) },
+  { name: "desactivar el propietario", call: (c, own, t) => c.put("/clinical/owners/change_status_owner", { ownId: t.ownId, staId: 2 }) },
+  { name: "eliminar el propietario", call: (c, own, t) => c.put("/clinical/owners/delete_owner", { ownId: t.ownId }) },
+  // Mascotas
+  {
+    name: "editar la mascota",
+    call: (c, own, t) => c.post("/clinical/pets/save_pet", { petId: t.petId, ownId: own.ownId, name: "Cambiado por A", speciesOther: "Felino" }),
+  },
+  { name: "registrar el fallecimiento", call: (c, own, t) => c.put("/clinical/pets/set_deceased_pet", { petId: t.petId, deceasedAt: dateOnlyDaysAgo(1) }) },
+  { name: "desactivar la mascota", call: (c, own, t) => c.put("/clinical/pets/change_status_pet", { petId: t.petId, staId: 2 }) },
+  { name: "eliminar la mascota", call: (c, own, t) => c.put("/clinical/pets/delete_pet", { petId: t.petId }) },
+  // Historia clínica
+  ...["consultationId", "closedConsultationId", "vaccinationId", "prescriptionId"].map((key) => ({
+    name: `anular el registro clínico (${key})`,
+    call: (c, own, t) => c.put("/clinical/clinicalRecords/void_clinical_record", { clrId: t[key], reason: "Anulación desde otra clínica" }),
+  })),
+  // Consulta
+  { name: "editar la consulta abierta", call: (c, own, t) => c.post("/clinical/consultations/save_consultation", { clrId: t.consultationId, reason: "Cambiado por A" }) },
+  { name: "cerrar la consulta", call: (c, own, t) => c.put("/clinical/consultations/close_consultation", { clrId: t.consultationId }) },
+  {
+    name: "cerrar la consulta agendando el control",
+    call: (c, own, t) => c.put("/clinical/consultations/close_consultation", { clrId: t.consultationId, control: { start: tomorrowAtUtc(17) } }),
+  },
+  {
+    name: "corregir la consulta cerrada",
+    call: (c, own, t) =>
+      c.put("/clinical/consultations/correct_consultation", {
+        clrId: t.closedConsultationId,
+        correctionReason: "Corrección desde otra clínica",
+        reason: "Cambiado por A",
+        weightKg: 13,
+        presumptiveDiagnosis: "Cambiado por A",
+      }),
+  },
+  // Vacunación
+  { name: "editar la vacunación", call: (c, own, t) => c.post("/clinical/vaccinations/save_vaccination", { clrId: t.vaccinationId, vaccineOther: "Otra", lot: "X-1" }) },
+  { name: "cerrar la vacunación", call: (c, own, t) => c.put("/clinical/vaccinations/close_vaccination", { clrId: t.vaccinationId }) },
+  {
+    name: "corregir la vacunación",
+    call: (c, own, t) =>
+      c.put("/clinical/vaccinations/correct_vaccination", { clrId: t.vaccinationId, correctionReason: "Corrección desde otra clínica", vaccineOther: "Otra", lot: "X-2" }),
+  },
+  // Fórmula
+  {
+    name: "editar la fórmula",
+    call: (c, own, t) => c.post("/clinical/prescriptions/save_prescription", { clrId: t.prescriptionId, diagnosis: "Cambiado por A", items: ITEMS }),
+  },
+  { name: "cerrar la fórmula", call: (c, own, t) => c.put("/clinical/prescriptions/close_prescription", { clrId: t.prescriptionId }) },
+  {
+    name: "corregir la fórmula",
+    call: (c, own, t) =>
+      c.put("/clinical/prescriptions/correct_prescription", {
+        clrId: t.prescriptionId,
+        correctionReason: "Corrección desde otra clínica",
+        diagnosis: "Cambiado por A",
+        items: ITEMS,
+      }),
+  },
+  // Agenda
+  {
+    name: "reprogramar la cita",
+    call: (c, own, t) => {
+      const start = tomorrowAtUtc(19);
+      return c.post("/clinical/appointments/save_appointment", { aptId: t.aptId, vetId: own.vetUseId, type: "CONTROL", start, end: plusMinutes(start, 30) });
+    },
+  },
+  { name: "confirmar la cita", call: (c, own, t) => c.put("/clinical/appointments/confirm_appointment", { aptId: t.aptId }) },
+  { name: "marcar inasistencia", call: (c, own, t) => c.put("/clinical/appointments/mark_no_show_appointment", { aptId: t.aptId }) },
+  { name: "cancelar la cita", call: (c, own, t) => c.put("/clinical/appointments/cancel_appointment", { aptId: t.aptId, reason: "Cancelada desde otra clínica" }) },
+  { name: "atender la cita (consulta)", call: (c, own, t) => c.put("/clinical/appointments/attend_appointment", { aptId: t.aptId }) },
+  {
+    name: "atender la cita (vacunación)",
+    call: (c, own, t) => c.put("/clinical/appointments/attend_appointment", { aptId: t.aptId, vaccination: { vaccineOther: "Rabia" } }),
+  },
+  // Catálogo de vacunas de la clínica
+  { name: "editar la vacuna", call: (c, own, t) => c.post("/admin/vaccines/save_vaccine", { vcnId: t.vcnId, name: "Cambiada por A", boosterDays: 30 }) },
+  { name: "desactivar la vacuna", call: (c, own, t) => c.put("/admin/vaccines/change_status_vaccine", { vcnId: t.vcnId, staId: 2 }) },
+  { name: "eliminar la vacuna", call: (c, own, t) => c.put("/admin/vaccines/delete_vaccine", { vcnId: t.vcnId }) },
+  // Usuarios
+  {
+    name: "editar el usuario",
+    call: (c, own, t) =>
+      c.post("/security/users/save_user", {
+        useId: t.vetUseId,
+        name: "Cambiado",
+        lastname: "Por A",
+        email: "cambiado.por.a@aislamiento.test",
+        proId: own.vetProId,
+        professionalCard: "TP-CAMBIADA",
+      }),
+  },
+  {
+    name: "cambiar la contraseña del administrador",
+    call: (c, own, t) =>
+      c.post("/security/users/save_user", {
+        useId: t.adminUseId,
+        name: "Admin",
+        lastname: "Clínica B",
+        email: t.adminEmail,
+        proId: own.adminProId,
+        password: "Robada12345",
+      }),
+  },
+  { name: "desactivar el usuario", call: (c, own, t) => c.put("/security/users/change_status_user", { useId: t.vetUseId, staId: 2 }) },
+  { name: "desactivar al administrador", call: (c, own, t) => c.put("/security/users/change_status_user", { useId: t.adminUseId, staId: 2 }) },
+  { name: "cargar la firma del usuario", call: (c, own, t) => c.put("/security/users/save_user_signature", { useId: t.vetUseId, image: TINY_PNG }) },
+  { name: "eliminar el usuario", call: (c, own, t) => c.put("/security/users/delete_user", { useId: t.vetUseId }) },
+  // Perfiles y permisos
+  { name: "editar el perfil", call: (c, own, t) => c.post("/security/profiles/save_profile", { proId: t.proId, name: "Cambiado por A" }) },
+  { name: "editar el perfil Administrador", call: (c, own, t) => c.post("/security/profiles/save_profile", { proId: t.adminProId, name: "Cambiado por A" }) },
+  { name: "desactivar el perfil", call: (c, own, t) => c.put("/security/profiles/change_status_profile", { proId: t.proId, staId: 2 }) },
+  { name: "eliminar el perfil", call: (c, own, t) => c.put("/security/profiles/delete_profile", { proId: t.proId }) },
+  { name: "guardar permisos del perfil", call: (c, own, t) => c.put("/security/permissions/save_profile_permissions", { proId: t.proId, perIds: [1] }) },
+  {
+    name: "quitar permisos al perfil Administrador",
+    call: (c, own, t) => c.put("/security/permissions/save_profile_permissions", { proId: t.adminProId, perIds: [1] }),
+  },
+  { name: "guardar permisos del usuario", call: (c, own, t) => c.put("/security/permissions/save_user_permissions", { useId: t.vetUseId, perIds: [1] }) },
+];
+
+// Crear en A con una referencia a B: el servidor la rechaza (400 o 404) y no crea nada.
+const CROSS_REFERENCES = [
+  {
+    name: "mascota con propietario de B",
+    call: (c, own, t) => c.post("/clinical/pets/save_pet", { ownId: t.ownId, name: "Intrusa", speciesOther: "Canino" }, { idempotencyKey: true }),
+  },
+  {
+    name: "consulta para una mascota de B",
+    call: (c, own, t) => c.post("/clinical/consultations/save_consultation", { petId: t.petId, reason: "Intrusa" }, { idempotencyKey: true }),
+  },
+  {
+    name: "vacunación con una vacuna de B",
+    call: (c, own, t) => c.post("/clinical/vaccinations/save_vaccination", { petId: own.petId, vaccineId: t.vcnId }, { idempotencyKey: true }),
+  },
+  {
+    name: "vacunación con un veterinario de B",
+    call: (c, own, t) => c.post("/clinical/vaccinations/save_vaccination", { petId: own.petId, vaccineOther: "Rabia", vetId: t.vetUseId }, { idempotencyKey: true }),
+  },
+  {
+    name: "fórmula con una consulta de origen de B",
+    call: (c, own, t) =>
+      c.post("/clinical/prescriptions/save_prescription", { petId: own.petId, consultationId: t.consultationId, items: ITEMS }, { idempotencyKey: true }),
+  },
+  {
+    name: "cita para una mascota de B",
+    call: (c, own, t) => {
+      const start = tomorrowAtUtc(20);
+      return c.post(
+        "/clinical/appointments/save_appointment",
+        { petId: t.petId, vetId: own.vetUseId, type: "CONSULTATION", start, end: plusMinutes(start, 30) },
+        { idempotencyKey: true }
+      );
+    },
+  },
+  {
+    name: "cita con un veterinario de B",
+    call: (c, own, t) => {
+      const start = tomorrowAtUtc(20);
+      return c.post(
+        "/clinical/appointments/save_appointment",
+        { petId: own.petId, vetId: t.vetUseId, type: "CONSULTATION", start, end: plusMinutes(start, 30) },
+        { idempotencyKey: true }
+      );
+    },
+  },
+  {
+    name: "usuario con un perfil de B",
+    call: (c, own, t) =>
+      c.post(
+        "/security/users/save_user",
+        { name: "Intruso", lastname: "De A", email: "intruso@aislamiento.test", proId: t.vetProId, password: "Intruso12345" },
+        { idempotencyKey: true }
+      ),
+  },
+];
+
+/** Lecturas de B que deben quedar idénticas después de todos los intentos de A. */
+const SNAPSHOTS = [
+  ...DETAILS.filter((detail) => !detail.ownStatus),
+  ...LISTS.filter((list) => list.own.length > 0),
+  { name: "carnet de vacunas", call: (c, X) => c.get("/clinical/vaccinations/get_pet_vaccinations", { petId: X.petId }) },
+];
+
+const readAll = (client, clinic) =>
+  Promise.all(
+    SNAPSHOTS.map(async (snapshot) => {
+      const res = await snapshot.call(client, clinic);
+      return { name: snapshot.name, status: res.status, body: res.body };
+    })
+  );
+
+describe("Escrituras: A no cambia nada de B", () => {
+  let before;
+
+  beforeAll(async () => {
+    before = await readAll(clients.B, clinics.B);
+  });
+
+  test.each(MUTATIONS.map((mutation) => [mutation.name, mutation]))("%s con el id de B responde 404", async (_name, mutation) => {
+    const res = await mutation.call(clients.A, clinics.A, clinics.B);
+    expect({ what: describeResponse(`${mutation.name} (B) como A`, res), status: res.status }).toEqual(expect.objectContaining({ status: 404 }));
+    expect(leakedIds(res.body, allIdsOf(clinics.B))).toEqual([]);
+  });
+
+  test.each(CROSS_REFERENCES.map((reference) => [reference.name, reference]))("crear en A una %s se rechaza", async (_name, reference) => {
+    const res = await reference.call(clients.A, clinics.A, clinics.B);
+    expect({ what: describeResponse(`${reference.name} como A`, res), rejected: [400, 404].includes(res.status) }).toEqual(
+      expect.objectContaining({ rejected: true })
+    );
+    expect(leakedIds(res.body, allIdsOf(clinics.B))).toEqual([]);
+  });
+
+  test("reusar en A la clave de idempotencia con la que B creó su propietario no devuelve el propietario de B", async () => {
+    // Control positivo: B repite su alta con la misma clave y el mismo contenido, y recibe su propio propietario.
+    const replay = await clients.B.post(
+      "/clinical/owners/save_owner",
+      { documentType: "CC", documentNumber: "10203040", name: "Propietario B", mobile: "3001234567", consent: { method: "PAPER_SIGNED" } },
+      { idempotencyKey: clinics.B.keys.owner }
+    );
+    expect(expectStatus(replay, [200, 201], "repetición del alta de B").ownId).toBe(clinics.B.ownId);
+
+    const res = await clients.A.post(
+      "/clinical/owners/save_owner",
+      { documentType: "CC", documentNumber: "11223344", name: "Propietario con clave ajena", mobile: "3001234567", consent: { method: "PAPER_SIGNED" } },
+      { idempotencyKey: clinics.B.keys.owner }
+    );
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(leakedIds(res.body, allIdsOf(clinics.B))).toEqual([]);
+  });
+
+  test("después de todos los intentos de A, lo que lee B es idéntico a lo de antes", async () => {
+    const after = await readAll(clients.B, clinics.B);
+    expect(after).toEqual(before);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Un cliId en el body se ignora: la clínica sale de la sesión (ADR-0015, decisión 2; DEC-005).
+// ---------------------------------------------------------------------------------------------
+const BODY_CLINIC_CASES = [
+  {
+    name: "propietario",
+    create: (c, cliId) =>
+      c.post(
+        "/clinical/owners/save_owner",
+        { cliId, documentType: "CC", documentNumber: "99887766", name: "Propietario con cliId ajeno", mobile: "3001112233", consent: { method: "PAPER_SIGNED" } },
+        { idempotencyKey: true }
+      ),
+    id: "ownId",
+    read: (c, id) => c.get("/clinical/owners/get_owner", { ownId: id }),
+    list: (c) => c.post("/clinical/owners/pagination_owners", {}),
+  },
+  {
+    name: "mascota",
+    create: (c, cliId, own) =>
+      c.post("/clinical/pets/save_pet", { cliId, ownId: own.ownId, name: "Mascota con cliId ajeno", speciesOther: "Felino" }, { idempotencyKey: true }),
+    id: "petId",
+    read: (c, id) => c.get("/clinical/pets/get_pet", { petId: id }),
+    list: (c) => c.post("/clinical/pets/pagination_pets", {}),
+  },
+  {
+    name: "vacuna",
+    create: (c, cliId) => c.post("/admin/vaccines/save_vaccine", { cliId, name: "Vacuna con cliId ajeno" }, { idempotencyKey: true }),
+    id: "vcnId",
+    read: (c, id) => c.get("/admin/vaccines/get_vaccine", { vcnId: id }),
+    list: (c) => c.post("/admin/vaccines/pagination_vaccines", {}),
+  },
+  {
+    name: "perfil",
+    create: (c, cliId) => c.post("/security/profiles/save_profile", { cliId, name: "Perfil con cliId ajeno" }, { idempotencyKey: true }),
+    id: "proId",
+    read: (c, id) => c.get("/security/profiles/get_profile", { proId: id }),
+    list: (c) => c.post("/security/profiles/pagination_profiles", {}),
+  },
+];
+
+describe("Un cliId en el body se ignora", () => {
+  test.each(BODY_CLINIC_CASES.map((item) => [item.name, item]))("%s creado por A con el cliId de B queda en A", async (_name, item) => {
+    const created = expectStatus(await item.create(clients.A, clinics.B.cliId, clinics.A), [200, 201], `crear ${item.name} con cliId de B`);
+    const id = created[item.id];
+    expect(typeof id).toBe("string");
+
+    expect((await item.read(clients.A, id)).status).toBe(200);
+    expect((await item.read(clients.B, id)).status).toBe(404);
+    const listB = await item.list(clients.B);
+    expect(listB.status).toBe(200);
+    expect(leakedIds(listB.body, [id])).toEqual([]);
+  });
+
+  test("A guarda los datos de su clínica con el cliId de B: cambia A y B queda igual", async () => {
+    const beforeB = await clients.B.get("/admin/clinicSettings/get_clinic_settings");
+    const res = await clients.A.put("/admin/clinicSettings/save_clinic_settings", { ...clinicBody("A editada", "900111222"), cliId: clinics.B.cliId });
+    expectStatus(res, 200, "guardar los datos de la clínica");
+
+    const settingsA = expectStatus(await clients.A.get("/admin/clinicSettings/get_clinic_settings"), 200, "datos de A");
+    expect(settingsA).toEqual(expect.objectContaining({ cliId: clinics.A.cliId, name: "Clínica A editada" }));
+    expect(await clients.B.get("/admin/clinicSettings/get_clinic_settings")).toEqual(beforeB);
+  });
+});
+
+describe("Área de la plataforma", () => {
+  const PLATFORM_ROUTES = [
+    { name: "listar clínicas", call: (c) => c.post("/platform/clinics/pagination_clinics", {}) },
+    { name: "ver una clínica", call: (c) => c.get("/platform/clinics/get_clinic", { cliId: clinics.B.cliId }) },
+    { name: "editar una clínica", call: (c) => c.put("/platform/clinics/update_clinic", { cliId: clinics.B.cliId, ...clinicBody("B", "900333444") }) },
+    { name: "suspender una clínica", call: (c) => c.put("/platform/clinics/change_status_clinic", { cliId: clinics.B.cliId, staId: 2 }) },
+    {
+      name: "crear una clínica",
+      call: (c) =>
+        c.post(
+          "/platform/clinics/create_clinic",
+          { ...clinicBody("Intrusa", "900555666"), adminName: "X", adminLastname: "Y", adminEmail: "intrusa@aislamiento.test" },
+          { idempotencyKey: true }
+        ),
+    },
+  ];
+
+  test.each(PLATFORM_ROUTES.map((route) => [route.name, route]))("el administrador de A no ve el área: %s responde 404", async (_name, route) => {
+    const res = await route.call(clients.A);
+    expect({ what: describeResponse(route.name, res), status: res.status }).toEqual(expect.objectContaining({ status: 404 }));
+  });
+
+  test.each([
+    [901, "crear clínicas (plataforma)"],
+    [111, "crear especies (solo la plataforma gestiona el catálogo)"],
+  ])("A no puede darle a un perfil suyo el permiso %i, %s: 400", async (perId) => {
+    const res = await clients.A.put("/security/permissions/save_profile_permissions", { proId: clinics.A.proId, perIds: [1, perId] });
+    expect({ what: describeResponse(`permiso ${perId}`, res), status: res.status }).toEqual(expect.objectContaining({ status: 400 }));
+  });
+
+  test("la plataforma no lee datos clínicos de una clínica", async () => {
+    const owner = await platform.get("/clinical/owners/get_owner", { ownId: clinics.B.ownId });
+    expect([403, 404]).toContain(owner.status);
+    const owners = await platform.post("/clinical/owners/pagination_owners", {});
+    expect([403, 404]).toContain(owners.status);
+    const clinicList = expectStatus(await platform.post("/platform/clinics/pagination_clinics", {}), 200, "clínicas de la plataforma");
+    expect(leakedIds(clinicList.results, [clinics.B.cliId, clinics.A.cliId])).toEqual([clinics.B.cliId, clinics.A.cliId]);
+    const clinical = [clinics.B.ownId, clinics.B.petId, clinics.B.consultationId, clinics.B.aptId, clinics.A.ownId, clinics.A.petId];
+    expect(leakedIds(clinicList, clinical)).toEqual([]);
+  });
+});
+
+describe("Suspensión de una clínica", () => {
+  test("suspender B cierra sus sesiones e impide su ingreso; A sigue igual; al reactivarla vuelve a entrar con sus datos", async () => {
+    expectStatus(await platform.put("/platform/clinics/change_status_clinic", { cliId: clinics.B.cliId, staId: 2 }), 200, "suspender B");
+
+    expect((await clients.B.post("/clinical/owners/pagination_owners", {})).status).toBe(401);
+    const blocked = createClient(server.baseUrl, "B suspendida");
+    expect((await blocked.login(clinics.B.adminEmail, NEW_ADMIN_PASSWORD)).status).toBe(401);
+    expect((await clients.A.post("/clinical/owners/pagination_owners", {})).status).toBe(200);
+
+    expectStatus(await platform.put("/platform/clinics/change_status_clinic", { cliId: clinics.B.cliId, staId: 1 }), 200, "reactivar B");
+
+    const again = createClient(server.baseUrl, "B reactivada");
+    expectStatus(await again.login(clinics.B.adminEmail, NEW_ADMIN_PASSWORD), 200, "login de B reactivada");
+    expectStatus(await again.get("/clinical/owners/get_owner", { ownId: clinics.B.ownId }), 200, "propietario de B tras reactivar");
+  });
+});
+
+// El límite general de /api es de 1000 peticiones cada 5 minutos por IP (rateLimit.middleware.js) y aquí
+// todas salen de 127.0.0.1. Si la suite crece hasta acercarse, las pruebas empezarían a fallar con 429.
+test("la corrida completa queda por debajo del límite de peticiones de la API", () => {
+  expect(totalRequests()).toBeLessThan(900);
+});

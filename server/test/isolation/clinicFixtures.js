@@ -1,0 +1,231 @@
+// Datos de las pruebas de aislamiento, creados por la API como lo haría cada clínica: la plataforma da
+// de alta la clínica y su primer administrador, y ese administrador registra datos en cada módulo.
+// Así cada fila nace con el cli_id que pone el servidor, nunca uno escrito a mano en la BD.
+import { randomUUID } from "node:crypto";
+import { nitCheckDigit } from "../../src/common/utils/taxId.utils.js";
+import { expectStatus } from "./httpClient.js";
+
+export const NEW_ADMIN_PASSWORD = "Clinica12345";
+export const VET_PASSWORD = "Veterinario123";
+
+/** PNG de 1×1 píxel: una firma válida para save_user_signature (usersTerms.js reconoce la cabecera). */
+export const TINY_PNG =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+/** "AAAA-MM-DD" de hace `days` días (UTC). */
+export const dateOnlyDaysAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+
+/** Mañana a la hora UTC dada: 15:00 UTC son las 10:00 en Bogotá, mismo día en la clínica. */
+export const tomorrowAtUtc = (hour, minute = 0) => {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + 1);
+  date.setUTCHours(hour, minute, 0, 0);
+  return date.toISOString();
+};
+
+export const plusMinutes = (iso, minutes) => new Date(new Date(iso).getTime() + minutes * 60_000).toISOString();
+
+const nit = (base) => `${base}-${nitCheckDigit(base)}`;
+
+/** Datos de una clínica válidos para create_clinic / save_clinic_settings (clinicSettings.validation.js). */
+export const clinicBody = (label, taxBase) => ({
+  name: `Clínica ${label}`,
+  taxId: nit(taxBase),
+  address: `Calle ${label} # 1-23`,
+  city: "Medellín",
+  phone: "+57 604 1234567",
+  email: `contacto.${label.toLowerCase().replace(/\W+/g, "")}@aislamiento.test`,
+  timezone: "America/Bogota",
+});
+
+/** La plataforma crea la clínica: devuelve { cliId, adminEmail, temporaryPassword }. */
+export const createClinicThroughPlatform = async (platform, label, taxBase) => {
+  const res = await platform.post(
+    "/platform/clinics/create_clinic",
+    {
+      ...clinicBody(label, taxBase),
+      adminName: "Admin",
+      adminLastname: `Clínica ${label}`,
+      adminEmail: `admin.${label.toLowerCase()}@aislamiento.test`,
+    },
+    { idempotencyKey: true }
+  );
+  const body = expectStatus(res, 201, `crear la clínica ${label}`);
+  return { cliId: body.cliId, adminEmail: body.adminEmail, temporaryPassword: body.temporaryPassword };
+};
+
+const created = (res, what) => expectStatus(res, [200, 201], what);
+
+/**
+ * El administrador de una clínica (ya con su contraseña definitiva) registra un dato en cada módulo.
+ * Devuelve los ids, las claves de idempotencia que usó y los ids de lo que la clínica trae de base.
+ */
+export const seedClinicData = async (client, label) => {
+  const tag = label.toLowerCase();
+  const keys = {};
+  const key = (name) => {
+    keys[name] = randomUUID();
+    return keys[name];
+  };
+
+  // Administrador: su tarjeta profesional le permite cerrar registros clínicos (DOM-09).
+  const session = expectStatus(await client.get("/auth/verify_token"), 200, `sesión de ${label}`).user;
+  created(
+    await client.post("/security/users/save_user", {
+      useId: session.useId,
+      name: session.name,
+      lastname: session.lastname,
+      email: session.email,
+      proId: session.proId,
+      professionalCard: `TP-${label}-ADM`,
+    }),
+    `tarjeta profesional del administrador de ${label}`
+  );
+
+  const profiles = expectStatus(await client.get("/security/profiles/get_profiles_select"), 200, `perfiles de ${label}`);
+  const vetProfile = profiles.find((profile) => profile.label === "Veterinario");
+  if (!vetProfile) throw new Error(`La clínica ${label} no recibió el perfil base Veterinario: ${JSON.stringify(profiles)}`);
+
+  // El mismo documento en las dos clínicas: el documento es único por clínica, no en toda la base.
+  const owner = created(
+    await client.post(
+      "/clinical/owners/save_owner",
+      { documentType: "CC", documentNumber: "10203040", name: `Propietario ${label}`, mobile: "3001234567", consent: { method: "PAPER_SIGNED" } },
+      { idempotencyKey: key("owner") }
+    ),
+    `propietario de ${label}`
+  );
+
+  const pet = created(
+    await client.post(
+      "/clinical/pets/save_pet",
+      { ownId: owner.ownId, name: `Firulais ${label}`, speciesOther: "Canino", sex: "M", approxYears: 3 },
+      { idempotencyKey: key("pet") }
+    ),
+    `mascota de ${label}`
+  );
+
+  const vet = created(
+    await client.post(
+      "/security/users/save_user",
+      {
+        name: "Vet",
+        lastname: `Clínica ${label}`,
+        email: `vet.${tag}@aislamiento.test`,
+        proId: vetProfile.value,
+        professionalCard: `TP-${label}-001`,
+        password: VET_PASSWORD,
+      },
+      { idempotencyKey: key("user") }
+    ),
+    `veterinario de ${label}`
+  );
+
+  // El mismo nombre en las dos clínicas: los perfiles son de cada clínica (ADR-0015, decisión 5).
+  const profile = created(
+    await client.post("/security/profiles/save_profile", { name: "Recepción", description: `Perfil de prueba de ${label}` }, { idempotencyKey: key("profile") }),
+    `perfil de ${label}`
+  );
+
+  const vaccine = created(
+    await client.post("/admin/vaccines/save_vaccine", { name: "Rabia aislamiento", boosterDays: 365 }, { idempotencyKey: key("vaccine") }),
+    `vacuna de ${label}`
+  );
+
+  const openConsultation = created(
+    await client.post("/clinical/consultations/save_consultation", { petId: pet.petId, reason: `Consulta abierta de ${label}` }, { idempotencyKey: key("consultation") }),
+    `consulta abierta de ${label}`
+  );
+
+  // Consulta cerrada con peso: alimenta la curva de peso (get_pet_weight_history).
+  const closedConsultation = created(
+    await client.post(
+      "/clinical/consultations/save_consultation",
+      { petId: pet.petId, reason: `Control de peso de ${label}`, weightKg: 12.5, presumptiveDiagnosis: "Paciente sano" },
+      { idempotencyKey: key("closedConsultation") }
+    ),
+    `consulta para cerrar de ${label}`
+  );
+  created(await client.put("/clinical/consultations/close_consultation", { clrId: closedConsultation.clrId }), `cerrar la consulta de ${label}`);
+
+  // Vacunación cerrada: alimenta el carnet (get_pet_vaccinations).
+  const vaccination = created(
+    await client.post("/clinical/vaccinations/save_vaccination", { petId: pet.petId, vaccineId: vaccine.vcnId, lot: `L-${label}-1` }, { idempotencyKey: key("vaccination") }),
+    `vacunación de ${label}`
+  );
+  created(await client.put("/clinical/vaccinations/close_vaccination", { clrId: vaccination.clrId }), `cerrar la vacunación de ${label}`);
+
+  const prescription = created(
+    await client.post(
+      "/clinical/prescriptions/save_prescription",
+      {
+        petId: pet.petId,
+        consultationId: openConsultation.clrId,
+        diagnosis: `Otitis de ${label}`,
+        items: [{ drug: "Amoxicilina", dose: "250 mg", frequency: "cada 12 horas", duration: "7 días" }],
+      },
+      { idempotencyKey: key("prescription") }
+    ),
+    `fórmula de ${label}`
+  );
+
+  const start = tomorrowAtUtc(15);
+  const appointment = created(
+    await client.post(
+      "/clinical/appointments/save_appointment",
+      { petId: pet.petId, vetId: vet.useId, type: "CONSULTATION", start, end: plusMinutes(start, 30), reason: `Revisión de ${label}` },
+      { idempotencyKey: key("appointment") }
+    ),
+    `cita de ${label}`
+  );
+
+  const vaccines = expectStatus(await client.get("/admin/vaccines/get_vaccines_select"), 200, `vacunas de ${label}`);
+  const adminProfile = profiles.find((item) => item.value === session.proId);
+
+  return {
+    label,
+    keys,
+    adminUseId: session.useId,
+    adminProId: adminProfile.value,
+    vetProId: vetProfile.value,
+    ownId: owner.ownId,
+    petId: pet.petId,
+    petRecordNumber: pet.recordNumber,
+    vetUseId: vet.useId,
+    proId: profile.proId,
+    vcnId: vaccine.vcnId,
+    consultationId: openConsultation.clrId,
+    closedConsultationId: closedConsultation.clrId,
+    vaccinationId: vaccination.clrId,
+    prescriptionId: prescription.clrId,
+    prescriptionNumber: prescription.number,
+    aptId: appointment.aptId,
+    // Lo que la clínica trae de base al crearse (perfiles y vacunas), también suyo.
+    baseProfileIds: profiles.map((item) => item.value),
+    baseVaccineIds: vaccines.map((item) => item.value),
+  };
+};
+
+/** Todos los ids de una clínica, para buscarlos en las respuestas de la otra. */
+export const allIdsOf = (clinic) => [
+  ...new Set(
+    [
+      clinic.cliId,
+      clinic.adminUseId,
+      clinic.adminProId,
+      clinic.vetProId,
+      clinic.ownId,
+      clinic.petId,
+      clinic.vetUseId,
+      clinic.proId,
+      clinic.vcnId,
+      clinic.consultationId,
+      clinic.closedConsultationId,
+      clinic.vaccinationId,
+      clinic.prescriptionId,
+      clinic.aptId,
+      ...clinic.baseProfileIds,
+      ...clinic.baseVaccineIds,
+    ].filter(Boolean)
+  ),
+];

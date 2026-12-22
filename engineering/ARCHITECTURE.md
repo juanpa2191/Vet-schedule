@@ -81,6 +81,10 @@ Los que trae la plantilla full-stack antes del dominio:
 | `app/notifications` *(al agregar)* | campana del encabezado | CRUD simple, de autoservicio |
 | `app/health` | — | Público ([DEC-030](decisiones/DEC-030-ci-health-check.md)) |
 
+## Varias clínicas (ADR-0015)
+
+Una base compartida para todas las veterinarias, con `cli_id` en las raíces. `verifyToken` abre un contexto con la clínica de la sesión y la extensión de Prisma la suma a toda consulta de un modelo con `cli_id`; sin contexto, la consulta falla ([DEC-045](decisiones/DEC-045-alcance-clinica-central.md)). La clínica reservada "Plataforma" administra las clínicas desde el área `platform` ([DEC-046](decisiones/DEC-046-area-platform.md)): crearlas con su primer Administrador (contraseña temporal), editarlas y suspenderlas. Perfiles por clínica; especies y razas comunes, que solo gestiona la plataforma. Un cliente que exija su propia base recibe otro despliegue del mismo código con su `DATABASE_URL`.
+
 ## Datos
 
 - Tablas base: `tbl_users`, `tbl_profiles`, `tbl_permissions`, `tbl_pages`, `tbl_profile_permissions`, `tbl_page_permissions`, `tbl_user_permissions`, `tbl_status`, `tbl_sessions`, `tbl_login_attempts`, `tbl_audit_log` y `tbl_schema_migrations` (la crea el aprovisionamiento, [DEC-037](decisiones/DEC-037-aprovisionamiento-automatico-desarrollo.md)). Al agregar: páginas puntuales por usuario, códigos de recuperación y notificaciones.

@@ -2,9 +2,11 @@
 // Una instalación nueva los recibe por las migraciones SQL; este archivo debe coincidir con ellas
 // (test/prisma/seed.test.js lo verifica contra permissions.constants.js y status.constants.js).
 //
-// - El perfil Administrador (ADMIN_PROFILE_ID, id fijo de 0003_seed_admin_profile.sql) recibe TODOS los permisos que existen (ADR-0003, decisión 8).
+// - El perfil Administrador de cada clínica (pro_base_key ADMIN) recibe todos los permisos de clínica (ADR-0003, decisión 8);
+//   los de la plataforma solo los tiene el perfil de la plataforma (ADR-0015).
 // - Los permisos `view` van a todos los perfiles; los de gestión, solo al administrador (ENDPOINT_STANDARD, paso 2).
-// - El primer usuario se crea solo si tbl_users está vacía, con SEED_ADMIN_* del .env.
+// - El primer usuario de la primera clínica se crea si esa clínica no tiene usuarios (SEED_ADMIN_*), y el
+//   de la plataforma si la plataforma no tiene (SEED_PLATFORM_*, opcional).
 //
 // `node prisma/seed.js` o `npm run db:seed`. En desarrollo lo corre server.js al arrancar (DEC-037).
 import "../src/bootstrap/loadEnv.js";
@@ -13,6 +15,18 @@ import { pathToFileURL } from "node:url";
 import { STATUS } from "../src/common/constants/status.constants.js";
 import { flattenPermissions } from "../src/common/constants/permissions.constants.js";
 import { newId } from "../src/common/utils/id.utils.js";
+import { runWithoutClinicScope } from "../src/common/services/clinicScope.service.js";
+import {
+  ADMIN_PROFILE_DESCRIPTION,
+  ADMIN_PROFILE_NAME,
+  BASE_CLINIC_PROFILES,
+  BASE_PROFILE_KEYS,
+  PLATFORM_CLINIC_ID,
+  PLATFORM_PROFILE_ID,
+  PLATFORM_PROFILE_PERMISSION_IDS,
+  clinicAdminPermissionIds,
+  isPlatformOnlyPermission,
+} from "../src/common/constants/platform.constants.js";
 
 /** Id fijo del perfil Administrador: el mismo que siembra 0003_seed_admin_profile.sql (ADR-0014). */
 export const ADMIN_PROFILE_ID = "00000000-0000-7000-8000-000000000001";
@@ -21,23 +35,10 @@ export const ADMIN_PROFILE_ID = "00000000-0000-7000-8000-000000000001";
 export const DEFAULT_CLINIC_ID = "00000000-0000-7000-8000-0000000000c1";
 
 /**
- * Perfiles base además del Administrador (ADR-0005, decisión 3), con los permisos que reciben al
- * crearse. Coinciden con 0008_seed_vet_aux_profiles.sql.
+ * Perfiles base de la primera clínica además del Administrador (ADR-0005, decisión 3), con los permisos
+ * que reciben al crearse. Coinciden con 0008_seed_vet_aux_profiles.sql. La fuente es platform.constants.js.
  */
-export const SEED_PROFILES = Object.freeze([
-  {
-    pro_id: "00000000-0000-7000-8000-000000000002",
-    pro_name: "Veterinario",
-    pro_description: "Atiende pacientes y firma los registros clínicos",
-    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 215, 220, 221, 230, 231, 232, 233, 234, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255, 300, 301, 302, 303, 304, 305, 306],
-  },
-  {
-    pro_id: "00000000-0000-7000-8000-000000000003",
-    pro_name: "Auxiliar",
-    pro_description: "Recepción, agenda y apoyo en la atención",
-    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 220, 230, 240, 241, 250, 255, 300, 301, 302, 303, 305, 306],
-  },
-]);
+export const SEED_PROFILES = BASE_CLINIC_PROFILES;
 
 export const SEED_PAGES = Object.freeze([
   { pag_id: 1, pag_parent: null, pag_name: "General", pag_url: null, pag_icon: null, pag_order: 1, pag_type: "group" },
@@ -54,6 +55,8 @@ export const SEED_PAGES = Object.freeze([
   { pag_id: 201, pag_parent: 200, pag_name: "Propietarios", pag_url: "/clinical/owners", pag_icon: "People", pag_order: 1, pag_type: "item" },
   { pag_id: 210, pag_parent: 200, pag_name: "Mascotas", pag_url: "/clinical/pets", pag_icon: "Pets", pag_order: 2, pag_type: "item" },
   { pag_id: 300, pag_parent: 200, pag_name: "Agenda", pag_url: "/clinical/appointments", pag_icon: "CalendarMonth", pag_order: 0, pag_type: "item" },
+  { pag_id: 900, pag_parent: null, pag_name: "Plataforma", pag_url: null, pag_icon: null, pag_order: 95, pag_type: "group" },
+  { pag_id: 901, pag_parent: 900, pag_name: "Clínicas", pag_url: "/platform/clinics", pag_icon: "Domain", pag_order: 1, pag_type: "item" },
 ]);
 
 /** per_key coincide con la ruta en PERMISSIONS; pag_id, la página donde se administra. */
@@ -125,6 +128,10 @@ export const SEED_PERMISSIONS = Object.freeze([
   { per_id: 304, pag_id: 300, per_key: "clinical.appointments.attend", per_name: "Atender citas" },
   { per_id: 305, pag_id: 300, per_key: "clinical.appointments.noShow", per_name: "Marcar inasistencia" },
   { per_id: 306, pag_id: 300, per_key: "clinical.appointments.cancel", per_name: "Cancelar citas" },
+  { per_id: 900, pag_id: 901, per_key: "platform.clinics.view", per_name: "Ver las clínicas de la plataforma" },
+  { per_id: 901, pag_id: 901, per_key: "platform.clinics.create", per_name: "Crear clínicas" },
+  { per_id: 902, pag_id: 901, per_key: "platform.clinics.edit", per_name: "Editar clínicas" },
+  { per_id: 903, pag_id: 901, per_key: "platform.clinics.suspend", per_name: "Suspender o reactivar clínicas" },
 ]);
 
 /** Qué permiso hace visible cada página del menú. */
@@ -139,6 +146,7 @@ export const SEED_PAGE_PERMISSIONS = Object.freeze([
   { pag_id: 201, per_id: 200 },
   { pag_id: 210, per_id: 210 },
   { pag_id: 300, per_id: 300 },
+  { pag_id: 901, per_id: 900 },
 ]);
 
 const isViewPermission = (perKey) => perKey.endsWith(".view");
@@ -164,57 +172,129 @@ const seedCatalogs = async (prisma) => {
   return SEED_PERMISSIONS.map((p) => p.per_id).filter((perId) => !existing.has(perId));
 };
 
+const PLATFORM_CLINIC = Object.freeze({
+  cli_id: PLATFORM_CLINIC_ID,
+  cli_name: "Plataforma",
+  cli_tax_id: "000000000-0",
+  cli_address: "No aplica",
+  cli_city: "Medellín",
+  cli_phone: "+57 0000000",
+  cli_timezone: "America/Bogota",
+  sta_id: STATUS.ACTIVE.id,
+});
+
 const seedProfiles = async (prisma, newPermissionIds) => {
   await prisma.tbl_profiles.upsert({
     where: { pro_id: ADMIN_PROFILE_ID },
-    create: { pro_id: ADMIN_PROFILE_ID, pro_name: "Administrador", pro_description: "Acceso total al sistema", sta_id: STATUS.ACTIVE.id },
+    create: {
+      pro_id: ADMIN_PROFILE_ID,
+      cli_id: DEFAULT_CLINIC_ID,
+      pro_base_key: BASE_PROFILE_KEYS.ADMIN,
+      pro_name: ADMIN_PROFILE_NAME,
+      pro_description: ADMIN_PROFILE_DESCRIPTION,
+      sta_id: STATUS.ACTIVE.id,
+    },
     update: {},
   });
-  // Todo permiso que exista, al administrador.
+  // Todo permiso de clínica que exista, al Administrador de cada clínica (los de la plataforma, nunca).
+  const clinicAdminIds = clinicAdminPermissionIds();
+  const admins = await prisma.tbl_profiles.findMany({ where: { pro_base_key: BASE_PROFILE_KEYS.ADMIN }, select: { pro_id: true } });
   await prisma.tbl_profile_permissions.createMany({
-    data: SEED_PERMISSIONS.map((p) => ({ pro_id: ADMIN_PROFILE_ID, per_id: p.per_id })),
+    data: admins.flatMap((profile) => clinicAdminIds.map((perId) => ({ pro_id: profile.pro_id, per_id: perId }))),
     skipDuplicates: true,
   });
-  // Perfiles base: se crean si faltan, con sus permisos solo al crearse (no se repone lo que un
-  // administrador quitó después).
+  // Perfiles base de la primera clínica: se crean si faltan, con sus permisos solo al crearse (no se
+  // repone lo que un administrador quitó después).
   for (const { perIds, ...profile } of SEED_PROFILES) {
     const exists = await prisma.tbl_profiles.findUnique({ where: { pro_id: profile.pro_id }, select: { pro_id: true } });
     if (exists) continue;
-    await prisma.tbl_profiles.create({ data: { ...profile, sta_id: STATUS.ACTIVE.id } });
+    await prisma.tbl_profiles.create({ data: { ...profile, cli_id: DEFAULT_CLINIC_ID, sta_id: STATUS.ACTIVE.id } });
     await prisma.tbl_profile_permissions.createMany({ data: perIds.map((perId) => ({ pro_id: profile.pro_id, per_id: perId })), skipDuplicates: true });
   }
-  // Un `view` NUEVO va a todos los perfiles existentes (decisión explícita por permiso: bajo riesgo).
-  // Solo al aparecer: el seed corre en cada arranque de desarrollo y no debe deshacer lo que un
-  // administrador quitó después.
-  const viewIds = SEED_PERMISSIONS.filter((p) => isViewPermission(p.per_key) && newPermissionIds.includes(p.per_id)).map((p) => p.per_id);
+  // La plataforma (ADR-0015): su clínica reservada y su perfil, con sus permisos.
+  await prisma.tbl_clinics.upsert({ where: { cli_id: PLATFORM_CLINIC_ID }, create: PLATFORM_CLINIC, update: {} });
+  await prisma.tbl_profiles.upsert({
+    where: { pro_id: PLATFORM_PROFILE_ID },
+    create: {
+      pro_id: PLATFORM_PROFILE_ID,
+      cli_id: PLATFORM_CLINIC_ID,
+      pro_base_key: BASE_PROFILE_KEYS.PLATFORM,
+      pro_name: "Administrador de plataforma",
+      pro_description: "Crea y administra las clínicas de la plataforma",
+      sta_id: STATUS.ACTIVE.id,
+    },
+    update: {},
+  });
+  await prisma.tbl_profile_permissions.createMany({
+    data: PLATFORM_PROFILE_PERMISSION_IDS.map((perId) => ({ pro_id: PLATFORM_PROFILE_ID, per_id: perId })),
+    skipDuplicates: true,
+  });
+  // Un `view` NUEVO de clínica va a todos los perfiles de las clínicas (decisión explícita por permiso:
+  // bajo riesgo). Solo al aparecer: el seed corre en cada arranque de desarrollo y no debe deshacer lo
+  // que un administrador quitó después. Los de la plataforma no van a las clínicas.
+  const viewIds = SEED_PERMISSIONS.filter(
+    (p) => isViewPermission(p.per_key) && newPermissionIds.includes(p.per_id) && !isPlatformOnlyPermission(p.per_id)
+  ).map((p) => p.per_id);
   if (viewIds.length === 0) return;
-  const profiles = await prisma.tbl_profiles.findMany({ where: { sta_id: { not: STATUS.DELETED.id } }, select: { pro_id: true } });
+  const profiles = await prisma.tbl_profiles.findMany({
+    where: { sta_id: { not: STATUS.DELETED.id }, cli_id: { not: PLATFORM_CLINIC_ID } },
+    select: { pro_id: true },
+  });
   await prisma.tbl_profile_permissions.createMany({
     data: profiles.flatMap((profile) => viewIds.map((perId) => ({ pro_id: profile.pro_id, per_id: perId }))),
     skipDuplicates: true,
   });
 };
 
-const seedAdminUser = async (prisma, log) => {
-  if ((await prisma.tbl_users.count()) > 0) return;
-  const email = (process.env.SEED_ADMIN_EMAIL || "").trim().toLowerCase();
-  const password = process.env.SEED_ADMIN_PASSWORD || "";
-  if (!email || password.length < 8) {
-    throw new Error("No hay usuarios y faltan SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD (mínimo 8 caracteres) en server/.env.");
-  }
+const createSeedUser = async (prisma, { prefix, proId, cliId, defaultName, defaultLastname }) => {
+  const email = (process.env[`${prefix}_EMAIL`] || "").trim().toLowerCase();
+  const password = process.env[`${prefix}_PASSWORD`] || "";
+  if (!email || password.length < 8) return null;
   await prisma.tbl_users.create({
     data: {
       use_id: newId(),
-      use_name: process.env.SEED_ADMIN_NAME || "Administrador",
-      use_lastname: process.env.SEED_ADMIN_LASTNAME || "Sistema",
+      use_name: process.env[`${prefix}_NAME`] || defaultName,
+      use_lastname: process.env[`${prefix}_LASTNAME`] || defaultLastname,
       use_email: email,
       use_password: await bcrypt.hash(password, 10),
-      pro_id: ADMIN_PROFILE_ID,
-      cli_id: DEFAULT_CLINIC_ID,
+      pro_id: proId,
+      cli_id: cliId,
       sta_id: STATUS.ACTIVE.id,
     },
   });
+  return email;
+};
+
+const seedAdminUser = async (prisma, log) => {
+  if ((await prisma.tbl_users.count({ where: { cli_id: DEFAULT_CLINIC_ID } })) > 0) return;
+  const email = await createSeedUser(prisma, {
+    prefix: "SEED_ADMIN",
+    proId: ADMIN_PROFILE_ID,
+    cliId: DEFAULT_CLINIC_ID,
+    defaultName: "Administrador",
+    defaultLastname: "Sistema",
+  });
+  if (!email) {
+    throw new Error("No hay usuarios y faltan SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD (mínimo 8 caracteres) en server/.env.");
+  }
   log(`Usuario administrador creado: ${email} (contraseña en SEED_ADMIN_PASSWORD de server/.env).`);
+};
+
+/** Primer usuario de la plataforma (ADR-0015): solo si la plataforma no tiene usuarios y el .env lo trae. */
+const seedPlatformUser = async (prisma, log) => {
+  if ((await prisma.tbl_users.count({ where: { cli_id: PLATFORM_CLINIC_ID } })) > 0) return;
+  const email = await createSeedUser(prisma, {
+    prefix: "SEED_PLATFORM",
+    proId: PLATFORM_PROFILE_ID,
+    cliId: PLATFORM_CLINIC_ID,
+    defaultName: "Administrador",
+    defaultLastname: "Plataforma",
+  });
+  log(
+    email
+      ? `Usuario de la plataforma creado: ${email} (contraseña en SEED_PLATFORM_PASSWORD de server/.env).`
+      : "La plataforma no tiene usuarios: agrega SEED_PLATFORM_EMAIL y SEED_PLATFORM_PASSWORD a server/.env para crear el primero."
+  );
 };
 
 /** Verifica que el seed y las constantes del servidor declaren los mismos permisos. */
@@ -227,12 +307,15 @@ export const assertSeedMatchesConstants = () => {
   }
 };
 
-export const runSeed = async (prisma, { log = console.log } = {}) => {
-  assertSeedMatchesConstants();
-  const newPermissionIds = await seedCatalogs(prisma);
-  await seedProfiles(prisma, newPermissionIds);
-  await seedAdminUser(prisma, log);
-};
+// El seed repara todas las clínicas: corre fuera del alcance de clínica (ADR-0015).
+export const runSeed = (prisma, { log = console.log } = {}) =>
+  runWithoutClinicScope(async () => {
+    assertSeedMatchesConstants();
+    const newPermissionIds = await seedCatalogs(prisma);
+    await seedProfiles(prisma, newPermissionIds);
+    await seedAdminUser(prisma, log);
+    await seedPlatformUser(prisma, log);
+  });
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const { prisma } = await import("../src/common/configs/prismaClient.js");

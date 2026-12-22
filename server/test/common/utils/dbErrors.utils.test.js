@@ -20,7 +20,7 @@ describe("dbErrors.utils con las formas reales del adapter (DEC-015)", () => {
 
   it("reconoce el duplicado y el nombre del índice violado", () => {
     expect(isUniqueViolation(uniqueViolation())).toBe(true);
-    expect(uniqueConstraintName(uniqueViolation())).toBe("uq_profiles_name_active");
+    expect(uniqueConstraintName(uniqueViolation())).toBe("uq_profiles_clinic_name_active");
   });
 
   it("toma el índice del mensaje de MySQL si no viene estructurado", () => {
