@@ -62,7 +62,7 @@ test('consulta: crear', async () => {
 test('consulta: cerrar y firmar', async () => {
   await historyItem(detail, 'Consulta', 'En elaboración').click();
   const record = dialog(page, /^Consulta · /);
-  await expect(record.getByText('Vómito desde ayer')).toBeVisible();
+  await expect(record.getByText('Vómito desde ayer', { exact: true })).toBeVisible();
   await record.getByRole('button', { name: 'Cerrar y firmar' }).click();
   await confirm(page, 'Cerrar y firmar');
   await expect(record.getByText(/^Firmado por /)).toBeVisible();
@@ -143,7 +143,7 @@ test('fórmula médica: crear, cerrar y descargar el PDF', async () => {
 
   await historyItem(detail, 'Fórmula médica', 'Cerrado').click();
   const record = dialog(page, /^Fórmula médica · /);
-  await expect(record.getByText('Omeprazol 20 mg')).toBeVisible();
+  await expect(record.getByText('Omeprazol 20 mg', { exact: true })).toBeVisible();
   await shot(page, '32-a-vet-formula-cerrada');
 
   const pdfResponse = page.waitForResponse((response) => response.url().includes('/get_prescription_pdf'));
@@ -220,7 +220,7 @@ test('agenda: agendar desde el calendario y atender la cita (abre la consulta)',
   await apt.getByRole('button', { name: 'Atender: consulta' }).click();
   await confirm(page, 'Atender');
   const record = dialog(page, /^Consulta · /).filter({ hasText: 'Veterinario responsable' });
-  await expect(record.getByText('En elaboración')).toBeVisible();
+  await expect(record.getByText('En elaboración', { exact: true })).toBeVisible();
   await shot(page, '37-a-vet-cita-atendida-consulta-abierta');
   await record.getByRole('button', { name: 'Cerrar', exact: true }).first().click();
   await expect(apt.getByText('Atendida', { exact: true }).first()).toBeVisible();
