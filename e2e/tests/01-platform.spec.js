@@ -1,7 +1,7 @@
 // Plataforma (ADR-0015, decisión 4): el administrador de la plataforma da de alta dos clínicas con su
 // primer administrador, lee la contraseña temporal, edita una clínica y suspende y reactiva otra.
 import { expect, test } from '@playwright/test';
-import { dialog, login, nit, openPage, platformUser, resetState, row, rowAction, confirm, shot, writeState } from '../support/helpers.js';
+import { dialog, field, login, nit, openPage, platformUser, resetState, row, rowAction, confirm, shot, writeState } from '../support/helpers.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -34,7 +34,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
-  await page.close();
+  await page?.close();
 });
 
 const createClinic = async (key, shotName) => {
@@ -42,14 +42,14 @@ const createClinic = async (key, shotName) => {
   await page.getByRole('button', { name: 'Nueva clínica' }).first().click();
   const form = dialog(page, 'Nueva clínica');
   await expect(form).toBeVisible();
-  await form.getByLabel('Nombre de la clínica').fill(clinic.name);
-  await form.getByLabel('NIT', { exact: true }).fill(clinic.taxId);
-  await form.getByLabel('Teléfono', { exact: true }).fill(clinic.phone);
-  await form.getByLabel('Dirección', { exact: true }).fill(clinic.address);
-  await form.getByLabel('Ciudad', { exact: true }).fill(clinic.city);
-  await form.getByLabel('Nombre', { exact: true }).fill(clinic.admin.name);
-  await form.getByLabel('Apellido', { exact: true }).fill(clinic.admin.lastname);
-  await form.getByLabel('Correo', { exact: true }).fill(clinic.admin.email);
+  await field(form, 'Nombre de la clínica').fill(clinic.name);
+  await field(form, 'NIT').fill(clinic.taxId);
+  await field(form, 'Teléfono').fill(clinic.phone);
+  await field(form, 'Dirección').fill(clinic.address);
+  await field(form, 'Ciudad').fill(clinic.city);
+  await field(form, 'Nombre').fill(clinic.admin.name);
+  await field(form, 'Apellido').fill(clinic.admin.lastname);
+  await field(form, 'Correo').fill(clinic.admin.email);
   await shot(page, `${shotName}-formulario`);
   await form.getByRole('button', { name: 'Guardar' }).click();
 
@@ -86,10 +86,10 @@ test('crea la clínica B con su primer administrador', async () => {
 test('edita los datos de la clínica A', async () => {
   await rowAction(page, row(page, CLINICS.a.name), 'Editar');
   const form = dialog(page, 'Editar clínica');
-  await expect(form.getByLabel('Nombre de la clínica')).toHaveValue(CLINICS.a.name);
+  await expect(field(form, 'Nombre de la clínica')).toHaveValue(CLINICS.a.name);
   // Al editar no se pide el primer administrador.
   await expect(form.getByText('Primer administrador')).toHaveCount(0);
-  await form.getByLabel('Ciudad', { exact: true }).fill('Envigado');
+  await field(form, 'Ciudad').fill('Envigado');
   await shot(page, '05-plataforma-editar-clinica-a');
   await form.getByRole('button', { name: 'Guardar' }).click();
   await expect(form).toBeHidden();

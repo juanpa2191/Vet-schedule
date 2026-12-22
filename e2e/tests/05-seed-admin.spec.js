@@ -1,6 +1,6 @@
 // El administrador sembrado de la primera clínica (SEED_ADMIN_*) sigue entrando y ve solo su clínica.
 import { expect, test } from '@playwright/test';
-import { login, openPage, readState, row, seedAdminUser, shot } from '../support/helpers.js';
+import { field, login, openPage, readState, row, seedAdminUser, shot } from '../support/helpers.js';
 
 test('el administrador sembrado entra y ve su propia clínica', async ({ page }) => {
   const state = readState();
@@ -9,8 +9,8 @@ test('el administrador sembrado entra y ve su propia clínica', async ({ page })
   await shot(page, '50-seed-admin-inicio');
 
   await openPage(page, '/admin/clinicSettings', 'Datos de la clínica');
-  await expect(page.getByLabel('Nombre de la clínica')).not.toHaveValue(state.clinics.a.name);
-  await expect(page.getByLabel('Nombre de la clínica')).not.toHaveValue(state.clinics.b.name);
+  await expect(field(page, 'Nombre de la clínica')).not.toHaveValue(state.clinics.a.name);
+  await expect(field(page, 'Nombre de la clínica')).not.toHaveValue(state.clinics.b.name);
   await shot(page, '51-seed-admin-datos-de-la-clinica');
 
   await openPage(page, '/clinical/owners', 'Propietarios');

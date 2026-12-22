@@ -102,6 +102,17 @@ jobs:
         working-directory: e2e
         run: npx playwright test
 
+      # La página tal como la veía Playwright en cada fallo (árbol de accesibilidad): sirve para
+      # corregir un selector leyendo solo el log, sin bajar el artefacto.
+      - name: Contexto de los fallos
+        if: ${{ failure() }}
+        run: |
+          find e2e/test-results -name error-context.md -print0 2>/dev/null | sort -z | while IFS= read -r -d '' file; do
+            echo "::group::$file"
+            cat "$file"
+            echo "::endgroup::"
+          done
+
       - name: Log del servidor
         if: ${{ failure() }}
         run: tail -n 200 "$RUNNER_TEMP/server.log" || true

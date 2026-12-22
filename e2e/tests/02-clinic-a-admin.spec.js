@@ -4,6 +4,7 @@
 import { expect, test } from '@playwright/test';
 import {
   dialog,
+  field,
   login,
   NEW_PASSWORD,
   openPage,
@@ -29,7 +30,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
-  await page.close();
+  await page?.close();
 });
 
 test('primer ingreso: el cambio de la contraseña temporal no se puede saltar', async () => {
@@ -46,16 +47,16 @@ test('primer ingreso: el cambio de la contraseña temporal no se puede saltar', 
   await expect(forced).toBeVisible();
   await shot(page, '10-a-admin-cambio-obligatorio');
 
-  await forced.getByLabel('Contraseña temporal', { exact: true }).fill(state.tempPasswordA);
-  await forced.getByLabel('Contraseña nueva', { exact: true }).fill(NEW_PASSWORD);
-  await forced.getByLabel('Repite la contraseña nueva', { exact: true }).fill(NEW_PASSWORD);
+  await field(forced, 'Contraseña temporal').fill(state.tempPasswordA);
+  await field(forced, 'Contraseña nueva').fill(NEW_PASSWORD);
+  await field(forced, 'Repite la contraseña nueva').fill(NEW_PASSWORD);
   await forced.getByRole('button', { name: 'Cambiar y continuar' }).click();
   await expect(forced).toBeHidden();
   writeState({ passwordA: NEW_PASSWORD });
 
   // La app sigue: el inicio carga sin el diálogo.
   await openPage(page, '/admin/clinicSettings', 'Datos de la clínica');
-  await expect(page.getByLabel('Nombre de la clínica')).toHaveValue(state.clinics.a.name);
+  await expect(field(page, 'Nombre de la clínica')).toHaveValue(state.clinics.a.name);
   await shot(page, '11-a-admin-datos-de-la-clinica');
 });
 
@@ -64,12 +65,12 @@ test('crea un veterinario con tarjeta profesional y le carga la firma', async ()
   await openPage(page, '/security/users', 'Usuarios');
   await page.getByRole('button', { name: 'Nuevo usuario' }).first().click();
   const form = dialog(page, 'Nuevo usuario');
-  await form.getByLabel('Nombre', { exact: true }).fill(vet.name);
-  await form.getByLabel('Apellido', { exact: true }).fill(vet.lastname);
-  await form.getByLabel('Correo', { exact: true }).fill(vet.email);
+  await field(form, 'Nombre').fill(vet.name);
+  await field(form, 'Apellido').fill(vet.lastname);
+  await field(form, 'Correo').fill(vet.email);
   await selectOption(page, form, 'Perfil', 'Veterinario');
-  await form.getByLabel('Tarjeta profesional (opcional)').fill(vet.card);
-  await form.getByLabel('Contraseña', { exact: true }).fill(VET_PASSWORD);
+  await field(form, 'Tarjeta profesional (opcional)').fill(vet.card);
+  await field(form, 'Contraseña').fill(VET_PASSWORD);
   await shot(page, '12-a-admin-nuevo-veterinario');
   await form.getByRole('button', { name: 'Guardar' }).click();
   await expect(form).toBeHidden();
@@ -79,9 +80,9 @@ test('crea un veterinario con tarjeta profesional y le carga la firma', async ()
   // La firma se sube desde la edición del usuario y sale en la fórmula médica.
   await rowAction(page, row(page, vet.email), 'Editar');
   const edit = dialog(page, 'Editar usuario');
-  await expect(edit.getByLabel('Correo', { exact: true })).toHaveValue(vet.email);
+  await expect(field(edit, 'Correo')).toHaveValue(vet.email);
   await expect(edit.getByText('Sin firma cargada')).toBeVisible();
-  await edit.getByLabel('Archivo de la firma').setInputFiles({ name: 'firma.png', mimeType: 'image/png', buffer: signaturePng() });
+  await field(edit, 'Archivo de la firma').setInputFiles({ name: 'firma.png', mimeType: 'image/png', buffer: signaturePng() });
   await expect(edit.getByRole('img', { name: 'Firma del usuario' })).toBeVisible();
   await shot(page, '13-a-admin-firma-del-veterinario');
   await edit.getByRole('button', { name: 'Cancelar' }).click();
@@ -96,8 +97,8 @@ test('crea un perfil y le asigna permisos', async () => {
   for (const base of ['Administrador', 'Veterinario', 'Auxiliar']) await expect(row(page, base).first()).toBeVisible();
   await page.getByRole('button', { name: 'Nuevo perfil' }).first().click();
   const form = dialog(page, 'Nuevo perfil');
-  await form.getByLabel('Nombre', { exact: true }).fill(profile);
-  await form.getByLabel('Descripción').fill('Atiende la recepción y la agenda');
+  await field(form, 'Nombre').fill(profile);
+  await field(form, 'Descripción').fill('Atiende la recepción y la agenda');
   await form.getByRole('button', { name: 'Guardar' }).click();
   await expect(form).toBeHidden();
   await expect(row(page, profile)).toBeVisible();
@@ -124,9 +125,9 @@ test('registra un propietario con la autorización de datos (Ley 1581)', async (
   await openPage(page, '/clinical/owners', 'Propietarios');
   await page.getByRole('button', { name: 'Nuevo propietario' }).first().click();
   const form = dialog(page, 'Nuevo propietario');
-  await form.getByLabel('Número de documento').fill(owner.document);
-  await form.getByLabel('Nombre o razón social').fill(owner.name);
-  await form.getByLabel('Móvil', { exact: true }).fill(owner.mobile);
+  await field(form, 'Número de documento').fill(owner.document);
+  await field(form, 'Nombre o razón social').fill(owner.name);
+  await field(form, 'Móvil').fill(owner.mobile);
   await expect(form.getByText('Autorización de datos (Ley 1581)')).toBeVisible();
   await form.getByRole('radio', { name: 'Formato en papel firmado' }).check();
   await form.getByRole('checkbox', { name: 'WhatsApp' }).check();
@@ -152,10 +153,10 @@ test('registra una mascota del propietario y abre su ficha', async () => {
   await page.getByRole('button', { name: 'Nueva mascota' }).first().click();
   const form = dialog(page, 'Nueva mascota');
   await pickOption(page, form, 'Propietario', ownerA.document, ownerA.name);
-  await form.getByLabel('Nombre', { exact: true }).fill(pet.name);
+  await field(form, 'Nombre').fill(pet.name);
   await pickOption(page, form, 'Especie', 'Perro');
   await pickOption(page, form, 'Raza (opcional)', 'Criollo');
-  await form.getByLabel('Color (opcional)').fill('Café');
+  await field(form, 'Color (opcional)').fill('Café');
   await shot(page, '19-a-admin-nueva-mascota');
   await form.getByRole('button', { name: 'Guardar' }).click();
   await expect(form).toBeHidden();

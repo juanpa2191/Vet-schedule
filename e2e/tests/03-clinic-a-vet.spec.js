@@ -2,7 +2,7 @@
 // próximo control que agenda la cita al cerrarse, vacunación, fórmula médica con su PDF y la agenda
 // (agendar, confirmar, reprogramar, cancelar y atender).
 import { expect, test } from '@playwright/test';
-import { bogotaDate, bogotaLabel, confirm, dialog, login, openPage, pickOption, readState, row, rowAction, shot, typeDate } from '../support/helpers.js';
+import { bogotaDate, bogotaLabel, confirm, dialog, field, login, openPage, pickOption, readState, row, rowAction, shot, typeDate } from '../support/helpers.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -18,7 +18,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
-  await page.close();
+  await page?.close();
 });
 
 /** Abre la ficha de la mascota de la clínica A desde el listado. */
@@ -47,11 +47,11 @@ test('consulta: crear', async () => {
   await detail.getByRole('button', { name: 'Nueva consulta' }).click();
   const form = dialog(page, 'Nueva consulta');
   await expect(form).toBeVisible();
-  await form.getByLabel('Motivo de consulta').fill('Vómito desde ayer');
-  await form.getByLabel('Anamnesis').fill('Comió algo en la calle. Sin fiebre referida.');
-  await form.getByLabel('Peso', { exact: true }).fill('12,5');
-  await form.getByLabel('Temperatura', { exact: true }).fill('38,6');
-  await form.getByLabel('Diagnóstico presuntivo').fill('Gastritis aguda');
+  await field(form, 'Motivo de consulta').fill('Vómito desde ayer');
+  await field(form, 'Anamnesis').fill('Comió algo en la calle. Sin fiebre referida.');
+  await field(form, 'Peso').fill('12,5');
+  await field(form, 'Temperatura').fill('38,6');
+  await field(form, 'Diagnóstico presuntivo').fill('Gastritis aguda');
   await shot(page, '22-a-vet-nueva-consulta');
   await form.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(form).toBeHidden();
@@ -73,8 +73,8 @@ test('consulta: corregir con motivo', async () => {
   const record = dialog(page, /^Consulta · /);
   await record.getByRole('button', { name: 'Corregir' }).click();
   const form = dialog(page, 'Corregir consulta');
-  await form.getByLabel('Motivo de la corrección').fill('Faltaba el diagnóstico final confirmado.');
-  await form.getByLabel('Diagnóstico final').fill('Gastritis aguda por ingesta');
+  await field(form, 'Motivo de la corrección').fill('Faltaba el diagnóstico final confirmado.');
+  await field(form, 'Diagnóstico final').fill('Gastritis aguda por ingesta');
   await shot(page, '25-a-vet-corregir-consulta');
   await form.getByRole('button', { name: 'Guardar corrección' }).click();
   await expect(form).toBeHidden();
@@ -89,8 +89,8 @@ test('consulta: corregir con motivo', async () => {
 test('consulta con próximo control: al cerrarla se agenda la cita del control', async () => {
   await detail.getByRole('button', { name: 'Nueva consulta' }).click();
   const form = dialog(page, 'Nueva consulta');
-  await form.getByLabel('Motivo de consulta').fill('Revisión general');
-  await form.getByLabel('Peso', { exact: true }).fill('12,8');
+  await field(form, 'Motivo de consulta').fill('Revisión general');
+  await field(form, 'Peso').fill('12,8');
   await typeDate(page, form, 'Próximo control', bogotaDate(7));
   await form.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(form).toBeHidden();
@@ -118,8 +118,8 @@ test('vacunación: registrar y cerrar', async () => {
   await expect(form.getByRole('combobox', { name: 'Veterinario responsable' })).toHaveValue(new RegExp(state.vetA.lastname));
   await pickOption(page, form, 'Vacuna del catálogo', 'Rabia');
   await expect(form.getByText(/^Sugerida: /)).toBeVisible();
-  await form.getByLabel('Laboratorio').fill('Zoetis');
-  await form.getByLabel('Lote').fill('L-2026-01');
+  await field(form, 'Laboratorio').fill('Zoetis');
+  await field(form, 'Lote').fill('L-2026-01');
   await shot(page, '29-a-vet-registrar-vacuna');
   await form.getByRole('button', { name: 'Guardar y cerrar' }).click();
   await expect(form).toBeHidden();
@@ -131,12 +131,12 @@ test('vacunación: registrar y cerrar', async () => {
 test('fórmula médica: crear, cerrar y descargar el PDF', async () => {
   await detail.getByRole('button', { name: 'Nueva fórmula' }).click();
   const form = dialog(page, 'Nueva fórmula');
-  await form.getByLabel('Diagnóstico', { exact: true }).fill('Gastritis aguda por ingesta');
+  await field(form, 'Diagnóstico').fill('Gastritis aguda por ingesta');
   const item = form.getByRole('group', { name: 'Medicamento 1' });
-  await item.getByLabel('Medicamento', { exact: true }).fill('Omeprazol 20 mg');
-  await item.getByLabel('Dosis', { exact: true }).fill('1 tableta');
-  await item.getByLabel('Frecuencia', { exact: true }).fill('Cada 24 horas');
-  await item.getByLabel('Duración', { exact: true }).fill('7 días');
+  await field(item, 'Medicamento').fill('Omeprazol 20 mg');
+  await field(item, 'Dosis').fill('1 tableta');
+  await field(item, 'Frecuencia').fill('Cada 24 horas');
+  await field(item, 'Duración').fill('7 días');
   await shot(page, '31-a-vet-nueva-formula');
   await form.getByRole('button', { name: 'Guardar y cerrar' }).click();
   await expect(form).toBeHidden();
@@ -165,7 +165,7 @@ test('agenda: agendar, confirmar, reprogramar y cancelar una cita desde la ficha
   const form = dialog(page, 'Agendar cita');
   await expect(form.getByRole('combobox', { name: 'Veterinario' })).toHaveValue(new RegExp(state.vetA.lastname));
   await typeDate(page, form, 'Inicio', `${day} 10:00`);
-  await form.getByLabel('Motivo', { exact: true }).fill('Chequeo de piel');
+  await field(form, 'Motivo').fill('Chequeo de piel');
   await shot(page, '33-a-vet-agendar-cita');
   await form.getByRole('button', { name: 'Guardar' }).click();
   await expect(form).toBeHidden();
@@ -187,7 +187,7 @@ test('agenda: agendar, confirmar, reprogramar y cancelar una cita desde la ficha
   await shot(page, '34-a-vet-cita-reprogramada');
 
   await moved.getByRole('button', { name: 'Cancelar cita' }).click();
-  await moved.getByLabel('Motivo de la cancelación').fill('El propietario no puede asistir.');
+  await field(moved, 'Motivo de la cancelación').fill('El propietario no puede asistir.');
   await moved.getByRole('button', { name: 'Cancelar cita' }).click();
   await expect(moved.getByText('Cancelada', { exact: true }).first()).toBeVisible();
   await shot(page, '35-a-vet-cita-cancelada');
@@ -206,7 +206,7 @@ test('agenda: agendar desde el calendario y atender la cita (abre la consulta)',
   await pickOption(page, form, 'Mascota', state.petA.name);
   await expect(form.getByRole('combobox', { name: 'Veterinario' })).toHaveValue(new RegExp(state.vetA.lastname));
   await typeDate(page, form, 'Inicio', `${day} 15:00`);
-  await form.getByLabel('Motivo', { exact: true }).fill('Seguimiento');
+  await field(form, 'Motivo').fill('Seguimiento');
   await form.getByRole('button', { name: 'Guardar' }).click();
   await expect(form).toBeHidden();
 

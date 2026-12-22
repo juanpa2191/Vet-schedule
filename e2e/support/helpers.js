@@ -100,10 +100,13 @@ export const bogotaLabel = (offsetDays = 0) => {
 export const login = async (page, { email, password }) => {
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
-  await page.getByLabel('Correo', { exact: true }).fill(email);
-  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await field(page, 'Correo').fill(email);
+  await field(page, 'Contraseña').fill(password);
   await page.getByRole('button', { name: 'Ingresar' }).click();
-  await expect(page.getByRole('button', { name: 'Cuenta' })).toBeVisible();
+  // Con la contraseña temporal, el diálogo obligatorio tapa el encabezado (queda oculto para el
+  // lector de pantalla): basta con salir de /login.
+  await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+  await expect(page.locator('header').first()).toBeVisible();
 };
 
 export const logout = async (page) => {
@@ -121,6 +124,14 @@ export const openPage = async (page, url, title) => {
 // ---------------------------------------------------------------------------------------------
 // Diálogos, filas y campos.
 // ---------------------------------------------------------------------------------------------
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Campo por su etiqueta exacta. Un campo obligatorio de MUI agrega " *" a la etiqueta (oculto para el
+ * lector de pantalla, pero parte del texto del label): se acepta con o sin él.
+ */
+export const field = (scope, label) => scope.getByLabel(new RegExp(`^${escapeRegExp(label)}(\\s*\\*)?$`));
 
 /** El diálogo abierto con ese título (texto o expresión regular). */
 export const dialog = (page, title) => page.getByRole('dialog', { name: title });
