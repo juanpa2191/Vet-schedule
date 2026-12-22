@@ -1,5 +1,6 @@
 // Límite general de /api por IP (DEC-011) y límite estricto de autenticación (DEC-003).
 import rateLimit from "express-rate-limit";
+import { REFRESH_COOKIE } from "../services/session.service.js";
 
 const limited = (message) => (_req, res) => res.status(429).json({ success: false, message });
 
@@ -11,11 +12,20 @@ export const apiRateLimit = rateLimit({
   handler: limited("Demasiadas peticiones. Espera unos minutos."),
 });
 
-// 10 fallos cada 15 minutos por IP en /api/auth/*; los aciertos no cuentan.
+/**
+ * Abrir la app sin sesión hace un POST /api/auth/refresh sin cookie de renovación, que responde 401.
+ * No es un intento de entrar: no cuenta en el límite. Si contara, varias personas en la misma red de
+ * una clínica gastarían los intentos con solo abrir la app (lo encontró el recorrido de e2e/, 2026-12-22).
+ * Una renovación CON cookie que falla sí cuenta, igual que un login fallido.
+ */
+export const isAnonymousRefresh = (req) => req.method === "POST" && `${req.baseUrl}${req.path}` === "/api/auth/refresh" && !req.cookies?.[REFRESH_COOKIE];
+
+// 10 fallos cada 15 minutos por IP en /api/auth/*; los aciertos y la apertura sin sesión no cuentan.
 export const authRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   skipSuccessfulRequests: true,
+  skip: isAnonymousRefresh,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   handler: limited("Demasiados intentos. Espera unos minutos antes de volver a intentar."),

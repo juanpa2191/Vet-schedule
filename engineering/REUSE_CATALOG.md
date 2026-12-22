@@ -113,7 +113,7 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `requiredText`, `optionalText` | `common/utils/validation.utils.js` | Texto con largo máximo y mensaje en español | `requiredText("proName", "Nombre", 100)` |
 | `emailRule`, `passwordRule`, `statusRule`, `idArrayRule` | `common/utils/validation.utils.js` | Correo, contraseña nueva, estado, lista de ids enteros de un catálogo fijo (`per_id`) | `statusRule("staId")` |
 | `idempotencyKeyRule` | `common/utils/validation.utils.js` | Encabezado `Idempotency-Key` obligatorio al crear | `idempotencyKeyRule(isCreate)` |
-| `sanitizeInput`, `httpLogger`, `apiRateLimit`, `authRateLimit`, `createErrorMiddleware` | `common/middlewares/` | Montados una vez en `app.js` | No se usan en módulos |
+| `sanitizeInput`, `httpLogger`, `apiRateLimit`, `authRateLimit`, `isAnonymousRefresh`, `createErrorMiddleware` | `common/middlewares/` | Montados una vez en `app.js` (`authRateLimit` en las rutas de `auth`; no cuenta la renovación sin cookie al abrir la app) | No se usan en otros módulos |
 
 ### Listados
 
