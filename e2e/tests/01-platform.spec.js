@@ -104,18 +104,14 @@ test('suspende y reactiva la clínica B', async () => {
   await expect(row(page, CLINICS.b.name)).toContainText('Suspendida');
   await shot(page, '07-plataforma-clinica-b-suspendida');
 
-  // Con la clínica suspendida, su administrador no puede entrar (en otra sesión del navegador).
-  const other = await page.context().browser().newContext();
-  const blocked = await other.newPage();
-  await blocked.goto('/login');
-  await field(blocked, 'Correo').fill(CLINICS.b.admin.email);
-  await field(blocked, 'Contraseña').fill(readState().tempPasswordB);
-  await blocked.getByRole('button', { name: 'Ingresar' }).click();
+  // Con la clínica suspendida, su administrador no puede entrar. Se prueba por la API y no con otra
+  // ventana: cada apertura de la app sin sesión gasta un intento del límite por IP (ver el README).
+  const attempt = await page.request.post('/api/auth/login', {
+    data: { email: CLINICS.b.admin.email, password: readState().tempPasswordB }
+  });
+  expect(attempt.status()).toBe(401);
   // Respuesta uniforme (DEC-003): no dice que la clínica está suspendida.
-  await expect(blocked.getByRole('alert').filter({ hasText: 'Correo o contraseña incorrectos.' })).toBeVisible();
-  await expect(blocked).toHaveURL(/\/login/);
-  await shot(blocked, '07b-plataforma-clinica-suspendida-no-entra');
-  await other.close();
+  expect((await attempt.json()).message).toBe('Correo o contraseña incorrectos.');
 
   await rowAction(page, row(page, CLINICS.b.name), 'Reactivar');
   await confirm(page, 'Reactivar');

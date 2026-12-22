@@ -1,17 +1,24 @@
 // Aislamiento entre clínicas en la pantalla (ADR-0015): el administrador de la clínica B no ve los
 // propietarios, mascotas, citas ni usuarios de la clínica A, y la clínica A no ve lo que crea B.
 import { expect, test } from '@playwright/test';
-import { dialog, field, login, NEW_PASSWORD, openPage, readState, row, shot, writeState } from '../support/helpers.js';
+import { dialog, field, login, logout, NEW_PASSWORD, openPage, readState, row, shot, writeState } from '../support/helpers.js';
 
 test.describe.configure({ mode: 'serial' });
 
 let state;
+let page;
 
-test.beforeAll(() => {
+// Una sola ventana para los dos usuarios: se cierra sesión y se entra con el otro, sin recargar la app.
+test.beforeAll(async ({ browser }) => {
   state = readState();
+  page = await browser.newPage();
 });
 
-test('la clínica B no ve los datos de la clínica A', async ({ page }) => {
+test.afterAll(async () => {
+  await page?.close();
+});
+
+test('la clínica B no ve los datos de la clínica A', async () => {
   const { admin } = state.clinics.b;
   await login(page, { email: admin.email, password: state.tempPasswordB });
   const forced = dialog(page, 'Cambia tu contraseña');
@@ -62,8 +69,9 @@ test('la clínica B no ve los datos de la clínica A', async ({ page }) => {
   writeState({ ownerB });
 });
 
-test('la clínica A no ve el propietario de la clínica B', async ({ page }) => {
+test('la clínica A no ve el propietario de la clínica B', async () => {
   const { ownerB } = readState();
+  await logout(page);
   await login(page, { email: state.clinics.a.admin.email, password: NEW_PASSWORD });
   await openPage(page, '/clinical/owners', 'Propietarios');
   await expect(row(page, state.ownerA.name)).toBeVisible();

@@ -118,8 +118,13 @@ export const watchApi = (page) => {
 // Sesión.
 // ---------------------------------------------------------------------------------------------
 export const login = async (page, { email, password }) => {
-  watchApi(page);
-  await page.goto('/login');
+  if (!page.__watched) {
+    watchApi(page);
+    page.__watched = true;
+  }
+  // Después de cerrar sesión la app ya está en /login: no se recarga. Cada carga de la app sin sesión
+  // hace un refresh que responde 401 y cuenta en el límite de intentos por IP (authRateLimit).
+  if (new URL(page.url(), 'http://x').pathname !== '/login') await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
   await field(page, 'Correo').fill(email);
   await field(page, 'Contraseña').fill(password);

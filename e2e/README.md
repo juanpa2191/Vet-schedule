@@ -46,6 +46,11 @@ reporte HTML queda en `playwright-report/` y las trazas de los fallos en `test-r
 Con `npm run dev` en la raíz el cliente de Vite corre en el puerto 3000: para usarlo,
 `E2E_BASE_URL=http://localhost:3000 npx playwright test`.
 
-El recorrido se puede repetir contra la misma base: los nombres llevan un sufijo por corrida. El
-límite de intentos fallidos de inicio de sesión (10 cada 15 minutos por IP) no se toca: cada archivo
-entra una sola vez por usuario.
+El recorrido se puede repetir contra la misma base: los nombres llevan un sufijo por corrida.
+
+Límite de intentos por IP (`authRateLimit`, 10 fallos cada 15 minutos): además de los inicios de
+sesión fallidos, cuenta la renovación sin sesión que la app hace cada vez que se abre sin estar
+dentro (`POST /api/auth/refresh` → 401). Por eso cada archivo abre la app una sola vez, cambia de
+usuario cerrando sesión sin recargar, y el intento con la clínica suspendida va por la API. Si se
+repite el recorrido varias veces seguidas, esperar 15 minutos o reiniciar el servidor (el límite
+vive en memoria). Anotado en `engineering/debt/TECHNICAL_DEBT.md`.
