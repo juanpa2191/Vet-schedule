@@ -145,7 +145,7 @@ test('fórmula médica: crear, cerrar y descargar el PDF', async () => {
 
   await historyItem(detail, 'Fórmula médica', 'Cerrado').click();
   const record = dialog(page, /^Fórmula médica · /);
-  await expect(record.getByText('Omeprazol 20 mg', { exact: true })).toBeVisible();
+  await expect(record.getByRole('listitem').filter({ hasText: /^1\. Omeprazol 20 mg/ })).toBeVisible();
   await shot(page, '32-a-vet-formula-cerrada');
 
   const pdfResponse = page.waitForResponse((response) => response.url().includes('/get_prescription_pdf'));
