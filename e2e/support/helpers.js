@@ -186,17 +186,15 @@ export const selectOption = async (page, scope, label, optionText) => {
 };
 
 /**
- * Campo de fecha o de fecha y hora de MUI X (secciones editables, role="group"): pone el foco en
- * la primera sección y escribe los dígitos; cada sección pasa sola a la siguiente.
- * `text`: "dd/mm/aaaa" o "dd/mm/aaaa HH:mm".
+ * Campo de fecha o de fecha y hora de MUI X (secciones editables, role="group"): pone el foco, elige
+ * todas las secciones y escribe los dígitos; la escritura empieza en la primera sección y cada una
+ * pasa sola a la siguiente. `text`: "dd/mm/aaaa" o "dd/mm/aaaa HH:mm".
  */
 export const typeDate = async (page, scope, label, text) => {
   const group = scope.getByRole('group', { name: label, exact: true });
-  await group.getByRole('spinbutton').first().click();
+  await group.click({ position: { x: 16, y: 16 } });
   await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.press('Backspace');
-  await group.getByRole('spinbutton').first().click();
-  await page.keyboard.type(text.replace(/\D/g, ''), { delay: 40 });
+  await page.keyboard.type(text.replace(/\D/g, ''), { delay: 60 });
   await page.keyboard.press('Tab');
 };
 
