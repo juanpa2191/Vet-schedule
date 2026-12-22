@@ -40,14 +40,14 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | PWA | Opcional con `VITE_PWA=true`: service worker con aviso de versión nueva, manifiesto, íconos; la API nunca va a caché; encabezados de caché del servidor (verificado instalable en Chrome) | DEC-039 |
 | Diseño | Móvil primero como regla para toda pantalla nueva | DEC-040 |
 | Componentes | Campos (texto, número, importe, porcentaje, selector con buscador, casilla, interruptor, opciones, fecha, fecha y hora, rango), secciones, lista editable de filas, datos y estados (vacío, error, carga), indicadores, avatar, calendario de eventos y gráficos; página de muestra `/dev/components` en desarrollo (verificada en 375 y 1440 px, claro y oscuro) | DEC-041, [`REUSE_CATALOG`](REUSE_CATALOG.md) |
-| Tests | Cliente: 29 archivos, 98 tests (Vitest + Testing Library). Servidor: 37 suites, 268 tests unitarios (incluye guardianes de arquitectura, mayúsculas, punto flotante, fichas DEC, catálogos contra migraciones, catálogo de reutilizables, nombres de lo compartido y alcance de clínica), más 201 de aislamiento entre clínicas contra MySQL (`npm run test:isolation`) | [`TESTING_STANDARD`](standards/TESTING_STANDARD.md) |
-| CI | Auditoría, lint, tests (servidor y cliente), build, BD armada con el aprovisionador y deriva de Prisma (`.github/workflows/ci.yml`) | DEC-030, DEC-035 |
+| Tests | Cliente: 32 archivos, 103 tests (Vitest + Testing Library). Servidor: 37 suites, 268 tests unitarios (incluye guardianes de arquitectura, mayúsculas, punto flotante, fichas DEC, catálogos contra migraciones, catálogo de reutilizables, nombres de lo compartido y alcance de clínica), más 201 de aislamiento entre clínicas contra MySQL (`npm run test:isolation`). Recorrido en el navegador: 22 pruebas Playwright en Chromium (`e2e/`) | [`TESTING_STANDARD`](standards/TESTING_STANDARD.md) |
+| CI | Auditoría, lint, tests (servidor y cliente), build, BD armada con el aprovisionador y deriva de Prisma (`.github/workflows/ci.yml`); recorrido en el navegador con capturas de cada pantalla (`.github/workflows/e2e.yml`) | DEC-030, DEC-035, [`CI_STANDARD`](standards/CI_STANDARD.md) |
 
 ## Parcial
 
 | Área | Qué falta | Referencia |
 | --- | --- | --- |
-| Prueba en el navegador | Las pantallas de ADR-0005 a ADR-0013 y ADR-0015 se verificaron por la API contra MySQL y con pruebas de componentes; falta recorrerlas en un navegador (la sesión de desarrollo no puede abrir localhost) | [`docs/plan-v1.md`](../docs/plan-v1.md) |
+| Prueba en el navegador | El recorrido de Playwright en el CI (`e2e/`, 2026-12-22) cubre plataforma, primer ingreso, usuarios, perfiles, propietarios, mascotas, consulta, vacunación, fórmula con PDF, agenda y el aislamiento entre dos clínicas. Falta: catálogos, editar los datos de la clínica, consentimientos, fallecimiento, anulación, atender con vacuna, inasistencia, vista de teléfono y modo oscuro | [`e2e/README.md`](../e2e/README.md), [`debt/TECHNICAL_DEBT.md`](debt/TECHNICAL_DEBT.md) |
 | Componentes del cliente | `SelectSocket`, `RouteDialog` y las extensiones de `MasterPage` (exportar, navegación, indicadores) se construyen con el primer módulo que los necesite | [`FRONTEND_STANDARD`](standards/FRONTEND_STANDARD.md), "Estado en esta plantilla" |
 
 ## No implementado

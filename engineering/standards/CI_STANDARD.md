@@ -14,6 +14,16 @@ En cada push y PR a las ramas principales (`main`, `develop`), y a mano ([DEC-03
 
 Node, el del campo `volta` de cada `package.json`. El CI no tiene credenciales de desarrollo ni de producción.
 
+### Recorrido en el navegador
+
+`.github/workflows/e2e.yml` ("E2E · navegador") corre en cada push a `main` y a `claude/**`, en cada PR a `main` y a mano. Arma una BD MySQL 8.0 nueva con el aprovisionador, compila el cliente, arranca el servidor (que sirve `client/dist` en el mismo origen, puerto 4000) y recorre la app en Chromium con Playwright (`e2e/`, paquete propio: no suma dependencias a `server/` ni a `client/`). Cubre la plataforma, dos clínicas (primer ingreso, usuarios, perfiles, propietarios, mascotas, consulta, vacunación, fórmula con PDF, agenda) y el aislamiento entre ellas; detalle en [`e2e/README.md`](../../e2e/README.md).
+
+| Falla si | Dónde mirar |
+| --- | --- |
+| Una pantalla no deja hacer el recorrido (un botón que no aparece, un error de la API, un error de JavaScript) | El paso "Recorrido" lista cada prueba; "Contexto de los fallos" imprime la página como la veía Playwright, y el log del test trae cada respuesta de error de la API (`[api] …`) y cada error de la página (`[página] …`) |
+
+Las capturas de cada pantalla (`screenshots/`), el reporte HTML y las trazas de los fallos quedan en el artefacto `e2e-recorrido`. Las credenciales del workflow son de un solo uso y solo existen en esa BD.
+
 ## Resumen de cada ejecución
 
 Cada job publica un resumen con gráficos Mermaid en la página de la ejecución (`$GITHUB_STEP_SUMMARY`), a partir del JSON que ya escriben Jest y ESLint: tests pasados/fallidos/omitidos, los fallidos, las suites más lentas, lint por regla con su explicación en español y enlaces a cada línea, y tamaño del build ([DEC-033](../decisiones/DEC-033-resumen-ci.md)). El paso de resumen corre aunque un paso anterior falle.

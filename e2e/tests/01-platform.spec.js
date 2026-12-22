@@ -1,7 +1,7 @@
 // Plataforma (ADR-0015, decisión 4): el administrador de la plataforma da de alta dos clínicas con su
 // primer administrador, lee la contraseña temporal, edita una clínica y suspende y reactiva otra.
 import { expect, test } from '@playwright/test';
-import { dialog, field, login, nit, openPage, platformUser, resetState, row, rowAction, confirm, shot, writeState } from '../support/helpers.js';
+import { dialog, field, login, nit, openPage, platformUser, readState, resetState, row, rowAction, confirm, shot, writeState } from '../support/helpers.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -103,6 +103,19 @@ test('suspende y reactiva la clínica B', async () => {
   await confirm(page, 'Suspender');
   await expect(row(page, CLINICS.b.name)).toContainText('Suspendida');
   await shot(page, '07-plataforma-clinica-b-suspendida');
+
+  // Con la clínica suspendida, su administrador no puede entrar (en otra sesión del navegador).
+  const other = await page.context().browser().newContext();
+  const blocked = await other.newPage();
+  await blocked.goto('/login');
+  await field(blocked, 'Correo').fill(CLINICS.b.admin.email);
+  await field(blocked, 'Contraseña').fill(readState().tempPasswordB);
+  await blocked.getByRole('button', { name: 'Ingresar' }).click();
+  // Respuesta uniforme (DEC-003): no dice que la clínica está suspendida.
+  await expect(blocked.getByRole('alert').filter({ hasText: 'Correo o contraseña incorrectos.' })).toBeVisible();
+  await expect(blocked).toHaveURL(/\/login/);
+  await shot(blocked, '07b-plataforma-clinica-suspendida-no-entra');
+  await other.close();
 
   await rowAction(page, row(page, CLINICS.b.name), 'Reactivar');
   await confirm(page, 'Reactivar');

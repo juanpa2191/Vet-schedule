@@ -24,6 +24,7 @@ Migraciones que deben ir antes, junto con, o una sola vez respecto del código q
 | Baja | `react-big-calendar` publica su código con la transformación JSX clásica: React avisa en la consola, solo en desarrollo. No afecta el funcionamiento | `client/` (`EventCalendar`) | Revisar al actualizar `react-big-calendar` | DEC-041 |
 | Baja | `GenericFormSection` repite la contraseña con botón de `TextInput` y usa un `select` sin buscador. Lo usan usuarios y perfiles; un formulario nuevo usa `ui-component/forms/` | `client/src/ui-component/extended/GenericFormSection.jsx` | Al tocar esos diálogos, pasarlos a `TextInput` y `SearchSelect` | DEC-041 |
 | Baja | `nodemon` arrastra `minimatch` con una vulnerabilidad moderada (GHSA-g3hv-75wg-m249); solo en desarrollo, no bloquea el CI | `server/package.json` | Revisar al actualizar `nodemon` | CI_STANDARD |
+| Baja | Un cuerpo JSON mal formado responde 400 con el mensaje interno del parser ("Unexpected token 'n', \"null\" is not valid JSON") | `server/src/common/middlewares/error.middleware.js` | Expone detalles del parser; debería ser un mensaje fijo en español (visto en el recorrido de `e2e/`, 2026-12-22) | SECURITY_STANDARD |
 | Baja | `allowPublicKeyRetrieval=true` en la `DATABASE_URL` de desarrollo (MySQL 8+ sin TLS) | `server/.env` | Expone a un MITM la clave pública; en producción usar `?ssl=true` | DEC-037 |
 
 ## Funcionalidad abierta
@@ -32,6 +33,7 @@ Migraciones que deben ir antes, junto con, o una sola vez respecto del código q
 | --- | --- | --- | --- | --- |
 | Baja | Pantalla de consulta de la bitácora y política de retención | `app/` | La bitácora crece sin límite y solo se lee por SQL | ADR-0002 |
 | Baja | Socket.IO, notificaciones, cron, reportes y patrón de catálogos no están en la plantilla | `server/`, `client/` | Se construyen al primer módulo que los necesite | PROJECT_STATE |
+| Media | El historial de un registro clínico muestra ids y fechas técnicas: "Mascota: — → 01a29f93-…", "Veterinario responsable: — → 01a29f93-…" y "Fecha de atención: — → 2026-12-22T21:06:39.075Z" (visto en el recorrido de `e2e/`, 2026-12-22) | `client/src/views/clinical/clinicalRecords/clinicalRecordTerms.js` (`changeValue`) y la bitácora del servidor | El veterinario lee UUID en vez del nombre de la mascota y del responsable; falta decidir si el servidor resuelve los nombres o el cliente los muestra con la ficha | ADR-0009 |
 
 ## Deriva entre código y documentos
 
@@ -44,7 +46,7 @@ Migraciones que deben ir antes, junto con, o una sola vez respecto del código q
 | Prioridad | Qué | Dónde | Por qué importa | Origen |
 | --- | --- | --- | --- | --- |
 | Media | El cliente no tiene runner de tests | `client/` | La verificación del cliente es lint, build y prueba manual | TESTING_STANDARD |
-| Baja | Sin pruebas automáticas de punta a punta (navegador) | `client/` | La verificación del 2026-12-01 fue con Chrome headless a mano | TESTING_STANDARD |
+| Baja | El recorrido en el navegador (`e2e/`) no cubre aún: catálogos (especies, razas, vacunas), editar los datos de la clínica, revocar un consentimiento, fallecimiento, anular un registro, atender con vacuna, inasistencia, la vista de teléfono (375 px) ni el modo oscuro | `e2e/tests/` | Esas pantallas solo tienen pruebas de componentes y de la API | CI_STANDARD |
 | Baja | Bundle principal del cliente de ~780 kB (250 kB gzip) | `client/vite.config.js` | Primera carga más lenta; separar vendor (`manualChunks`) si crece | — |
 
 ## Limpieza
