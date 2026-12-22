@@ -33,7 +33,7 @@ Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 
 1. ~~Aceptar los ADR 0005 a 0013 y las fichas DEC-042 y DEC-043.~~ Juan pidió implementarlos el 2026-12-19; ADR-0005 y ADR-0014 ya están implementados.
 2. **Catálogos de código con ids enteros** (estados, páginas, permisos): quedaron fuera del cambio a UUID porque son constantes del código, no datos que se crean (ADR-0014, decisión 5). Si los quieres también en UUID, es un cambio más. No bloquea nada.
-3. **Una o varias clínicas:** por defecto una, con `cli_id` en las raíces para crecer (ADR-0005, implementado el 2026-12-19).
+3. **Una o varias clínicas:** la v1 quedó con una, con `cli_id` en las raíces para crecer (ADR-0005). Juan quiere vender a varias veterinarias (2026-12-22): [ADR-0015](../engineering/adr/0015-multiClinic.md) lo propone, con cinco preguntas y sus valores por defecto. Bloquea la fase 8.
 4. **Matriz de permisos por rol** de ADR-0005, sobre todo: ¿el auxiliar registra vacunas? ¿el veterinario puede anular sus registros? Bloquea la fase 1. Por defecto se aplica la de ADR-0005 tal como está.
 5. **Un propietario por mascota:** recomiendo uno, como OkVet, con el contacto autorizado para la pareja o el familiar (ADR-0008). Bloquea la fase 3.
 6. **Desparasitación en la v1:** es el tipo más barato de sumar (casi igual a la vacunación). Por defecto quedó fuera de la v1 (fase 6, 2026-12-19); si Juan la quiere, es una ficha más con la forma de la vacunación.
@@ -107,9 +107,34 @@ Citas con estados e historial, validación de cruces bajo bloqueo del veterinari
 
 Hecho: migraciones `0023` y `0024`, módulo `clinical/appointments`, página Agenda con calendario y filtro por veterinario, detalle con acciones, próximas citas en la ficha y cierre de consulta con control. Reporte en [`engineering/adr/0013-appointments/2026-12-19-alta/`](../engineering/adr/0013-appointments/2026-12-19-alta/01-implementacion.md).
 
+### Fase 8: varias clínicas (ADR-0015, propuesto el 2026-12-22)
+
+Se implementa cuando Juan apruebe [ADR-0015](../engineering/adr/0015-multiClinic.md). Borrador del desglose, con los valores por defecto del ADR (perfiles por clínica, especies y razas solo de la plataforma, una cuenta por clínica, área `platform`):
+
+| # | Ficha | Capa |
+| --- | --- | --- |
+| 8.1 | `clinicScope.service.js`: contexto por petición con `AsyncLocalStorage` y `runWithoutClinicScope`, con tests | Servidor |
+| 8.2 | Middleware de alcance después de `verifyToken`, montado en las rutas de negocio | Servidor |
+| 8.3 | Extensión de Prisma: `CLINIC_SCOPED_MODELS`, `cli_id` en lecturas, escrituras y creaciones, falla cerrado; tests por tipo de operación | Servidor |
+| 8.4 | Guardianes: lista de modelos contra `schema.prisma`, sin consultas en crudo en las áreas de negocio, `runWithoutClinicScope` solo en `platform` y `bootstrap` (reemplaza `clinicScope.guard.test.js`) | Tests |
+| 8.5 | Migración: estado de la clínica, clínica "Plataforma" con id fijo, perfil Administrador de plataforma, marca de contraseña temporal en `tbl_users` | BD |
+| 8.6 | Migración: `cli_id` y `pro_is_base` en `tbl_profiles`, perfiles actuales a la clínica existente, FK compuesta `(cli_id, pro_id)` desde `tbl_users`; `db pull` | BD |
+| 8.7 | `security/profiles` y `security/users` con perfiles por clínica | Servidor |
+| 8.8 | Semilla de páginas y permisos de `platform` (rango 900); quitar a las clínicas gestionar especies y razas | BD + seed |
+| 8.9 | `verifyToken` rechaza usuarios de clínicas suspendidas; cambio de contraseña obligatorio en el primer ingreso | Servidor |
+| 8.10 | `platform/clinics`: listar y consultar (sin datos clínicos) | Servidor |
+| 8.11 | `platform/clinics`: crear clínica con perfiles base, vacunas base y primer Administrador en una transacción idempotente | Servidor |
+| 8.12 | `platform/clinics`: editar y suspender (bloqueo `CLINICA`) | Servidor |
+| 8.13 | Pantallas de `platform`: lista, alta con primer usuario, editar y suspender | Cliente |
+| 8.14 | Pantalla de cambio de contraseña obligatorio; especies y razas solo de consulta en las clínicas | Cliente |
+| 8.15 | Suite de aislamiento con dos clínicas contra MySQL, en el trabajo del CI con BD | Tests + CI |
+| 8.16 | Documentación: ficha DEC de la regla para tablas nuevas, `PROJECT_STATE`, ADR-0015 a *Aceptado*, carpeta del cambio | Docs |
+
+Orden: 8.1 → 8.4 primero (no cambian el comportamiento visible), luego BD, servidor y cliente. 8.15 se escribe junto con 8.3 y crece con cada ficha.
+
 ### Después de la v1
 
-Desparasitación y otros tipos de registro, carnet de vacunas en PDF, recordatorios por WhatsApp, SMS o correo (los datos ya quedan guardados), adjuntos, informes y exportables, varias clínicas, hospitalización.
+Desparasitación y otros tipos de registro, carnet de vacunas en PDF, recordatorios por WhatsApp, SMS o correo (los datos ya quedan guardados), adjuntos, informes y exportables, hospitalización.
 
 ## 5. Cómo se programa cada fase
 
