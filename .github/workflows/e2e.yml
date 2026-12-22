@@ -73,6 +73,7 @@ jobs:
           VITE_APP_BASE_NAME: /
           VITE_API_URL: /api
           VITE_PWA: 'false'
+          VITE_APP_NAME: Historia Clínica Veterinaria
         run: npm run build
 
       - name: Base de datos (esquema, migraciones y seed)

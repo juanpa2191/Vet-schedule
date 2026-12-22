@@ -149,6 +149,8 @@ export const row = (page, text) => page.getByRole('row').filter({ hasText: text 
  * "Acciones" (TableActions).
  */
 export const rowAction = async (page, rowLocator, label) => {
+  // Primero que la fila exista (el listado carga después de abrir la pantalla).
+  await expect(rowLocator).toBeVisible();
   const direct = rowLocator.getByRole('button', { name: label, exact: true });
   if (await direct.count()) {
     await direct.click();

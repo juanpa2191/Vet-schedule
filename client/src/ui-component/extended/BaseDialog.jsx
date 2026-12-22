@@ -4,6 +4,7 @@
 // (sin ✕, sin Cancelar, sin Esc): solo para un paso obligatorio, como cambiar la contraseña temporal.
 // El id del título es propio de cada diálogo (useId): con diálogos anidados (la ficha de la mascota y
 // encima la consulta) cada uno se anuncia con su título, no con el del primero que hay en la página.
+// La ✕ va fuera del título, para que el nombre del diálogo no termine en "Cerrar".
 import PropTypes from 'prop-types';
 import { useId } from 'react';
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, useMediaQuery } from '@mui/material';
@@ -44,17 +45,18 @@ export default function BaseDialog({
       <Box component="form" noValidate onSubmit={onSubmit} sx={{ display: 'contents' }}>
         <DialogTitle id={titleId} sx={{ pr: closable ? 6 : 3 }}>
           {title}
-          {closable && (
-            <IconButton
-              aria-label="Cerrar"
-              onClick={() => handleClose(null, 'closeButton')}
-              sx={{ position: 'absolute', right: 12, top: 12 }}
-              disabled={saving}
-            >
-              <CloseIcon />
-            </IconButton>
-          )}
         </DialogTitle>
+        {/* Fuera del título: así el nombre del diálogo es solo su título, sin "Cerrar". */}
+        {closable && (
+          <IconButton
+            aria-label="Cerrar"
+            onClick={() => handleClose(null, 'closeButton')}
+            sx={{ position: 'absolute', right: 12, top: 12 }}
+            disabled={saving}
+          >
+            <CloseIcon />
+          </IconButton>
+        )}
         <DialogContent dividers>
           {loading ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
