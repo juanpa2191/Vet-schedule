@@ -8,6 +8,12 @@ test('el administrador sembrado entra y ve su propia clínica', async ({ page })
   await expect(page.getByRole('dialog', { name: 'Cambia tu contraseña' })).toHaveCount(0);
   await shot(page, '50-seed-admin-inicio');
 
+  // El token de acceso dura 15 minutos: sin él, la cookie de renovación debe mantener la sesión.
+  await page.context().clearCookies({ name: 'token' });
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Cuenta' })).toBeVisible();
+  await expect(page).not.toHaveURL(/\/login/);
+
   await openPage(page, '/admin/clinicSettings', 'Datos de la clínica');
   await expect(field(page, 'Nombre de la clínica')).not.toHaveValue(state.clinics.a.name);
   await expect(field(page, 'Nombre de la clínica')).not.toHaveValue(state.clinics.b.name);

@@ -91,6 +91,8 @@ test('consulta con próximo control: al cerrarla se agenda la cita del control',
   const form = dialog(page, 'Nueva consulta');
   await field(form, 'Motivo de consulta').fill('Revisión general');
   await field(form, 'Peso').fill('12,8');
+  // Sin diagnóstico la consulta no se puede cerrar (el servidor lo exige).
+  await field(form, 'Diagnóstico presuntivo').fill('Paciente sano');
   await typeDate(page, form, 'Próximo control', bogotaDate(7));
   await form.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(form).toBeHidden();

@@ -17,8 +17,11 @@ const httpCliente = axios.create({
 const NO_REFRESH = ['/auth/login', '/auth/refresh', '/auth/logout'];
 let refreshing = null;
 
+// La renovación va con un objeto vacío, no con null: con el Content-Type JSON de la instancia, axios
+// mandaría el texto "null" y express.json (estricto) lo rechaza con 400 antes de leer la cookie, así
+// que la sesión terminaba a los 15 minutos (lo encontró el recorrido de e2e/).
 export const refreshSession = () => {
-  refreshing ??= httpCliente.post('/auth/refresh', null, { _skipRefresh: true }).finally(() => {
+  refreshing ??= httpCliente.post('/auth/refresh', {}, { _skipRefresh: true }).finally(() => {
     refreshing = null;
   });
   return refreshing;
