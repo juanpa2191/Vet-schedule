@@ -95,9 +95,30 @@ export const bogotaLabel = (offsetDays = 0) => {
 };
 
 // ---------------------------------------------------------------------------------------------
+// Diagnóstico: toda respuesta de error de la API queda en el log del test (y del CI), con su mensaje.
+// ---------------------------------------------------------------------------------------------
+export const watchApi = (page) => {
+  page.on('response', async (response) => {
+    const url = new URL(response.url());
+    if (!url.pathname.startsWith('/api/') || response.status() < 400) return;
+    // Sin sesión al abrir /login es lo normal.
+    if (response.status() === 401 && /verify_token|get_catalog|refresh/.test(url.pathname)) return;
+    let message = '';
+    try {
+      message = (await response.json())?.message ?? '';
+    } catch {
+      message = '(sin cuerpo JSON)';
+    }
+    console.log(`[api] ${response.request().method()} ${url.pathname} → ${response.status()} ${message}`);
+  });
+  page.on('pageerror', (error) => console.log(`[página] ${error.message}`));
+};
+
+// ---------------------------------------------------------------------------------------------
 // Sesión.
 // ---------------------------------------------------------------------------------------------
 export const login = async (page, { email, password }) => {
+  watchApi(page);
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
   await field(page, 'Correo').fill(email);

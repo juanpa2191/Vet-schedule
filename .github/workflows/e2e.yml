@@ -116,7 +116,7 @@ jobs:
 
       - name: Log del servidor
         if: ${{ failure() }}
-        run: tail -n 200 "$RUNNER_TEMP/server.log" || true
+        run: grep -v "/api/auth/verify_token 401\|get_catalog 401\|refresh 400" "$RUNNER_TEMP/server.log" | tail -n 150 || true
 
       - name: Resumen
         if: ${{ !cancelled() }}
