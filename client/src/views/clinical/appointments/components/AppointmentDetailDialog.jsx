@@ -177,145 +177,150 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
       ].filter(Boolean)
     : [];
 
+  // Los diálogos de editar y del registro van fuera de BaseDialog: mientras la cita recarga, BaseDialog
+  // cambia su contenido por el indicador de carga y los desmontaría. Atender recarga la cita y en
+  // seguida abre el registro creado, que así siempre está montado (lo encontró el recorrido de e2e/).
   return (
-    <BaseDialog
-      open={open}
-      title={apt ? `${TYPE_LABELS[apt.type] ?? apt.type} · ${fDateTime(apt.start)}` : 'Cita'}
-      onClose={() => setOpen(false)}
-      onSubmit={(event) => event.preventDefault()}
-      loading={loading}
-      hideSubmit
-      maxWidth="sm"
-      fullScreenOnMobile
-    >
-      {apt && (
-        <Stack spacing={2}>
-          <Chip color={STATE_CHIP_COLORS[apt.state]} label={STATE_LABELS[apt.state]} sx={{ alignSelf: 'flex-start' }} />
-          <Grid container spacing={2}>
-            <Grid size={HALF}>
-              <LabelValue label="Mascota" value={`${apt.petName} · historia ${apt.petRecordNumber}`} />
-            </Grid>
-            <Grid size={HALF}>
-              <LabelValue label="Propietario" value={[apt.ownerName, apt.ownerMobile].filter(Boolean).join(' · ')} />
-            </Grid>
-            <Grid size={HALF}>
-              <LabelValue label="Veterinario" value={apt.vetName} />
-            </Grid>
-            <Grid size={HALF}>
-              <LabelValue label="Horario" value={`${fDateTime(apt.start)} a ${fDateTime(apt.end).slice(-5)}`} />
-            </Grid>
-            <Grid size={{ xs: 12 }}>
-              <LabelValue label="Motivo" value={apt.reason} />
-            </Grid>
-            <Grid size={{ xs: 12 }}>
-              <LabelValue label="Comentarios" value={apt.comments} sx={{ whiteSpace: 'pre-line' }} />
-            </Grid>
-            {apt.cancelReason && (
-              <Grid size={{ xs: 12 }}>
-                <LabelValue label="Motivo de la cancelación" value={apt.cancelReason} />
+    <>
+      <BaseDialog
+        open={open}
+        title={apt ? `${TYPE_LABELS[apt.type] ?? apt.type} · ${fDateTime(apt.start)}` : 'Cita'}
+        onClose={() => setOpen(false)}
+        onSubmit={(event) => event.preventDefault()}
+        loading={loading}
+        hideSubmit
+        maxWidth="sm"
+        fullScreenOnMobile
+      >
+        {apt && (
+          <Stack spacing={2}>
+            <Chip color={STATE_CHIP_COLORS[apt.state]} label={STATE_LABELS[apt.state]} sx={{ alignSelf: 'flex-start' }} />
+            <Grid container spacing={2}>
+              <Grid size={HALF}>
+                <LabelValue label="Mascota" value={`${apt.petName} · historia ${apt.petRecordNumber}`} />
               </Grid>
+              <Grid size={HALF}>
+                <LabelValue label="Propietario" value={[apt.ownerName, apt.ownerMobile].filter(Boolean).join(' · ')} />
+              </Grid>
+              <Grid size={HALF}>
+                <LabelValue label="Veterinario" value={apt.vetName} />
+              </Grid>
+              <Grid size={HALF}>
+                <LabelValue label="Horario" value={`${fDateTime(apt.start)} a ${fDateTime(apt.end).slice(-5)}`} />
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <LabelValue label="Motivo" value={apt.reason} />
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <LabelValue label="Comentarios" value={apt.comments} sx={{ whiteSpace: 'pre-line' }} />
+              </Grid>
+              {apt.cancelReason && (
+                <Grid size={{ xs: 12 }}>
+                  <LabelValue label="Motivo de la cancelación" value={apt.cancelReason} />
+                </Grid>
+              )}
+            </Grid>
+
+            {apt.attentionClrId && (
+              <Button
+                variant="outlined"
+                onClick={() => recordDialog.current.open({ clrId: apt.attentionClrId })}
+                sx={{ alignSelf: 'flex-start' }}
+              >
+                Ver el registro de la atención
+              </Button>
             )}
-          </Grid>
 
-          {apt.attentionClrId && (
-            <Button
-              variant="outlined"
-              onClick={() => recordDialog.current.open({ clrId: apt.attentionClrId })}
-              sx={{ alignSelf: 'flex-start' }}
-            >
-              Ver el registro de la atención
-            </Button>
-          )}
-
-          {actions.length > 0 && !panel && (
-            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
-              {actions.map((action) => (
-                <Button
-                  key={action.label}
-                  variant={action.primary ? 'contained' : 'outlined'}
-                  color={action.danger ? 'error' : 'primary'}
-                  onClick={action.onClick}
-                >
-                  {action.label}
-                </Button>
-              ))}
-            </Stack>
-          )}
-
-          {panel === 'cancel' && (
-            <SubCard title="Cancelar la cita">
-              <FormProvider {...cancelForm}>
-                <Stack spacing={1.5}>
-                  <GenericFormSection fields={CANCEL_FIELDS} />
-                  <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-                    <Button onClick={() => setPanel(null)}>Volver</Button>
-                    <Button variant="contained" color="error" onClick={submitCancel} disabled={cancelForm.formState.isSubmitting}>
-                      Cancelar cita
-                    </Button>
-                  </Stack>
-                </Stack>
-              </FormProvider>
-            </SubCard>
-          )}
-
-          {panel === 'vaccination' && (
-            <SubCard title="Atender: registrar la vacuna">
-              <FormProvider {...vaccinationForm}>
-                <Stack spacing={1.5}>
-                  <RadioGroupField name="vaccineMode" label="Vacuna" options={VACCINE_MODES} />
-                  {vaccineMode === 'catalog' ? (
-                    <SearchSelect
-                      name="vaccineId"
-                      label="Vacuna del catálogo"
-                      options={vaccines}
-                      rules={{ required: 'Elige la vacuna.' }}
-                    />
-                  ) : (
-                    <GenericFormSection
-                      fields={[
-                        {
-                          name: 'vaccineOther',
-                          label: 'Nombre de la vacuna',
-                          rules: { required: 'Escribe el nombre de la vacuna.', ...max(80) }
-                        }
-                      ]}
-                    />
-                  )}
-                  <GenericFormSection fields={LOT_FIELDS} />
-                  <DateField name="nextDoseDate" label="Próxima dosis" helperText="Opcional. Se puede ajustar en la vacunación." />
-                  <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-                    <Button onClick={() => setPanel(null)}>Volver</Button>
-                    <Button variant="contained" onClick={submitVaccination} disabled={vaccinationForm.formState.isSubmitting}>
-                      Atender y registrar
-                    </Button>
-                  </Stack>
-                </Stack>
-              </FormProvider>
-            </SubCard>
-          )}
-
-          <SubCard title="Historial">
-            <List dense disablePadding>
-              {apt.history.map((entry) => (
-                <ListItem key={entry.aphId} disableGutters>
-                  <ListItemText
-                    primary={`${ACTION_LABELS[entry.action] ?? entry.action} · ${fDateTime(entry.createdAt)} · ${entry.createdByName ?? '—'}`}
-                    secondary={entry.reason ? `Motivo: ${entry.reason}` : null}
-                  />
-                </ListItem>
-              ))}
-            </List>
-            {apt.history.length === 0 && (
-              <Typography variant="body2" color="text.secondary">
-                Sin movimientos.
-              </Typography>
+            {actions.length > 0 && !panel && (
+              <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
+                {actions.map((action) => (
+                  <Button
+                    key={action.label}
+                    variant={action.primary ? 'contained' : 'outlined'}
+                    color={action.danger ? 'error' : 'primary'}
+                    onClick={action.onClick}
+                  >
+                    {action.label}
+                  </Button>
+                ))}
+              </Stack>
             )}
-          </SubCard>
-        </Stack>
-      )}
+
+            {panel === 'cancel' && (
+              <SubCard title="Cancelar la cita">
+                <FormProvider {...cancelForm}>
+                  <Stack spacing={1.5}>
+                    <GenericFormSection fields={CANCEL_FIELDS} />
+                    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                      <Button onClick={() => setPanel(null)}>Volver</Button>
+                      <Button variant="contained" color="error" onClick={submitCancel} disabled={cancelForm.formState.isSubmitting}>
+                        Cancelar cita
+                      </Button>
+                    </Stack>
+                  </Stack>
+                </FormProvider>
+              </SubCard>
+            )}
+
+            {panel === 'vaccination' && (
+              <SubCard title="Atender: registrar la vacuna">
+                <FormProvider {...vaccinationForm}>
+                  <Stack spacing={1.5}>
+                    <RadioGroupField name="vaccineMode" label="Vacuna" options={VACCINE_MODES} />
+                    {vaccineMode === 'catalog' ? (
+                      <SearchSelect
+                        name="vaccineId"
+                        label="Vacuna del catálogo"
+                        options={vaccines}
+                        rules={{ required: 'Elige la vacuna.' }}
+                      />
+                    ) : (
+                      <GenericFormSection
+                        fields={[
+                          {
+                            name: 'vaccineOther',
+                            label: 'Nombre de la vacuna',
+                            rules: { required: 'Escribe el nombre de la vacuna.', ...max(80) }
+                          }
+                        ]}
+                      />
+                    )}
+                    <GenericFormSection fields={LOT_FIELDS} />
+                    <DateField name="nextDoseDate" label="Próxima dosis" helperText="Opcional. Se puede ajustar en la vacunación." />
+                    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                      <Button onClick={() => setPanel(null)}>Volver</Button>
+                      <Button variant="contained" onClick={submitVaccination} disabled={vaccinationForm.formState.isSubmitting}>
+                        Atender y registrar
+                      </Button>
+                    </Stack>
+                  </Stack>
+                </FormProvider>
+              </SubCard>
+            )}
+
+            <SubCard title="Historial">
+              <List dense disablePadding>
+                {apt.history.map((entry) => (
+                  <ListItem key={entry.aphId} disableGutters>
+                    <ListItemText
+                      primary={`${ACTION_LABELS[entry.action] ?? entry.action} · ${fDateTime(entry.createdAt)} · ${entry.createdByName ?? '—'}`}
+                      secondary={entry.reason ? `Motivo: ${entry.reason}` : null}
+                    />
+                  </ListItem>
+                ))}
+              </List>
+              {apt.history.length === 0 && (
+                <Typography variant="body2" color="text.secondary">
+                  Sin movimientos.
+                </Typography>
+              )}
+            </SubCard>
+          </Stack>
+        )}
+      </BaseDialog>
       <AppointmentDialog ref={editDialog} onSaved={refresh} />
       <ClinicalRecordDialog ref={recordDialog} />
-    </BaseDialog>
+    </>
   );
 });
 
