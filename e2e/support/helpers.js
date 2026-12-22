@@ -100,6 +100,8 @@ export const bogotaLabel = (offsetDays = 0) => {
 export const watchApi = (page) => {
   page.on('response', async (response) => {
     const url = new URL(response.url());
+    // Margen del límite de intentos por IP (encabezado RateLimit de express-rate-limit).
+    if (url.pathname === '/api/auth/login') console.log(`[límite] login → ${response.status()} · ${response.headers().ratelimit ?? 's/d'}`);
     if (!url.pathname.startsWith('/api/') || response.status() < 400) return;
     // Sin sesión al abrir /login es lo normal.
     if (response.status() === 401 && /verify_token|get_catalog|refresh/.test(url.pathname)) return;
