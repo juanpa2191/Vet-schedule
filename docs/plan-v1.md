@@ -33,7 +33,7 @@ Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 
 1. ~~Aceptar los ADR 0005 a 0013 y las fichas DEC-042 y DEC-043.~~ Juan pidió implementarlos el 2026-12-19; ADR-0005 y ADR-0014 ya están implementados.
 2. **Catálogos de código con ids enteros** (estados, páginas, permisos): quedaron fuera del cambio a UUID porque son constantes del código, no datos que se crean (ADR-0014, decisión 5). Si los quieres también en UUID, es un cambio más. No bloquea nada.
-3. **Una o varias clínicas:** la v1 quedó con una, con `cli_id` en las raíces para crecer (ADR-0005). Juan quiere vender a varias veterinarias (2026-12-22): [ADR-0015](../engineering/adr/0015-multiClinic.md) lo propone, con cinco preguntas y sus valores por defecto. Bloquea la fase 8.
+3. **Una o varias clínicas:** la v1 quedó con una, con `cli_id` en las raíces para crecer (ADR-0005). Juan quiere vender a varias veterinarias (2026-12-22): Juan aprobó [ADR-0015](../engineering/adr/0015-multiClinic.md) el 2026-12-22 con sus cinco valores (perfiles por clínica, especies y razas solo de la plataforma, una cuenta por clínica, área `platform`, clínica que se va se suspende y se conserva). Es la fase 8.
 4. **Matriz de permisos por rol** de ADR-0005, sobre todo: ¿el auxiliar registra vacunas? ¿el veterinario puede anular sus registros? Bloquea la fase 1. Por defecto se aplica la de ADR-0005 tal como está.
 5. **Un propietario por mascota:** recomiendo uno, como OkVet, con el contacto autorizado para la pareja o el familiar (ADR-0008). Bloquea la fase 3.
 6. **Desparasitación en la v1:** es el tipo más barato de sumar (casi igual a la vacunación). Por defecto quedó fuera de la v1 (fase 6, 2026-12-19); si Juan la quiere, es una ficha más con la forma de la vacunación.
@@ -107,9 +107,9 @@ Citas con estados e historial, validación de cruces bajo bloqueo del veterinari
 
 Hecho: migraciones `0023` y `0024`, módulo `clinical/appointments`, página Agenda con calendario y filtro por veterinario, detalle con acciones, próximas citas en la ficha y cierre de consulta con control. Reporte en [`engineering/adr/0013-appointments/2026-12-19-alta/`](../engineering/adr/0013-appointments/2026-12-19-alta/01-implementacion.md).
 
-### Fase 8: varias clínicas (ADR-0015, propuesto el 2026-12-22)
+### Fase 8: varias clínicas (ADR-0015, aceptado el 2026-12-22)
 
-Se implementa cuando Juan apruebe [ADR-0015](../engineering/adr/0015-multiClinic.md). Borrador del desglose, con los valores por defecto del ADR (perfiles por clínica, especies y razas solo de la plataforma, una cuenta por clínica, área `platform`):
+[ADR-0015](../engineering/adr/0015-multiClinic.md) aprobado por Juan el 2026-12-22; la implementación empieza cuando él lo indique. Borrador del desglose, con las decisiones del ADR (perfiles por clínica, especies y razas solo de la plataforma, una cuenta por clínica, área `platform`):
 
 | # | Ficha | Capa |
 | --- | --- | --- |

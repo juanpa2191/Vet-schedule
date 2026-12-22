@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Propuesto` el 2026-12-22. Espera la aprobación de Juan antes de implementarse. Las preguntas abiertas están en "Decisiones que esperan a Juan", cada una con su valor por defecto.
+`Aceptado` el 2026-12-22: Juan lo aprobó con los cinco valores de "Decisiones tomadas con Juan" ("Aprobar así", 2026-12-22). Por implementar (fase 8 del plan).
 
 ## Fecha
 
@@ -61,14 +61,14 @@ Juan quiere vender la app a varias veterinarias ("la intención es vender a múl
 
 4. **Administración de la plataforma**, sin superusuario en código ([ADR-0003](0003-autorizacion-permisos.md), decisión 8):
    - Una clínica reservada, **"Plataforma"**, sembrada con un id fijo, que no atiende pacientes. Sus usuarios tienen el perfil **Administrador de plataforma**, que es un perfil más con permisos propios.
-   - Área nueva **`platform`** (prefijo `/api/platform/`, pantallas en `client/src/views/platform/`), con el módulo `platform/clinics`. Crear un área nueva requiere aprobación ([`AGENT_WORKFLOW`](../AGENT_WORKFLOW.md), paso 6): queda incluida en la aprobación de este ADR.
+   - Área nueva **`platform`** (prefijo `/api/platform/`, pantallas en `client/src/views/platform/`), con el módulo `platform/clinics`. Crear un área nueva requiere aprobación ([`AGENT_WORKFLOW`](../AGENT_WORKFLOW.md), paso 6): Juan la aprobó con este ADR el 2026-12-22. Al implementar se registra en [`MODULE_STANDARD`](../standards/MODULE_STANDARD.md), "Dónde vive un módulo".
    - Permisos nuevos `platform.clinics.view`, `platform.clinics.create`, `platform.clinics.edit` y `platform.clinics.suspend`, solo para ese perfil.
    - **Crear una clínica** es una sola transacción con idempotencia ([ADR-0004](0004-integridad-transaccional.md)): la fila de la clínica, sus perfiles base (decisión 5), sus vacunas base y su **primer usuario Administrador** con una contraseña temporal que debe cambiar en el primer ingreso.
    - **Suspender una clínica** cambia su estado: `verifyToken` rechaza las sesiones de sus usuarios. Los datos no se borran.
    - El administrador de plataforma **no ve datos clínicos** de ninguna clínica: la lista de clínicas muestra datos de la clínica, cuántos usuarios tiene y su estado, nada más.
    - La clínica sembrada hoy pasa a ser la primera clínica cliente; los datos actuales no se mueven.
 
-5. **Perfiles por clínica** (valor por defecto; es la primera pregunta para Juan): `cli_id` en `tbl_profiles`, con FK compuesta `(cli_id, pro_id)` desde `tbl_users`. Al crear una clínica se copian los perfiles base (Administrador, Veterinario, Auxiliar) con sus permisos; cada clínica los ajusta o crea otros sin afectar a las demás. Hoy la semilla y las migraciones de permisos usan el id fijo del perfil Administrador (`…0001`); ese perfil queda como el de la clínica existente, y las clínicas nuevas reciben sus perfiles con ids propios, reconocidos por una marca `pro_is_base`.
+5. **Perfiles por clínica** (decidido con Juan el 2026-12-22): `cli_id` en `tbl_profiles`, con FK compuesta `(cli_id, pro_id)` desde `tbl_users`. Al crear una clínica se copian los perfiles base (Administrador, Veterinario, Auxiliar) con sus permisos; cada clínica los ajusta o crea otros sin afectar a las demás. Hoy la semilla y las migraciones de permisos usan el id fijo del perfil Administrador (`…0001`); ese perfil queda como el de la clínica existente, y las clínicas nuevas reciben sus perfiles con ids propios, reconocidos por una marca `pro_is_base`.
 
 6. **Especies y razas siguen comunes** a todas las clínicas, pero solo las gestiona el administrador de plataforma; el Administrador de cada clínica solo las consulta. Las vacunas siguen siendo de cada clínica.
 
@@ -76,14 +76,16 @@ Juan quiere vender la app a varias veterinarias ("la intención es vender a múl
 
 8. **Regla para tablas nuevas:** toda raíz nueva del dominio lleva `cli_id NOT NULL`, entra en `CLINIC_SCOPED_MODELS` en la misma migración, y sus índices empiezan por `cli_id`. Se registra como ficha DEC al implementar.
 
-### Decisiones que esperan a Juan
+### Decisiones tomadas con Juan
 
-| # | Pregunta | Valor por defecto |
+Propuestas como valores por defecto y aprobadas por Juan el 2026-12-22.
+
+| # | Pregunta | Decisión |
 | --- | --- | --- |
 | 1 | Perfiles comunes a todas las clínicas o propios de cada una | Propios de cada clínica, copiados de los tres base al crearla (decisión 5) |
 | 2 | Quién gestiona especies y razas | Solo el administrador de plataforma (decisión 6) |
 | 3 | Una persona en varias clínicas con una sola cuenta | No por ahora: una cuenta por clínica (decisión 7) |
-| 4 | Crear el área `platform` | Sí, como la propone este ADR (decisión 4) |
+| 4 | Crear el área `platform` | Sí: área `platform`, prefijo `/api/platform/` (decisión 4) |
 | 5 | Qué pasa con los datos de una clínica que deja de ser cliente (exportar, conservar, borrar) | Se suspende y se conserva; la exportación y la supresión quedan para un ADR con asesoría legal (Ley 1581 y conservación de la historia clínica) |
 
 ## Justificación
@@ -248,13 +250,13 @@ Pruebas de aislamiento en el trabajo del CI que tiene MySQL. Un despliegue apart
 
 ## Plan de implementación
 
-Fase 8 de [`docs/plan-v1.md`](../../docs/plan-v1.md), después de que Juan apruebe este ADR. El detalle irá en `0015-multiClinic/<fecha>-alta/desglose.md`.
+Fase 8 de [`docs/plan-v1.md`](../../docs/plan-v1.md). Juan aprobó el ADR el 2026-12-22; la implementación empieza cuando él lo indique. El detalle irá en `0015-multiClinic/<fecha>-alta/desglose.md`.
 
 ## Cambios
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
-| | Alta: varias clínicas | `0015-multiClinic/<fecha>-alta/` | Pendiente de aprobación |
+| | Alta: varias clínicas | `0015-multiClinic/<fecha>-alta/` | Por empezar (ADR aceptado el 2026-12-22) |
 
 ## ADR relacionados
 

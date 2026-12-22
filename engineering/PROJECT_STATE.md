@@ -66,7 +66,7 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Estado | ADR |
 | --- | --- |
 | Aceptado (base de la plantilla, pendiente de confirmar al adoptar) | ADR-0001 (salvo recuperación por correo y MFA), ADR-0002, ADR-0003, ADR-0004 |
-| Propuesto | ADR-0015 (varias clínicas) |
+| Aceptado (por implementar) | ADR-0015 (varias clínicas), aprobado por Juan el 2026-12-22 |
 | Aceptado e implementado | ADR-0005 (clínica y personal), ADR-0006 (catálogos), ADR-0007 (propietarios), ADR-0008 (mascotas), ADR-0009 (base de la historia clínica), ADR-0010 (consulta), ADR-0011 (vacunación), ADR-0012 (fórmula médica), ADR-0013 (agenda), ADR-0014 (UUID) |
 
 ## Pendiente de decidir
@@ -74,7 +74,6 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Tema | Por qué importa |
 | --- | --- |
 | Catálogos de código (estados, páginas, permisos) con ids enteros o UUID | Quedaron enteros (ADR-0014, decisión 5) |
-| Varias clínicas | ADR-0015 propuesto (2026-12-22): perfiles comunes o por clínica, quién gestiona especies y razas, cuentas en varias clínicas, área `platform`, datos de una clínica que se va |
 | Matriz de permisos por rol | Por defecto la de ADR-0005; cada fase la aplica a su módulo |
 | Uno o varios propietarios por mascota | Recomendado: uno (ADR-0008) |
 | Desparasitación en la v1 | Por defecto fuera; sería un subtipo con la forma de la vacunación |
