@@ -10,6 +10,11 @@ import Home from '@mui/icons-material/Home';
 import Inventory2 from '@mui/icons-material/Inventory2';
 import LocalShipping from '@mui/icons-material/LocalShipping';
 import People from '@mui/icons-material/People';
+import MedicalServices from '@mui/icons-material/MedicalServices';
+import Place from '@mui/icons-material/Place';
+import PointOfSale from '@mui/icons-material/PointOfSale';
+import ReceiptLong from '@mui/icons-material/ReceiptLong';
+import RequestQuote from '@mui/icons-material/RequestQuote';
 import Pets from '@mui/icons-material/Pets';
 import Security from '@mui/icons-material/Security';
 import Settings from '@mui/icons-material/Settings';
@@ -28,6 +33,11 @@ const MENU_ICONS = {
   Inventory2,
   LocalShipping,
   People,
+  MedicalServices,
+  Place,
+  PointOfSale,
+  ReceiptLong,
+  RequestQuote,
   Pets,
   Security,
   Settings,

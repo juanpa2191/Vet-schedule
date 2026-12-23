@@ -2,6 +2,7 @@
 // clínica (ADR-0009) con sus registros nuevos (consulta, vacuna, fórmula) y el carnet de vacunas
 // (ADR-0011) y las próximas citas (ADR-0013). Con permiso se registra, corrige o quita el fallecimiento.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Button, Chip, Grid, Stack } from '@mui/material';
 import { getPetAPI, setDeceasedPetAPI } from 'api/requests/petsApi';
@@ -24,6 +25,10 @@ import { ageLabel, optionLabel, REPRODUCTIVE_OPTIONS, SEX_OPTIONS } from '../pet
 const HALF = { xs: 12, sm: 6 };
 
 // open(row, onChanged): `onChanged` recarga el listado después de registrar el fallecimiento.
+/** Cobrar lo atendido (ADR-0017, decisión 6): abre una venta con el propietario y la mascota. */
+const chargeButtons = (pet, canDo, navigate) =>
+  pet && canDo('billing.sales.create') ? [{ label: 'Cobrar', onClick: () => navigate(`/billing/sales?ownId=${pet.ownId}&petId=${pet.petId}`) }] : [];
+
 const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
   const canDo = useCanDo();
   const [open, setOpen] = useState(false);
@@ -77,6 +82,7 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
 
   // Registros nuevos solo para una mascota activa y viva; cada uno con su permiso.
   const canRecord = pet && !pet.deceasedAt && pet.staId === 1;
+  const navigate = useNavigate();
   const newRecordButtons = canRecord
     ? [
         canDo('clinical.consultations.create') && {
@@ -93,6 +99,7 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
         }
       ].filter(Boolean)
     : [];
+  newRecordButtons.push(...chargeButtons(pet, canDo, navigate));
 
   let birth = null;
   if (pet?.birthDate) birth = pet.birthDateEstimated ? `${fDateOnly(pet.birthDate)} (aproximada)` : fDateOnly(pet.birthDate);

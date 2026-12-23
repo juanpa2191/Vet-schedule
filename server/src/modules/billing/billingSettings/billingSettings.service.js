@@ -151,7 +151,7 @@ const resolutionDto = async (resolution, today, ctx) => {
 export const getSettings = async (ctx) => {
   const settings = await loadSettings(ctx);
   const [municipality, resolutions, today] = await Promise.all([
-    settings.mun_id ? prisma.tbl_municipalities.findUnique({ where: { mun_id: settings.mun_id }, select: { mun_name: true, mun_code: true } }) : null,
+    settings.mun_id ? prisma.tbl_municipalities.findUnique({ where: { mun_id: settings.mun_id }, select: { mun_name: true, mun_department: true } }) : null,
     prisma.tbl_invoice_resolutions.findMany({ where: { cli_id: ctx.cliId }, orderBy: [{ irs_active: "desc" }, { irs_create_at: "desc" }] }),
     clinicToday(ctx.cliId),
   ]);
@@ -163,7 +163,7 @@ export const getSettings = async (ctx) => {
     vatResponsible: Boolean(settings.bst_vat_responsible),
     taxResponsibilities: responsibilitiesFromText(settings.bst_tax_responsibilities),
     munId: settings.mun_id,
-    municipalityName: municipality ? `${municipality.mun_name} (${municipality.mun_code})` : null,
+    municipalityName: municipality ? `${municipality.mun_name} (${municipality.mun_department})` : null,
     address: settings.bst_address,
     email: settings.bst_email,
     provider: settings.bst_provider,

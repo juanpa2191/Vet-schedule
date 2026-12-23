@@ -43,15 +43,4 @@ export const itemText = (item) =>
     .filter(Boolean)
     .join(' · ');
 
-/** El mensaje de error de una descarga: con responseType blob, el JSON del error llega como Blob. */
-export const blobErrorMessage = async (err, fallback) => {
-  const data = err?.response?.data;
-  if (data && typeof data.text === 'function') {
-    try {
-      return JSON.parse(await data.text()).message || fallback;
-    } catch {
-      return fallback;
-    }
-  }
-  return err?.response?.data?.message || fallback;
-};
+export { blobErrorMessage } from 'utils/download';

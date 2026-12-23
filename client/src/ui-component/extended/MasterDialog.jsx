@@ -1,6 +1,7 @@
 // Diálogo de crear y editar de MasterPage (DEC-021). Abre con newItem() o editItem(row), desde la ref.
-// `fields`: [{ name, label, type: 'text'|'textarea'|'number'|'select', required, maxLength, min, max,
-// loadOptions(includeId) para 'select', editable: false para lo que no se cambia al editar, grid }].
+// `fields`: [{ name, label, type: 'text'|'textarea'|'number'|'money'|'select', required, maxLength, min, max,
+// loadOptions(includeId) u options fijas para 'select', editable: false para lo que no se cambia al editar,
+// grid }]. 'money' es un importe en texto con dos decimales (DEC-024).
 // Clave de idempotencia nueva al abrir para crear y null al editar (DEC-016).
 import PropTypes from 'prop-types';
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
@@ -8,6 +9,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { Grid } from '@mui/material';
 import BaseDialog from 'ui-component/extended/BaseDialog';
 import GenericFormSection from 'ui-component/extended/GenericFormSection';
+import MoneyField from 'ui-component/forms/MoneyField';
 import NumberField from 'ui-component/forms/NumberField';
 import SearchSelect from 'ui-component/forms/SearchSelect';
 import { newIdempotencyKey } from 'utils/idempotency';
@@ -28,8 +30,13 @@ function MasterField({ field, options, disabled }) {
   if (field.type === 'number') {
     return <NumberField name={field.name} label={field.label} rules={rules} min={field.min} max={field.max} helperText={field.helperText} disabled={disabled} />;
   }
+  if (field.type === 'money') {
+    return <MoneyField name={field.name} label={field.label} rules={rules} helperText={field.helperText} disabled={disabled} />;
+  }
   if (field.type === 'select') {
-    return <SearchSelect name={field.name} label={field.label} rules={rules} options={options ?? []} helperText={field.helperText} disabled={disabled} />;
+    return (
+      <SearchSelect name={field.name} label={field.label} rules={rules} options={field.options ?? options ?? []} helperText={field.helperText} disabled={disabled} />
+    );
   }
   return (
     <GenericFormSection
@@ -52,7 +59,7 @@ const MasterDialog = forwardRef(function MasterDialog({ api, idField, fields, la
   // Opciones de los selectores; al editar, incluyen la elegida aunque esté inactiva (DEC-018).
   const loadOptions = async (values) => {
     const loaded = await Promise.all(
-      fields.filter((field) => field.type === 'select').map(async (field) => [field.name, await field.loadOptions(values[field.name] ?? undefined)])
+      fields.filter((field) => field.type === 'select' && field.loadOptions).map(async (field) => [field.name, await field.loadOptions(values[field.name] ?? undefined)])
     );
     setOptions(Object.fromEntries(loaded));
   };

@@ -20,6 +20,7 @@ import LabelValue from 'ui-component/display/LabelValue';
 import SubCard from 'ui-component/cards/SubCard';
 import { fDateOnly, fDateTime } from 'utils/formatDate';
 import { newIdempotencyKey } from 'utils/idempotency';
+import { downloadBlob } from 'utils/download';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import ConsultationDialog from 'views/clinical/consultations/components/ConsultationDialog';
 import ConsultationSummary from 'views/clinical/consultations/components/ConsultationSummary';
@@ -72,17 +73,6 @@ const SUBTYPES = {
   }
 };
 
-/** Descarga el PDF como archivo (un window.open después de esperar lo bloquea el navegador). */
-const downloadBlob = (blob, fileName) => {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
 
 const REASON_FIELDS = [
   {

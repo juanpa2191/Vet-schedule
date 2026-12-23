@@ -12,6 +12,7 @@ import GenericFormSection from 'ui-component/extended/GenericFormSection';
 import FormSection from 'ui-component/forms/FormSection';
 import MoneyField from 'ui-component/forms/MoneyField';
 import SearchSelect from 'ui-component/forms/SearchSelect';
+import { VAT_OPTIONS } from 'views/billing/billingTerms';
 import SwitchField from 'ui-component/forms/SwitchField';
 import TextInput from 'ui-component/forms/TextInput';
 import { newIdempotencyKey } from 'utils/idempotency';
@@ -40,6 +41,7 @@ const EMPTY = {
   minStock: '',
   // DecimalField guarda null para lo inválido: vacío es ''.
   salePrice: '',
+  vat: 'IVA_19',
   vaccineId: null
 };
 
@@ -55,6 +57,7 @@ const toForm = (data) => ({
   tracksLots: data.tracksLots,
   minStock: data.minStock ?? '',
   salePrice: data.salePrice ?? '',
+  vat: data.vat ?? 'IVA_19',
   vaccineId: data.vaccineId
 });
 
@@ -188,7 +191,10 @@ const ProductDialog = forwardRef(function ProductDialog({ onSaved }, ref) {
               />
             </Grid>
             <Grid size={HALF}>
-              <MoneyField name="salePrice" label="Precio de venta (opcional)" />
+              <MoneyField name="salePrice" label="Precio de venta con IVA (opcional)" />
+            </Grid>
+            <Grid size={HALF}>
+              <SearchSelect name="vat" label="IVA al vender" options={VAT_OPTIONS} rules={{ required: 'Elige el IVA.' }} helperText="Lo define el contador de la clínica." />
             </Grid>
           </FormSection>
         </Stack>
