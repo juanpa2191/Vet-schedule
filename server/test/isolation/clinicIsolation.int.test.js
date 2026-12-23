@@ -116,7 +116,16 @@ const LISTS = [
   { name: "alertas del inventario", call: (c) => c.get("/inventory/products/get_inventory_alerts"), own: [] },
   { name: "entradas de compra", call: (c) => c.post("/inventory/stockMovements/pagination_entries", {}), own: ["senId"] },
   { name: "movimientos del inventario", call: (c) => c.post("/inventory/stockMovements/pagination_movements", {}), own: ["prdId", "pltId", "senId"] },
+  { name: "servicios", call: (c) => c.post("/admin/services/pagination_services", {}), own: ["svcId"] },
+  { name: "selector de servicios", call: (c) => c.get("/admin/services/get_services_select"), own: ["svcId"] },
+  { name: "ventas", call: (c) => c.post("/billing/sales/pagination_sales", {}), own: ["salId", "draftSalId"] },
+  { name: "turnos de caja", call: (c) => c.post("/billing/cashSessions/pagination_cash_sessions", {}), own: ["cshId"] },
+  { name: "mi turno de caja", call: (c) => c.get("/billing/cashSessions/get_my_cash_session"), own: ["cshId"] },
+  { name: "configuración de facturación", call: (c) => c.get("/billing/billingSettings/get_billing_settings"), own: [] },
+  { name: "avisos de facturación electrónica", call: (c) => c.get("/billing/electronicDocuments/get_document_alerts"), own: [] },
   // Con los ids de X en los filtros: a la otra clínica no le deben abrir nada.
+  { name: "ventas filtradas por propietario", call: (c, X) => c.post("/billing/sales/pagination_sales", { ownId: X.ownId }), own: ["salId"] },
+  { name: "atenciones por cobrar del propietario", call: (c, X) => c.get("/billing/sales/pending_charges", { ownId: X.ownId }), own: ["vaccinationId"] },
   { name: "curva de peso de la mascota", call: (c, X) => c.get("/clinical/consultations/get_pet_weight_history", { petId: X.petId }), own: ["closedConsultationId"] },
   { name: "carnet de vacunas de la mascota", call: (c, X) => c.get("/clinical/vaccinations/get_pet_vaccinations", { petId: X.petId }), own: ["vaccinationId"] },
   { name: "próximas citas de la mascota", call: (c, X) => c.get("/clinical/appointments/get_pet_upcoming_appointments", { petId: X.petId }), own: ["aptId"] },
@@ -183,6 +192,13 @@ const DETAILS = [
   { name: "vacuna del catálogo", call: (c, X) => c.get("/admin/vaccines/get_vaccine", { vcnId: X.vcnId }) },
   { name: "producto del inventario", call: (c, X) => c.get("/inventory/products/get_product", { prdId: X.prdId }) },
   { name: "entrada de compra", call: (c, X) => c.get("/inventory/stockMovements/get_entry", { senId: X.senId }) },
+  { name: "servicio", call: (c, X) => c.get("/admin/services/get_service", { svcId: X.svcId }) },
+  { name: "venta pagada", call: (c, X) => c.get("/billing/sales/get_sale", { salId: X.salId }) },
+  { name: "borrador de venta", call: (c, X) => c.get("/billing/sales/get_sale", { salId: X.draftSalId }) },
+  // PDF: ownStatus lo deja fuera de la comparación antes/después (la fecha de creación del PDF cambia).
+  { name: "recibo de caja en PDF", call: (c, X) => c.get("/billing/sales/get_receipt_pdf", { salId: X.salId }), ownStatus: 200 },
+  { name: "turno de caja", call: (c, X) => c.get("/billing/cashSessions/get_cash_session", { cshId: X.cshId }) },
+  { name: "PDF del turno de caja", call: (c, X) => c.get("/billing/cashSessions/get_cash_session_pdf", { cshId: X.cshId }), ownStatus: 200 },
   { name: "usuario veterinario", call: (c, X) => c.get("/security/users/get_user", { useId: X.vetUseId }) },
   { name: "usuario administrador", call: (c, X) => c.get("/security/users/get_user", { useId: X.adminUseId }) },
   { name: "firma del usuario", call: (c, X) => c.get("/security/users/get_user_signature", { useId: X.vetUseId }) },
@@ -295,6 +311,31 @@ const MUTATIONS = [
   { name: "desactivar la vacuna", call: (c, own, t) => c.put("/admin/vaccines/change_status_vaccine", { vcnId: t.vcnId, staId: 2 }) },
   { name: "eliminar la vacuna", call: (c, own, t) => c.put("/admin/vaccines/delete_vaccine", { vcnId: t.vcnId }) },
   // Inventario
+  { name: "editar el servicio", call: (c, own, t) => c.post("/admin/services/save_service", { svcId: t.svcId, name: "Cambiado por A", price: "1", vat: "EXCLUDED" }) },
+  { name: "inactivar el servicio", call: (c, own, t) => c.put("/admin/services/change_status_service", { svcId: t.svcId, staId: 2 }) },
+  {
+    name: "editar el borrador de venta",
+    call: (c, own, t) => c.post("/billing/sales/save_sale", { salId: t.draftSalId, buyerType: "FINAL_CONSUMER", lines: [{ kind: "SERVICE", svcId: own.svcId, quantity: "1" }] }),
+  },
+  { name: "descartar el borrador de venta", call: (c, own, t) => c.put("/billing/sales/discard_sale", { salId: t.draftSalId, reason: "Desde otra clínica" }) },
+  {
+    name: "cobrar el borrador de venta",
+    call: (c, own, t) => c.put("/billing/sales/confirm_sale", { salId: t.draftSalId, payments: [{ method: "CASH", amount: "50000" }] }, { idempotencyKey: true }),
+  },
+  {
+    name: "nota crédito de la venta",
+    call: (c, own, t) =>
+      c.post(
+        "/billing/creditNotes/create_credit_note",
+        { salId: t.salId, concept: "DISCOUNT", reason: "Desde otra clínica", refundMethod: "TRANSFER", lines: [{ slnId: t.slnId, amount: "100" }] },
+        { idempotencyKey: true }
+      ),
+  },
+  {
+    name: "movimiento en el turno de caja",
+    call: (c, own, t) => c.post("/billing/cashSessions/create_cash_movement", { cshId: t.cshId, type: "IN", amount: "1000", reason: "Desde otra clínica" }, { idempotencyKey: true }),
+  },
+  { name: "cerrar el turno de caja", call: (c, own, t) => c.put("/billing/cashSessions/close_cash_session", { cshId: t.cshId, countedAmount: "0", reason: "Desde otra clínica" }, { idempotencyKey: true }) },
   { name: "editar el producto", call: (c, own, t) => c.post("/inventory/products/save_product", { prdId: t.prdId, name: "Cambiado por A", type: "MEDICATION", unit: "TABLET" }) },
   { name: "inactivar el producto", call: (c, own, t) => c.put("/inventory/products/change_product_status", { prdId: t.prdId, staId: 2 }) },
   { name: "anular la entrada de compra", call: (c, own, t) => c.put("/inventory/stockMovements/void_entry", { senId: t.senId, reason: "Anulada desde otra clínica" }) },
@@ -421,6 +462,41 @@ const CROSS_REFERENCES = [
     call: (c, own, t) => c.post("/clinical/vaccinations/save_vaccination", { petId: own.petId, vaccineId: own.vcnId, lotId: t.vaccineLotId }, { idempotencyKey: true }),
   },
   {
+    name: "venta a un propietario de B",
+    call: (c, own, t) => c.post("/billing/sales/save_sale", { buyerType: "OWNER", ownId: t.ownId, lines: [{ kind: "SERVICE", svcId: own.svcId, quantity: "1" }] }, { idempotencyKey: true }),
+  },
+  {
+    name: "venta con un servicio de B",
+    call: (c, own, t) => c.post("/billing/sales/save_sale", { buyerType: "FINAL_CONSUMER", lines: [{ kind: "SERVICE", svcId: t.svcId, quantity: "1" }] }, { idempotencyKey: true }),
+  },
+  {
+    name: "venta con un producto de B",
+    call: (c, own, t) => c.post("/billing/sales/save_sale", { buyerType: "FINAL_CONSUMER", lines: [{ kind: "PRODUCT", prdId: t.prdId, quantity: "1", unitPrice: "1000" }] }, { idempotencyKey: true }),
+  },
+  {
+    name: "venta con un lote de B",
+    call: (c, own, t) =>
+      c.post("/billing/sales/save_sale", { buyerType: "FINAL_CONSUMER", lines: [{ kind: "PRODUCT", prdId: own.prdId, pltId: t.pltId, quantity: "1", unitPrice: "1000" }] }, { idempotencyKey: true }),
+  },
+  {
+    name: "venta que cobra una atención de B",
+    call: (c, own, t) =>
+      c.post(
+        "/billing/sales/save_sale",
+        { buyerType: "OWNER", ownId: own.ownId, lines: [{ kind: "SERVICE", svcId: own.svcId, quantity: "1", clrId: t.closedConsultationId }] },
+        { idempotencyKey: true }
+      ),
+  },
+  {
+    name: "nota crédito de una venta propia con una línea de B",
+    call: (c, own, t) =>
+      c.post(
+        "/billing/creditNotes/create_credit_note",
+        { salId: own.salId, concept: "DISCOUNT", reason: "Desde otra clínica", refundMethod: "TRANSFER", lines: [{ slnId: t.slnId, amount: "100" }] },
+        { idempotencyKey: true }
+      ),
+  },
+  {
     name: "usuario con un perfil de B",
     call: (c, own, t) =>
       c.post(
@@ -528,6 +604,13 @@ const BODY_CLINIC_CASES = [
     id: "prdId",
     read: (c, id) => c.get("/inventory/products/get_product", { prdId: id }),
     list: (c) => c.post("/inventory/products/pagination_products", {}),
+  },
+  {
+    name: "servicio",
+    create: (c, cliId) => c.post("/admin/services/save_service", { cliId, name: "Servicio con cliId ajeno", price: "1000", vat: "EXCLUDED" }, { idempotencyKey: true }),
+    id: "svcId",
+    read: (c, id) => c.get("/admin/services/get_service", { svcId: id }),
+    list: (c) => c.post("/admin/services/pagination_services", {}),
   },
   {
     name: "perfil",
