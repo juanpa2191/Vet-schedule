@@ -28,9 +28,9 @@ Están en ADR-0017, "Aclaraciones de la implementación": `cli_id` en las línea
 
 - **Servidor:** lint sin errores; 46 suites y 337 tests unitarios (antes 41 y 305), con el guardián de punto flotante, el de `UNIQUE` declarados, el de alcance de clínica y el del catálogo de reutilizables.
 - **Aislamiento:** `npm run test:isolation` contra MySQL 8.4, 297 tests (antes 244): listados, detalle, escrituras con ids ajenos y referencias cruzadas de servicios, ventas, líneas, lotes, atenciones, turnos y notas crédito, en las dos direcciones. Sin fugas.
-- **Cliente:** lint sin errores, 36 archivos y 115 tests, build correcto.
+- **Cliente:** lint sin errores, 37 archivos y 116 tests (antes 36 y 115), build correcto.
 - **En vivo por la API** (MySQL 8.4 en docker): cobrar sin turno (409), pagos insuficientes (400), cobro en efectivo con cambio y reintento con la misma clave (misma venta), editar una venta pagada (409), 4 cobros simultáneos de un producto con 2 en stock (2 aceptados con números consecutivos, 2 rechazados con lo disponible), nota crédito de devolución con regreso al inventario y acreditar dos veces (400), efectivo esperado del turno, configuración electrónica con resoluciones y prueba de conexión, cobro a un propietario sin municipio (409), factura con el proveedor simulado aceptada con CUFE, nota crédito electrónica.
-- **Navegador:** el recorrido de Playwright en el CI (`E2E · navegador`) sobre la rama de trabajo antes de llevarlo a `main`.
+- **Navegador:** recorrido de Playwright en el CI (`E2E · navegador`), 34 pruebas en verde (antes 28), con capturas de cada pantalla de la caja.
 
 ## Pendiente
 
