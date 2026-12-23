@@ -4,7 +4,8 @@
 //
 // - runInClinicScope(cliId, fn): lo abre verifyToken con req.user.cliId; el cliente nunca lo envía.
 // - runWithoutClinicScope(fn): solo en el área platform, en auth (login antes de saber la clínica) y
-//   en el arranque (seed). test/common/services/clinicScope.guard.test.js lo vigila.
+//   en el arranque (seed) y en las tareas programadas (src/cron/, para listar las clínicas).
+//   test/common/services/clinicScope.guard.test.js lo vigila.
 import { AsyncLocalStorage } from "node:async_hooks";
 
 /**

@@ -69,6 +69,8 @@ export const saveOwnerSchema = [
   body("phone").optional({ values: "falsy" }).custom(isValidPhone).withMessage("El teléfono fijo no es válido."),
   optionalText("address", "La dirección", 200),
   optionalText("city", "La ciudad", 100),
+  body("personType").optional({ values: "falsy" }).isIn(["NATURAL", "LEGAL"]).withMessage("El tipo de persona no es válido."),
+  optionalIdRule(body, "munId", "El municipio"),
   optionalText("contactName", "El contacto autorizado", 150),
   body("contactPhone").optional({ values: "falsy" }).custom(isValidPhone).withMessage("El teléfono del contacto no es válido."),
   ...consentRules("consent.", { optionalIf: (req) => !isCreate(req) }),

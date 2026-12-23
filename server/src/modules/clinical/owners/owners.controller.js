@@ -12,7 +12,7 @@ const handle = (work) => async (req, res, next) => {
   }
 };
 
-const OWNER_FIELDS = ["documentType", "documentNumber", "name", "mobile", "email", "phone", "address", "city", "contactName", "contactPhone"];
+const OWNER_FIELDS = ["documentType", "documentNumber", "name", "mobile", "email", "phone", "address", "city", "contactName", "contactPhone", "personType", "munId"];
 const consentInput = ({ method, acceptedAt, channels }) => ({ method, acceptedAt: acceptedAt || null, channels: channels ?? {} });
 
 export const paginationOwnersController = handle(async (req, ctx) => ({ body: await service.paginationOwners(req.body, ctx) }));

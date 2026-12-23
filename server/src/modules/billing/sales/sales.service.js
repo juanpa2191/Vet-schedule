@@ -437,7 +437,8 @@ const lineRow = (line, salId, ctx) => ({
   sln_base: line.base.toFixed(2),
   sln_vat_amount: line.vatAmount.toFixed(2),
   sln_total: line.total.toFixed(2),
-  sln_moves_stock: line.kind === LINE_KINDS.PRODUCT,
+  // Se decide al cobrar, con el lote ya elegido (ck_sale_lines_moves_stock).
+  sln_moves_stock: false,
 });
 
 const saleColumns = ({ buyerType, notes }, buyer, totals) => ({
