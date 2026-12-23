@@ -23,6 +23,9 @@ export const tomorrowAtUtc = (hour, minute = 0) => {
   return date.toISOString();
 };
 
+/** "AAAA-MM-DD" dentro de `days` días (UTC). */
+export const dateOnlyDaysAhead = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
 export const plusMinutes = (iso, minutes) => new Date(new Date(iso).getTime() + minutes * 60_000).toISOString();
 
 const nit = (base) => `${base}-${nitCheckDigit(base)}`;
@@ -179,6 +182,40 @@ export const seedClinicData = async (client, label) => {
     `cita de ${label}`
   );
 
+  // Inventario (ADR-0016): un medicamento con una entrada y una salida, y una vacuna ligada al catálogo
+  // de la clínica con su lote (después de la vacunación de arriba, que no usa lote del inventario).
+  const product = created(
+    await client.post("/inventory/products/save_product", { name: `Amoxicilina ${label}`, type: "MEDICATION", unit: "TABLET", minStock: "2" }, { idempotencyKey: key("product") }),
+    `producto de ${label}`
+  );
+  const vaccineProduct = created(
+    await client.post("/inventory/products/save_product", { name: `Vacuna rabia ${label}`, type: "VACCINE", unit: "DOSE", vaccineId: vaccine.vcnId }, { idempotencyKey: key("vaccineProduct") }),
+    `producto vacuna de ${label}`
+  );
+  const entry = created(
+    await client.post(
+      "/inventory/stockMovements/create_entry",
+      {
+        date: dateOnlyDaysAgo(1),
+        supplier: `Proveedor ${label}`,
+        invoiceNumber: `F-${label}`,
+        lines: [
+          { prdId: product.prdId, lotNumber: `L-${label}`, expiryDate: dateOnlyDaysAhead(365), quantity: "10", unitCost: "1500" },
+          { prdId: vaccineProduct.prdId, lotNumber: `V-${label}`, expiryDate: dateOnlyDaysAhead(365), quantity: "5" },
+        ],
+      },
+      { idempotencyKey: key("entry") }
+    ),
+    `entrada de ${label}`
+  );
+  const productDetail = expectStatus(await client.get("/inventory/products/get_product", { prdId: product.prdId }), 200, `producto de ${label}`);
+  const vaccineProductDetail = expectStatus(await client.get("/inventory/products/get_product", { prdId: vaccineProduct.prdId }), 200, `vacuna de ${label}`);
+  const pltId = productDetail.lots[0].pltId;
+  created(
+    await client.post("/inventory/stockMovements/create_exit", { prdId: product.prdId, pltId, type: "INTERNAL_USE", quantity: "1" }, { idempotencyKey: key("exit") }),
+    `salida de ${label}`
+  );
+
   const vaccines = expectStatus(await client.get("/admin/vaccines/get_vaccines_select"), 200, `vacunas de ${label}`);
   const adminProfile = profiles.find((item) => item.value === session.proId);
 
@@ -200,6 +237,11 @@ export const seedClinicData = async (client, label) => {
     prescriptionId: prescription.clrId,
     prescriptionNumber: prescription.number,
     aptId: appointment.aptId,
+    prdId: product.prdId,
+    pltId,
+    senId: entry.senId,
+    vaccineProductId: vaccineProduct.prdId,
+    vaccineLotId: vaccineProductDetail.lots[0].pltId,
     // Lo que la clínica trae de base al crearse (perfiles y vacunas), también suyo.
     baseProfileIds: profiles.map((item) => item.value),
     baseVaccineIds: vaccines.map((item) => item.value),
@@ -224,6 +266,11 @@ export const allIdsOf = (clinic) => [
       clinic.vaccinationId,
       clinic.prescriptionId,
       clinic.aptId,
+      clinic.prdId,
+      clinic.pltId,
+      clinic.senId,
+      clinic.vaccineProductId,
+      clinic.vaccineLotId,
       ...clinic.baseProfileIds,
       ...clinic.baseVaccineIds,
     ].filter(Boolean)

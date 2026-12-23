@@ -4,5 +4,5 @@ import { defineUniques } from "../../../common/constants/uniqueConstraints.const
 
 export default defineUniques({
   messages: {},
-  internal: ["uq_clinical_records_id_type", "uq_clinical_records_idempotency_key", "uq_clinical_record_history_idempotency_key", "uq_pets_clinic_pet"],
+  internal: ["uq_clinical_records_id_type", "uq_clinical_records_idempotency_key", "uq_clinical_record_history_idempotency_key", "uq_pets_clinic_pet", "uq_clinical_records_clinic_record"],
 });

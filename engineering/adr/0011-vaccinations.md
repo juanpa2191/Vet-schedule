@@ -144,6 +144,7 @@ Fase 6 de [`docs/plan-v1.md`](../../docs/plan-v1.md).
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
 | 2026-12-19 | Alta: registrar (el auxiliar nombra al veterinario), editar abierta, cerrar, corregir, próxima dosis sugerida y carnet de vacunas | [`0011-vaccinations/2026-12-19-alta/`](0011-vaccinations/2026-12-19-alta/01-implementacion.md) | Terminado; verificado en vivo por la API, sin prueba en navegador |
+| 2026-12-23 | Lote del inventario: obligatorio si la vacuna tiene productos, una dosis se descuenta al cerrar, se devuelve al anular y se mueve al corregir ([ADR-0016](0016-inventory.md), decisión 8) | [`0016-inventory/2026-12-23-alta/`](0016-inventory/2026-12-23-alta/01-implementacion.md) | Terminado |
 
 ## ADR relacionados
 

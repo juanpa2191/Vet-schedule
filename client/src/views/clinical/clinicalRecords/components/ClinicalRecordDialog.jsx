@@ -219,7 +219,13 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
   const subtype = record ? SUBTYPES[record.type] : null;
   const content = subtype ? record[subtype.content] : null;
   const openSubtype = (mode) =>
-    dialogs[record.type].current.open({ mode, clrId: record.clrId, petId: record.petId, [subtype.content]: content });
+    dialogs[record.type].current.open({
+      mode,
+      clrId: record.clrId,
+      petId: record.petId,
+      attendedAt: record.attendedAt,
+      [subtype.content]: content
+    });
   const subtypeActions = content
     ? [
         allows('edit') && canDo(`${subtype.permission}.edit`) && { label: 'Editar', onClick: () => openSubtype('edit') },

@@ -138,4 +138,71 @@ describe("vaccinations.service (ADR-0011)", () => {
     await expect(service.saveVaccination(input)).resolves.toEqual({ message: "Vacunación registrada.", clrId: first.clrId });
     expect(prismaMock.tbl_clinical_records.create).toHaveBeenCalledTimes(1);
   });
+
+  // ADR-0016, decisión 8: el lote del inventario y su descuento.
+  const LOT = testId(90);
+  const PRODUCT = testId(80);
+  const inventoryLot = (extra = {}) => ({
+    plt_id: LOT,
+    prd_id: PRODUCT,
+    plt_number: "A1",
+    plt_expiry_date: new Date("2099-01-01T00:00:00Z"),
+    plt_is_default: false,
+    tbl_products: { prd_id: PRODUCT, prd_name: "Nobivac", prd_brand: "MSD", prd_type: "VACCINE", vcn_id: RABIES, sta_id: 1 },
+    ...extra,
+  });
+
+  it("si la vacuna tiene productos en el inventario, el lote es obligatorio; con lote copia número, vencimiento y laboratorio", async () => {
+    prismaMock.tbl_products.count.mockResolvedValue(1);
+    await expect(service.saveVaccination({ petId: testId(50), attendedAt: ATTENDED, vaccineId: RABIES, lot: "L-9", ctx })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "Esta vacuna tiene productos en el inventario: elige el lote.",
+    });
+    prismaMock.tbl_product_lots.findFirst.mockResolvedValue(inventoryLot());
+    prismaMock.tbl_stock_movements.groupBy.mockResolvedValue([{ plt_id: LOT, _sum: { smv_quantity: "3" } }]);
+    await service.saveVaccination({ petId: testId(50), attendedAt: ATTENDED, vaccineId: RABIES, lotId: LOT, ctx });
+    expect(prismaMock.tbl_vaccinations.create.mock.calls[0][0].data).toMatchObject({ plt_id: LOT, vac_lot: "A1", vac_laboratory: "MSD", vac_lot_expiry: new Date("2099-01-01T00:00:00Z") });
+    expect(prismaMock.tbl_stock_movements.create).not.toHaveBeenCalled(); // abierta: aún no descuenta
+  });
+
+  it("un lote de otro producto o sin existencias se rechaza al registrar", async () => {
+    prismaMock.tbl_product_lots.findFirst.mockResolvedValueOnce(inventoryLot({ tbl_products: { ...inventoryLot().tbl_products, vcn_id: testId(61) } }));
+    await expect(service.saveVaccination({ petId: testId(50), attendedAt: ATTENDED, vaccineId: RABIES, lotId: LOT, ctx })).rejects.toMatchObject({ message: "El lote no es de un producto ligado a esta vacuna." });
+    prismaMock.tbl_product_lots.findFirst.mockResolvedValueOnce(inventoryLot());
+    prismaMock.tbl_stock_movements.groupBy.mockResolvedValueOnce([]);
+    await expect(service.saveVaccination({ petId: testId(50), attendedAt: ATTENDED, vaccineId: RABIES, lotId: LOT, ctx })).rejects.toMatchObject({ statusCode: 409, message: "El lote A1 no tiene existencias." });
+  });
+
+  it("cerrar con lote bloquea el registro y el producto, y descuenta una unidad en la misma transacción", async () => {
+    prismaMock.tbl_vaccinations.findUnique.mockResolvedValue(vaccination({ plt_id: LOT }));
+    prismaMock.tbl_product_lots.findFirst.mockResolvedValue(inventoryLot());
+    prismaMock.tbl_products.findFirst.mockResolvedValue({ prd_id: PRODUCT, cli_id: CLINIC, prd_name: "Nobivac" });
+    prismaMock.tbl_stock_movements.groupBy.mockResolvedValue([{ plt_id: LOT, _sum: { smv_quantity: "2" } }]);
+    await expect(service.closeVaccination({ clrId: testId(70), ctx })).resolves.toEqual({ message: "Vacunación cerrada." });
+    expect(prismaMock.$queryRawUnsafe.mock.calls.map((call) => call[0])).toEqual([expect.stringMatching(/tbl_clinical_records/), expect.stringMatching(/tbl_products/)]);
+    expect(prismaMock.tbl_stock_movements.create.mock.calls[0][0].data).toMatchObject({ smv_type: "VACCINATION", smv_quantity: "-1.00", clr_id: testId(70), plt_id: LOT });
+  });
+
+  it("cerrar sin lote una vacuna con productos en el inventario se rechaza", async () => {
+    prismaMock.tbl_products.count.mockResolvedValue(1);
+    await expect(service.closeVaccination({ clrId: testId(70), ctx })).rejects.toMatchObject({ message: "Esta vacuna tiene productos en el inventario: elige el lote antes de cerrar." });
+    expect(prismaMock.tbl_clinical_records.update).not.toHaveBeenCalled();
+  });
+
+  it("corregir el lote de una cerrada devuelve la dosis del anterior y descuenta del nuevo", async () => {
+    const NEW_LOT = testId(91);
+    prismaMock.tbl_clinical_records.findUnique.mockResolvedValue(record({ clr_state: "CLOSED" }));
+    prismaMock.tbl_vaccinations.findUnique.mockResolvedValue(vaccination({ plt_id: LOT, vac_laboratory: "MSD", vac_lot: "A1" }));
+    prismaMock.tbl_product_lots.findFirst.mockResolvedValue(inventoryLot({ plt_id: NEW_LOT, plt_number: "B2" }));
+    prismaMock.tbl_products.findFirst.mockResolvedValue({ prd_id: PRODUCT, cli_id: CLINIC, prd_name: "Nobivac" });
+    prismaMock.tbl_stock_movements.groupBy.mockResolvedValue([{ plt_id: NEW_LOT, _sum: { smv_quantity: "5" } }]);
+    prismaMock.tbl_stock_movements.findMany.mockResolvedValue([{ prd_id: PRODUCT, plt_id: LOT, smv_quantity: "-1" }]);
+    await expect(service.correctVaccination({ clrId: testId(70), correctionReason: "Lote equivocado", vaccineId: RABIES, lotId: NEW_LOT, ctx })).resolves.toEqual({ message: "Vacunación corregida." });
+    const created = prismaMock.tbl_stock_movements.create.mock.calls.map((call) => call[0].data);
+    expect(created.map((m) => [m.smv_type, m.plt_id, m.smv_quantity])).toEqual([
+      ["VACCINATION_VOID", LOT, "1.00"],
+      ["VACCINATION", NEW_LOT, "-1.00"],
+    ]);
+  });
 });
+

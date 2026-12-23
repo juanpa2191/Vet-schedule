@@ -19,4 +19,9 @@ export const saveClinicSettingsSchema = [
     .isEmail()
     .withMessage("Correo inválido."),
   body("timezone").isString().custom((value) => isValidTimezone(value)).withMessage("Zona horaria inválida."),
+  body("inventoryExpiryDays")
+    .optional({ values: "null" })
+    .isInt({ min: 1, max: 365 })
+    .withMessage('Los días para "por vencer" van de 1 a 365.')
+    .toInt(),
 ];

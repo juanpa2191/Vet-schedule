@@ -6,7 +6,7 @@
 
 ## En una línea
 
-`veterinaria`: historia clínica veterinaria sobre la plantilla full-stack (Dandelion + Express + Prisma + MySQL). La base de seguridad está completa, con ids UUID (ADR-0014) y alcance por clínica (ADR-0005). Los ADR 0005 a 0015 están implementados: catálogos, propietarios, mascotas, historia clínica, consulta, vacunación, fórmula, agenda y varias clínicas (ADR-0015). Plan: [`docs/plan-v1.md`](../docs/plan-v1.md).
+`veterinaria`: historia clínica veterinaria sobre la plantilla full-stack (Dandelion + Express + Prisma + MySQL). La base de seguridad está completa, con ids UUID (ADR-0014) y alcance por clínica (ADR-0005). Los ADR 0005 a 0016 están implementados: catálogos, propietarios, mascotas, historia clínica, consulta, vacunación, fórmula, agenda, varias clínicas (ADR-0015) e inventario (ADR-0016). Plan: [`docs/plan-v1.md`](../docs/plan-v1.md).
 
 ## Arquitectura
 
@@ -31,23 +31,24 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Fórmula médica | Número consecutivo por clínica bajo bloqueo; medicamentos en texto libre; consulta de origen opcional; cierre con tarjeta y firma; corrección; PDF con `pdfkit` (`pdf.service.js`) solo de fórmulas cerradas, con firma y "corregida el …" (verificado en vivo, 2026-12-19) | ADR-0012 |
 | Agenda | Citas por veterinario con estados (agendada, confirmada, atendida, no asistió, cancelada) e historial; sin cruces bajo el bloqueo del veterinario (probado con 5 envíos simultáneos: 1 cita); atender crea la consulta o la vacunación ligada; calendario por mes, semana, día y lista en el celular; próximas citas en la ficha (verificado en vivo, 2026-12-19) | ADR-0013 |
 | Varias clínicas | Base compartida con alcance central de clínica en Prisma que falla cerrado; clínica Plataforma con el área `platform` (crear clínicas con su primer Administrador y contraseña temporal, editar, suspender); perfiles por clínica; especies y razas solo de la plataforma; cambio de contraseña obligatorio; 201 pruebas de aislamiento con dos clínicas contra MySQL en el CI (2026-12-22) | ADR-0015, DEC-045, DEC-046 |
+| Inventario | Área `inventory` (DEC-047): productos por clínica (medicamento, vacuna, insumo, venta) con lotes y vencimiento; stock calculado desde movimientos solo de inserción y nunca negativo bajo el bloqueo del producto (probado con 5 salidas simultáneas sobre 3 disponibles: 3 aceptadas); entradas de compra con líneas y anulación; salidas, ajustes y bajas; historial; alertas de stock bajo, por vencer (días por clínica) y vencidos en pantalla y en el inicio; la vacunación elige el lote del inventario y descuenta una dosis al cerrar (2026-12-23) | ADR-0016, DEC-047 |
 | Identificadores | UUID v7 `char(36)` generado en el servidor (`newId()`) en todas las tablas de datos; catálogos de código con enteros fijos (verificado en vivo contra MySQL 8.4, 2026-12-19) | ADR-0014, DEC-044 |
 | Integridad | `withTransaction` / `withLockedTransaction` (REPEATABLE READ, bloqueo primero, orden fijo, 3 s), reintento acotado en idempotentes, idempotencia por clave (probado con 4 envíos simultáneos: 1 registro) | ADR-0004, DEC-012, DEC-015, DEC-016 |
 | Errores | Traducción única de errores de BD con las formas reales del adapter; mensajes de `UNIQUE` declarados | DEC-015, DEC-036 |
 | Listados | `paginate` con tope de 100, filtros en `AND`, orden por lista blanca, conteos por estado | DEC-013, DEC-022 |
-| Módulos | `auth`, `app/general` (menú), `app/health`, `security/users`, `security/profiles`, `security/permissions`, `admin/clinicSettings`, `admin/species`, `admin/breeds`, `admin/vaccines`, `clinical/owners`, `clinical/pets`, `clinical/clinicalRecords`, `clinical/consultations`, `clinical/vaccinations`, `clinical/prescriptions`, `clinical/appointments`, `platform/clinics` | [`ARCHITECTURE.md`](ARCHITECTURE.md), "Módulos base" |
+| Módulos | `auth`, `app/general` (menú), `app/health`, `security/users`, `security/profiles`, `security/permissions`, `admin/clinicSettings`, `admin/species`, `admin/breeds`, `admin/vaccines`, `clinical/owners`, `clinical/pets`, `clinical/clinicalRecords`, `clinical/consultations`, `clinical/vaccinations`, `clinical/prescriptions`, `clinical/appointments`, `platform/clinics`, `inventory/products`, `inventory/stockMovements` | [`ARCHITECTURE.md`](ARCHITECTURE.md), "Módulos base" |
 | Cliente | Diseño Dandelion (Mint) en claro y oscuro por usuario; login; inicio; usuarios y perfiles con filtros, pestañas por estado, tabla/tarjetas, diálogos, confirmación, asignación de permisos | DEC-038, DEC-029, FRONTEND_STANDARD |
 | PWA | Opcional con `VITE_PWA=true`: service worker con aviso de versión nueva, manifiesto, íconos; la API nunca va a caché; encabezados de caché del servidor (verificado instalable en Chrome) | DEC-039 |
 | Diseño | Móvil primero como regla para toda pantalla nueva | DEC-040 |
 | Componentes | Campos (texto, número, importe, porcentaje, selector con buscador, casilla, interruptor, opciones, fecha, fecha y hora, rango), secciones, lista editable de filas, datos y estados (vacío, error, carga), indicadores, avatar, calendario de eventos y gráficos; página de muestra `/dev/components` en desarrollo (verificada en 375 y 1440 px, claro y oscuro) | DEC-041, [`REUSE_CATALOG`](REUSE_CATALOG.md) |
-| Tests | Cliente: 32 archivos, 103 tests (Vitest + Testing Library). Servidor: 37 suites, 268 tests unitarios (incluye guardianes de arquitectura, mayúsculas, punto flotante, fichas DEC, catálogos contra migraciones, catálogo de reutilizables, nombres de lo compartido y alcance de clínica), más 201 de aislamiento entre clínicas contra MySQL (`npm run test:isolation`). Recorrido en el navegador: 22 pruebas Playwright en Chromium (`e2e/`) | [`TESTING_STANDARD`](standards/TESTING_STANDARD.md) |
+| Tests | Cliente: 35 archivos, 114 tests (Vitest + Testing Library). Servidor: 41 suites, 305 tests unitarios (incluye guardianes de arquitectura, mayúsculas, punto flotante, fichas DEC, catálogos contra migraciones, catálogo de reutilizables, nombres de lo compartido y alcance de clínica), más 244 de aislamiento entre clínicas contra MySQL (`npm run test:isolation`). Recorrido en el navegador: 28 pruebas Playwright en Chromium (`e2e/`) | [`TESTING_STANDARD`](standards/TESTING_STANDARD.md) |
 | CI | Auditoría, lint, tests (servidor y cliente), build, BD armada con el aprovisionador y deriva de Prisma (`.github/workflows/ci.yml`); recorrido en el navegador con capturas de cada pantalla (`.github/workflows/e2e.yml`) | DEC-030, DEC-035, [`CI_STANDARD`](standards/CI_STANDARD.md) |
 
 ## Parcial
 
 | Área | Qué falta | Referencia |
 | --- | --- | --- |
-| Prueba en el navegador | El recorrido de Playwright en el CI (`e2e/`, 2026-12-22) cubre plataforma, primer ingreso, usuarios, perfiles, propietarios, mascotas, consulta, vacunación, fórmula con PDF, agenda y el aislamiento entre dos clínicas. Falta: catálogos, editar los datos de la clínica, consentimientos, fallecimiento, anulación, atender con vacuna, inasistencia, vista de teléfono y modo oscuro | [`e2e/README.md`](../e2e/README.md), [`debt/TECHNICAL_DEBT.md`](debt/TECHNICAL_DEBT.md) |
+| Prueba en el navegador | El recorrido de Playwright en el CI (`e2e/`, 2026-12-22) cubre plataforma, primer ingreso, usuarios, perfiles, propietarios, mascotas, consulta, vacunación, fórmula con PDF, agenda, el aislamiento entre dos clínicas y el inventario (productos, entrada, alertas, salida, baja y vacuna con lote, 2026-12-23). Falta: catálogos, editar los datos de la clínica, consentimientos, fallecimiento, anulación, atender con vacuna, inasistencia, vista de teléfono y modo oscuro | [`e2e/README.md`](../e2e/README.md), [`debt/TECHNICAL_DEBT.md`](debt/TECHNICAL_DEBT.md) |
 | Componentes del cliente | `SelectSocket`, `RouteDialog` y las extensiones de `MasterPage` (exportar, navegación, indicadores) se construyen con el primer módulo que los necesite | [`FRONTEND_STANDARD`](standards/FRONTEND_STANDARD.md), "Estado en esta plantilla" |
 
 ## No implementado
@@ -67,8 +68,7 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Estado | ADR |
 | --- | --- |
 | Aceptado (base de la plantilla, pendiente de confirmar al adoptar) | ADR-0001 (salvo recuperación por correo y MFA), ADR-0002, ADR-0003, ADR-0004 |
-| Aceptado (por implementar) | ADR-0016 (inventario, aprobado el 2026-12-23; fase 9) |
-| Aceptado e implementado | ADR-0005 (clínica y personal), ADR-0006 (catálogos), ADR-0007 (propietarios), ADR-0008 (mascotas), ADR-0009 (base de la historia clínica), ADR-0010 (consulta), ADR-0011 (vacunación), ADR-0012 (fórmula médica), ADR-0013 (agenda), ADR-0014 (UUID), ADR-0015 (varias clínicas) |
+| Aceptado e implementado | ADR-0005 (clínica y personal), ADR-0006 (catálogos), ADR-0007 (propietarios), ADR-0008 (mascotas), ADR-0009 (base de la historia clínica), ADR-0010 (consulta), ADR-0011 (vacunación), ADR-0012 (fórmula médica), ADR-0013 (agenda), ADR-0014 (UUID), ADR-0015 (varias clínicas), ADR-0016 (inventario) |
 
 ## Pendiente de decidir
 

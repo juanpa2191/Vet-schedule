@@ -9,6 +9,7 @@ import {
   closeVaccinationSchema,
   correctVaccinationSchema,
   getPetVaccinationsSchema,
+  getVaccinationLotsSchema,
   getVaccinationSchema,
   previewNextDoseSchema,
   saveVaccinationSchema,
@@ -18,6 +19,7 @@ import {
   correctVaccinationController,
   getPetVaccinationsController,
   getVaccinationController,
+  getVaccinationLotsController,
   previewNextDoseController,
   saveVaccinationController,
 } from "./vaccinations.controller.js";
@@ -37,6 +39,7 @@ routes.post(
 routes.put("/close_vaccination", verifyToken, requirePermission(P.close), closeVaccinationSchema, validate, closeVaccinationController);
 routes.put("/correct_vaccination", verifyToken, requirePermission(P.correct), correctVaccinationSchema, validate, correctVaccinationController);
 routes.get("/preview_next_dose", verifyToken, requirePermission(P.view), previewNextDoseSchema, validate, previewNextDoseController);
+routes.get("/get_vaccination_lots", verifyToken, requirePermission(P.view), getVaccinationLotsSchema, validate, getVaccinationLotsController);
 routes.get("/get_pet_vaccinations", verifyToken, requirePermission(P.view), getPetVaccinationsSchema, validate, getPetVaccinationsController);
 
 export default routes;

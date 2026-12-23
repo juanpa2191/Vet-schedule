@@ -3,6 +3,9 @@
 // nombra al veterinario responsable), editar mientras está abierta, cerrar (firma) y corregir con
 // motivo. La próxima dosis la sugiere el servidor y la decide el veterinario. Siempre con el
 // alcance de clínica (cli_id de la sesión, ctx.cliId).
+// Inventario (ADR-0016, decisión 8): si la vacuna del catálogo tiene productos ligados, el lote se elige
+// del inventario; al cerrar se descuenta una unidad (bloqueo del PRODUCTO) y anular o corregir el lote
+// la devuelve.
 import { prisma } from "../../../common/configs/prismaClient.js";
 import { ACTIVE_STATUS } from "../../../common/constants/status.constants.js";
 import { withLockedTransaction } from "../../../common/services/transaction.service.js";
@@ -21,6 +24,10 @@ import {
   RECORD_TYPES,
 } from "../clinicalRecords/clinicalRecordsTerms.js";
 import { dateProblem, suggestedNextDose, VACCINATION_FIELDS, vaccineFitsSpecies } from "./vaccinationsTerms.js";
+import { findLotWithProduct, getVaccineLots, lotStocks, vaccineHasProducts } from "../../inventory/products/products.service.js";
+import { registerVaccinationExit, reverseVaccinationExits } from "../../inventory/stockMovements/stockMovements.service.js";
+import { PRODUCT_TYPES } from "../../inventory/products/productsTerms.js";
+import { toDecimal } from "../../inventory/stockMovements/stockMovementsTerms.js";
 
 const NOT_FOUND = "No se encontró la vacunación.";
 
@@ -58,6 +65,7 @@ const assertContent = async (tx, columns, { petId, attendedAt, before }, ctx) =>
   if (Boolean(columns.vcn_id) === Boolean(columns.vac_vaccine_other)) {
     throw httpError(400, "Elige la vacuna del catálogo o escribe su nombre: una de las dos.");
   }
+  await applyInventoryLot(tx, columns, before, ctx);
   if (columns.vcn_id && columns.vcn_id !== before?.vcn_id) {
     const vaccine = await tx.tbl_vaccines.findUnique({ where: { vcn_id: columns.vcn_id }, select: { cli_id: true, sta_id: true, spe_id: true } });
     if (!vaccine || vaccine.cli_id !== ctx.cliId || vaccine.sta_id !== ACTIVE_STATUS) throw httpError(400, "La vacuna no existe o está inactiva.");
@@ -67,6 +75,39 @@ const assertContent = async (tx, columns, { petId, attendedAt, before }, ctx) =>
   const problem = dateProblem({ lotExpiry: toDateOnly(columns.vac_lot_expiry), nextDoseDate: toDateOnly(columns.vac_next_dose_date) }, await attendedDayOf(tx, attendedAt, ctx));
   if (problem) throw httpError(400, problem);
 };
+
+/**
+ * Lote del inventario (ADR-0016, decisión 8). Con lote: de un producto vacuna de la clínica ligado a la
+ * vacuna elegida, con existencias, y la vacunación copia su número, vencimiento y laboratorio como
+ * evidencia. Sin lote: solo si la vacuna no tiene productos ligados (se exige al registrar o al cambiar
+ * de vacuna, para no bloquear una vacunación vieja).
+ */
+const applyInventoryLot = async (tx, columns, before, ctx) => {
+  if (!columns.plt_id) {
+    const changedVaccine = !before || columns.vcn_id !== before.vcn_id;
+    if (columns.vcn_id && changedVaccine && (await vaccineHasProducts(tx, columns.vcn_id, ctx))) {
+      throw httpError(400, "Esta vacuna tiene productos en el inventario: elige el lote.");
+    }
+    return;
+  }
+  if (!columns.vcn_id) throw httpError(400, "El lote del inventario va con una vacuna del catálogo.");
+  const lot = await findLotWithProduct(tx, columns.plt_id, ctx);
+  const product = lot?.tbl_products;
+  if (!lot || lot.plt_is_default || product.prd_type !== PRODUCT_TYPES.VACCINE || product.vcn_id !== columns.vcn_id) {
+    throw httpError(400, "El lote no es de un producto ligado a esta vacuna.");
+  }
+  if (columns.plt_id !== before?.plt_id) {
+    if (product.sta_id !== ACTIVE_STATUS) throw httpError(400, "El producto de ese lote está inactivo.");
+    const stock = (await lotStocks(tx, { cli_id: ctx.cliId, plt_id: lot.plt_id })).get(lot.plt_id) ?? toDecimal(0);
+    if (!stock.greaterThan(0)) throw httpError(409, `El lote ${lot.plt_number} no tiene existencias.`);
+  }
+  columns.vac_lot = lot.plt_number;
+  columns.vac_lot_expiry = lot.plt_expiry_date;
+  columns.vac_laboratory = product.prd_brand ?? columns.vac_laboratory;
+};
+
+/** Producto del lote de una vacunación (para bloquearlo antes de la transacción), o null. */
+const productOfLot = async (pltId, ctx) => (pltId ? ((await findLotWithProduct(prisma, pltId, ctx))?.prd_id ?? null) : null);
 
 /** Registro base ya bloqueado, de tipo vacunación, con su subtipo. */
 const loadLockedVaccination = async (tx, clrId, ctx) => {
@@ -143,41 +184,61 @@ export const saveVaccination = async ({ clrId, petId, vetId, attendedAt, ctx, id
   return createVaccination({ petId, vetId: vetId || ctx.useId, attendedAt: attendedAt || null, columns, ctx, idempotencyKey });
 };
 
-/** Cierra (firma) la vacunación: el veterinario responsable con tarjeta profesional (DOM-09). */
-export const closeVaccination = ({ clrId, ctx, idempotencyKey }) =>
-  runIdempotent({
+/**
+ * Cierra (firma) la vacunación: el veterinario responsable con tarjeta profesional (DOM-09). Con lote
+ * del inventario, descuenta una unidad bajo el bloqueo del PRODUCTO (ADR-0016, decisión 8). El lote se
+ * lee antes para saber qué producto bloquear; tomado el bloqueo se verifica que no haya cambiado.
+ */
+export const closeVaccination = async ({ clrId, ctx, idempotencyKey }) => {
+  const current = await prisma.tbl_vaccinations.findUnique({ where: { clr_id: clrId }, select: { plt_id: true } });
+  const pltId = current?.plt_id ?? null;
+  const prdId = await productOfLot(pltId, ctx);
+  return runIdempotent({
     target: historyIdempotencyTarget("Vacunación cerrada."),
     key: idempotencyKey,
     ownerId: ctx.useId,
     payload: { clrId, action: "close" },
     execute: (historyIdempotency) =>
-      withLockedTransaction({ REGISTRO_CLINICO: clrId }, async (tx) => {
-        const { record } = await loadLockedVaccination(tx, clrId, ctx);
+      withLockedTransaction(prdId ? { REGISTRO_CLINICO: clrId, PRODUCTO: prdId } : { REGISTRO_CLINICO: clrId }, async (tx) => {
+        const { record, vaccination } = await loadLockedVaccination(tx, clrId, ctx);
+        if ((vaccination.plt_id ?? null) !== pltId) throw httpError(409, "La vacunación cambió mientras la cerrabas. Vuelve a intentarlo.");
+        if (!pltId && vaccination.vcn_id && (await vaccineHasProducts(tx, vaccination.vcn_id, ctx))) {
+          throw httpError(400, "Esta vacuna tiene productos en el inventario: elige el lote antes de cerrar.");
+        }
         await transitionClinicalRecord(tx, record, "close", ctx, { historyIdempotency });
+        if (pltId) await registerVaccinationExit(tx, { prdId, pltId, clrId }, ctx);
         return { message: "Vacunación cerrada." };
       }),
   });
+};
 
 /** Corrige una vacunación cerrada (DOM-02): el responsable, con motivo, y algo tiene que cambiar. */
-export const correctVaccination = ({ clrId, correctionReason, ctx, idempotencyKey, ...input }) => {
+export const correctVaccination = async ({ clrId, correctionReason, ctx, idempotencyKey, ...input }) => {
   const columns = vaccinationColumns(input);
+  const payload = { clrId, action: "correct", correctionReason, columns: { ...columns } };
+  // Cambiar el lote descuenta del nuevo: se bloquea su producto (ADR-0016, decisión 8).
+  const prdId = await productOfLot(columns.plt_id, ctx);
   return runIdempotent({
     target: historyIdempotencyTarget("Vacunación corregida."),
     key: idempotencyKey,
     ownerId: ctx.useId,
-    payload: { clrId, action: "correct", correctionReason, columns },
+    payload,
     execute: (historyIdempotency) =>
-      withLockedTransaction({ REGISTRO_CLINICO: clrId }, async (tx) => {
+      withLockedTransaction(prdId ? { REGISTRO_CLINICO: clrId, PRODUCTO: prdId } : { REGISTRO_CLINICO: clrId }, async (tx) => {
         const { record, vaccination } = await loadLockedVaccination(tx, clrId, ctx);
-        const changes = columnChanges(VACCINATION_FIELDS, vaccination, columns);
         if (record.clr_state === RECORD_STATES.CLOSED) {
           assertResponsibleVet(record, ctx, "corregir", "la vacunación");
-          if (changes.length === 0) throw httpError(400, "No hay cambios para corregir.");
           await assertContent(tx, columns, { petId: record.pet_id, attendedAt: record.clr_attended_at, before: vaccination }, ctx);
         }
+        const changes = columnChanges(VACCINATION_FIELDS, vaccination, columns);
+        if (record.clr_state === RECORD_STATES.CLOSED && changes.length === 0) throw httpError(400, "No hay cambios para corregir.");
         // La transición verifica el estado (solo CLOSED) y el motivo; después se escribe el subtipo.
         await transitionClinicalRecord(tx, record, "correct", ctx, { reason: correctionReason, changes, historyIdempotency });
         await tx.tbl_vaccinations.update({ where: { clr_id: clrId }, data: columns });
+        if ((vaccination.plt_id ?? null) !== (columns.plt_id ?? null)) {
+          await reverseVaccinationExits(tx, { clrId, reason: String(correctionReason).trim() }, ctx);
+          if (columns.plt_id) await registerVaccinationExit(tx, { prdId, pltId: columns.plt_id, clrId }, ctx);
+        }
         return { message: "Vacunación corregida." };
       }),
   });
@@ -189,6 +250,18 @@ export const getVaccination = async (clrId, ctx) => {
   if (base.type !== RECORD_TYPES.VACCINATION) throw notFound(NOT_FOUND);
   const vaccination = await prisma.tbl_vaccinations.findUnique({ where: { clr_id: clrId }, include: { tbl_vaccines: { select: { vcn_name: true } } } });
   return { ...base, vaccination: vaccinationDto(vaccination) };
+};
+
+/**
+ * Lotes del inventario para una vacuna del catálogo (ADR-0016, decisión 8): con existencias y sin vencer el
+ * día de aplicación (por defecto, hoy), el que vence primero arriba. `required`: la vacuna tiene productos.
+ */
+export const getVaccinationLots = async ({ vaccineId, attendedAt }, ctx) => {
+  const vaccine = await prisma.tbl_vaccines.findFirst({ where: { vcn_id: vaccineId, cli_id: ctx.cliId }, select: { vcn_id: true } });
+  if (!vaccine) throw notFound("No se encontró la vacuna.");
+  const day = await attendedDayOf(prisma, attendedAt || new Date().toISOString(), ctx);
+  const [required, lots] = await Promise.all([vaccineHasProducts(prisma, vaccineId, ctx), getVaccineLots({ vcnId: vaccineId, day }, ctx)]);
+  return { required, lots };
 };
 
 /** Próxima dosis sugerida para una vacuna del catálogo y un momento de aplicación (por defecto, ahora). */

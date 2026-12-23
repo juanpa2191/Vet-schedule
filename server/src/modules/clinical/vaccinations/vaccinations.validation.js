@@ -61,4 +61,6 @@ export const previewNextDoseSchema = [
   query("attendedAt").optional({ values: "falsy" }).isISO8601({ strict: true }).withMessage("La fecha de aplicación no es válida."),
 ];
 
+export const getVaccinationLotsSchema = previewNextDoseSchema;
+
 export const getPetVaccinationsSchema = [requiredId(query, "petId", "La mascota")];

@@ -7,13 +7,33 @@ import Dashboard from '@mui/icons-material/Dashboard';
 import Domain from '@mui/icons-material/Domain';
 import Folder from '@mui/icons-material/Folder';
 import Home from '@mui/icons-material/Home';
+import Inventory2 from '@mui/icons-material/Inventory2';
+import LocalShipping from '@mui/icons-material/LocalShipping';
 import People from '@mui/icons-material/People';
 import Pets from '@mui/icons-material/Pets';
 import Security from '@mui/icons-material/Security';
 import Settings from '@mui/icons-material/Settings';
 import Store from '@mui/icons-material/Store';
+import SwapVert from '@mui/icons-material/SwapVert';
 import Vaccines from '@mui/icons-material/Vaccines';
 
-const MENU_ICONS = { Badge, CalendarMonth, Category, Dashboard, Domain, Folder, Home, People, Pets, Security, Settings, Store, Vaccines };
+const MENU_ICONS = {
+  Badge,
+  CalendarMonth,
+  Category,
+  Dashboard,
+  Domain,
+  Folder,
+  Home,
+  Inventory2,
+  LocalShipping,
+  People,
+  Pets,
+  Security,
+  Settings,
+  Store,
+  SwapVert,
+  Vaccines
+};
 
 export const menuIcon = (name) => MENU_ICONS[name] ?? Folder;

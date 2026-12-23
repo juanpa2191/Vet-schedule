@@ -111,6 +111,11 @@ const LISTS = [
   { name: "selector de vacunas", call: (c) => c.get("/admin/vaccines/get_vaccines_select"), own: ["vcnId"] },
   { name: "datos de la clínica", call: (c) => c.get("/admin/clinicSettings/get_clinic_settings"), own: ["cliId"] },
   { name: "menú", call: (c) => c.get("/app/get_menu"), own: [] },
+  { name: "productos del inventario", call: (c) => c.post("/inventory/products/pagination_products", {}), own: ["prdId", "vaccineProductId"] },
+  { name: "selector de productos", call: (c) => c.get("/inventory/products/get_products_select"), own: ["prdId", "vaccineProductId"] },
+  { name: "alertas del inventario", call: (c) => c.get("/inventory/products/get_inventory_alerts"), own: [] },
+  { name: "entradas de compra", call: (c) => c.post("/inventory/stockMovements/pagination_entries", {}), own: ["senId"] },
+  { name: "movimientos del inventario", call: (c) => c.post("/inventory/stockMovements/pagination_movements", {}), own: ["prdId", "pltId", "senId"] },
   // Con los ids de X en los filtros: a la otra clínica no le deben abrir nada.
   { name: "curva de peso de la mascota", call: (c, X) => c.get("/clinical/consultations/get_pet_weight_history", { petId: X.petId }), own: ["closedConsultationId"] },
   { name: "carnet de vacunas de la mascota", call: (c, X) => c.get("/clinical/vaccinations/get_pet_vaccinations", { petId: X.petId }), own: ["vaccinationId"] },
@@ -128,6 +133,9 @@ const LISTS = [
   { name: "perfiles filtrados por id", call: (c, X) => c.post("/security/profiles/pagination_profiles", { proId: X.proId }), own: ["proId"] },
   { name: "selector de propietarios con includeId", call: (c, X) => c.get("/clinical/owners/get_owners_select", { includeId: X.ownId }), own: ["ownId"] },
   { name: "selector de perfiles con includeId", call: (c, X) => c.get("/security/profiles/get_profiles_select", { includeId: X.proId }), own: ["proId"] },
+  { name: "movimientos filtrados por producto", call: (c, X) => c.post("/inventory/stockMovements/pagination_movements", { prdId: X.prdId }), own: ["prdId", "pltId"] },
+  { name: "selector de productos con includeId", call: (c, X) => c.get("/inventory/products/get_products_select", { includeId: X.prdId }), own: ["prdId"] },
+  { name: "lotes del inventario de una vacuna", call: (c, X) => c.get("/clinical/vaccinations/get_vaccination_lots", { vaccineId: X.vcnId }), own: ["vaccineLotId"] },
   { name: "selector de vacunas con includeId", call: (c, X) => c.get("/admin/vaccines/get_vaccines_select", { includeId: X.vcnId }), own: ["vcnId"] },
 ];
 
@@ -173,6 +181,8 @@ const DETAILS = [
   { name: "cita", call: (c, X) => c.get("/clinical/appointments/get_appointment", { aptId: X.aptId }) },
   { name: "próxima dosis sugerida de una vacuna", call: (c, X) => c.get("/clinical/vaccinations/preview_next_dose", { vaccineId: X.vcnId }) },
   { name: "vacuna del catálogo", call: (c, X) => c.get("/admin/vaccines/get_vaccine", { vcnId: X.vcnId }) },
+  { name: "producto del inventario", call: (c, X) => c.get("/inventory/products/get_product", { prdId: X.prdId }) },
+  { name: "entrada de compra", call: (c, X) => c.get("/inventory/stockMovements/get_entry", { senId: X.senId }) },
   { name: "usuario veterinario", call: (c, X) => c.get("/security/users/get_user", { useId: X.vetUseId }) },
   { name: "usuario administrador", call: (c, X) => c.get("/security/users/get_user", { useId: X.adminUseId }) },
   { name: "firma del usuario", call: (c, X) => c.get("/security/users/get_user_signature", { useId: X.vetUseId }) },
@@ -284,6 +294,10 @@ const MUTATIONS = [
   { name: "editar la vacuna", call: (c, own, t) => c.post("/admin/vaccines/save_vaccine", { vcnId: t.vcnId, name: "Cambiada por A", boosterDays: 30 }) },
   { name: "desactivar la vacuna", call: (c, own, t) => c.put("/admin/vaccines/change_status_vaccine", { vcnId: t.vcnId, staId: 2 }) },
   { name: "eliminar la vacuna", call: (c, own, t) => c.put("/admin/vaccines/delete_vaccine", { vcnId: t.vcnId }) },
+  // Inventario
+  { name: "editar el producto", call: (c, own, t) => c.post("/inventory/products/save_product", { prdId: t.prdId, name: "Cambiado por A", type: "MEDICATION", unit: "TABLET" }) },
+  { name: "inactivar el producto", call: (c, own, t) => c.put("/inventory/products/change_product_status", { prdId: t.prdId, staId: 2 }) },
+  { name: "anular la entrada de compra", call: (c, own, t) => c.put("/inventory/stockMovements/void_entry", { senId: t.senId, reason: "Anulada desde otra clínica" }) },
   // Usuarios
   {
     name: "editar el usuario",
@@ -370,6 +384,41 @@ const CROSS_REFERENCES = [
         { idempotencyKey: true }
       );
     },
+  },
+  {
+    name: "salida de un producto de B",
+    call: (c, own, t) => c.post("/inventory/stockMovements/create_exit", { prdId: t.prdId, pltId: t.pltId, type: "INTERNAL_USE", quantity: "1" }, { idempotencyKey: true }),
+  },
+  {
+    name: "salida de un producto propio con un lote de B",
+    call: (c, own, t) => c.post("/inventory/stockMovements/create_exit", { prdId: own.prdId, pltId: t.pltId, type: "INTERNAL_USE", quantity: "1" }, { idempotencyKey: true }),
+  },
+  {
+    name: "uso en paciente ligado a un registro clínico de B",
+    call: (c, own, t) =>
+      c.post("/inventory/stockMovements/create_exit", { prdId: own.prdId, pltId: own.pltId, type: "PATIENT_USE", quantity: "1", clrId: t.vaccinationId }, { idempotencyKey: true }),
+  },
+  {
+    name: "ajuste de un producto de B",
+    call: (c, own, t) =>
+      c.post("/inventory/stockMovements/create_adjustment", { prdId: t.prdId, pltId: t.pltId, type: "ADJUST_IN", quantity: "5", reason: "Desde otra clínica" }, { idempotencyKey: true }),
+  },
+  {
+    name: "entrada de compra con un producto de B",
+    call: (c, own, t) =>
+      c.post(
+        "/inventory/stockMovements/create_entry",
+        { date: dateOnlyDaysAgo(1), supplier: "Intruso", lines: [{ prdId: t.prdId, lotNumber: "X", expiryDate: "2099-01-01", quantity: "1" }] },
+        { idempotencyKey: true }
+      ),
+  },
+  {
+    name: "producto vacuna ligado a una vacuna de B",
+    call: (c, own, t) => c.post("/inventory/products/save_product", { name: "Intruso", type: "VACCINE", unit: "DOSE", vaccineId: t.vcnId }, { idempotencyKey: true }),
+  },
+  {
+    name: "vacunación con un lote del inventario de B",
+    call: (c, own, t) => c.post("/clinical/vaccinations/save_vaccination", { petId: own.petId, vaccineId: own.vcnId, lotId: t.vaccineLotId }, { idempotencyKey: true }),
   },
   {
     name: "usuario con un perfil de B",
@@ -472,6 +521,13 @@ const BODY_CLINIC_CASES = [
     id: "vcnId",
     read: (c, id) => c.get("/admin/vaccines/get_vaccine", { vcnId: id }),
     list: (c) => c.post("/admin/vaccines/pagination_vaccines", {}),
+  },
+  {
+    name: "producto del inventario",
+    create: (c, cliId) => c.post("/inventory/products/save_product", { cliId, name: "Producto con cliId ajeno", type: "RETAIL", unit: "UNIT" }, { idempotencyKey: true }),
+    id: "prdId",
+    read: (c, id) => c.get("/inventory/products/get_product", { prdId: id }),
+    list: (c) => c.post("/inventory/products/pagination_products", {}),
   },
   {
     name: "perfil",

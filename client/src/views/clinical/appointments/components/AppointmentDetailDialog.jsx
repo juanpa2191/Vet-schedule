@@ -25,6 +25,7 @@ import { fDateTime } from 'utils/formatDate';
 import { newIdempotencyKey } from 'utils/idempotency';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import ClinicalRecordDialog from 'views/clinical/clinicalRecords/components/ClinicalRecordDialog';
+import VaccineLotFields from 'views/clinical/vaccinations/components/VaccineLotFields';
 import { EMPTY_VACCINATION, formToVaccination } from 'views/clinical/vaccinations/vaccinationTerms';
 import AppointmentDialog from './AppointmentDialog';
 import { ACTION_LABELS, CANCEL_REASON_MAX, CANCEL_REASON_MIN, STATE_CHIP_COLORS, STATE_LABELS, TYPE_LABELS } from '../appointmentTerms';
@@ -47,10 +48,6 @@ const VACCINE_MODES = [
   { value: 'other', label: 'Otra (escribir)' }
 ];
 const max = (value) => ({ maxLength: { value, message: `Máximo ${value} caracteres.` } });
-const LOT_FIELDS = [
-  { name: 'laboratory', label: 'Laboratorio', rules: max(80), grid: HALF },
-  { name: 'lot', label: 'Lote', rules: max(40), grid: HALF }
-];
 
 // open(aptId, onChanged): `onChanged` recarga el calendario después de cada acción.
 const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_props, ref) {
@@ -285,7 +282,7 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
                         ]}
                       />
                     )}
-                    <GenericFormSection fields={LOT_FIELDS} />
+                    <VaccineLotFields showExpiry={false} />
                     <DateField name="nextDoseDate" label="Próxima dosis" helperText="Opcional. Se puede ajustar en la vacunación." />
                     <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
                       <Button onClick={() => setPanel(null)}>Volver</Button>

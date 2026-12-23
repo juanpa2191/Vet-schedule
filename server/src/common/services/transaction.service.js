@@ -23,6 +23,8 @@ export const LOCK_ORDER = Object.freeze([
   "MASCOTA",
   "CITA",
   "REGISTRO_CLINICO",
+  "PRODUCTO",
+  "ENTRADA_INVENTARIO",
   "PERFIL",
   "USUARIO",
   // — catálogos (DEC-019) —
@@ -42,6 +44,8 @@ export const LOCKABLE = Object.freeze({
   MASCOTA: { table: "tbl_pets", idColumn: "pet_id", idType: "uuid" },
   CITA: { table: "tbl_appointments", idColumn: "apt_id", idType: "uuid" },
   REGISTRO_CLINICO: { table: "tbl_clinical_records", idColumn: "clr_id", idType: "uuid" },
+  PRODUCTO: { table: "tbl_products", idColumn: "prd_id", idType: "uuid" },
+  ENTRADA_INVENTARIO: { table: "tbl_stock_entries", idColumn: "sen_id", idType: "uuid" },
   PERFIL: { table: "tbl_profiles", idColumn: "pro_id", idType: "uuid" },
   USUARIO: { table: "tbl_users", idColumn: "use_id", idType: "uuid" },
   ESPECIE: { table: "tbl_species", idColumn: "spe_id", idType: "uuid" },

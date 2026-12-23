@@ -19,6 +19,9 @@ const VaccinesPage = Loadable(lazy(() => import('views/admin/vaccines/VaccinesPa
 const OwnersPage = Loadable(lazy(() => import('views/clinical/owners/OwnersPage')));
 const PetsPage = Loadable(lazy(() => import('views/clinical/pets/PetsPage')));
 const AppointmentsPage = Loadable(lazy(() => import('views/clinical/appointments/AppointmentsPage')));
+const ProductsPage = Loadable(lazy(() => import('views/inventory/products/ProductsPage')));
+const EntriesPage = Loadable(lazy(() => import('views/inventory/entries/EntriesPage')));
+const MovementsPage = Loadable(lazy(() => import('views/inventory/movements/MovementsPage')));
 const ClinicPage = Loadable(lazy(() => import('views/platform/clinics/ClinicPage')));
 
 const guarded = (permission, element) => <RequirePermission permission={permission}>{element}</RequirePermission>;
@@ -52,6 +55,9 @@ const MainRoutes = {
     { path: 'clinical/owners', element: guarded('clinical.owners.view', <OwnersPage />), handle: { title: 'Propietarios' } },
     { path: 'clinical/pets', element: guarded('clinical.pets.view', <PetsPage />), handle: { title: 'Mascotas' } },
     { path: 'clinical/appointments', element: guarded('clinical.appointments.view', <AppointmentsPage />), handle: { title: 'Agenda' } },
+    { path: 'inventory/products', element: guarded('inventory.products.view', <ProductsPage />), handle: { title: 'Productos' } },
+    { path: 'inventory/entries', element: guarded('inventory.movements.view', <EntriesPage />), handle: { title: 'Entradas' } },
+    { path: 'inventory/movements', element: guarded('inventory.movements.view', <MovementsPage />), handle: { title: 'Movimientos' } },
     { path: 'platform/clinics', element: guarded('platform.clinics.view', <ClinicPage />), handle: { title: 'Clínicas' } },
     ...devRoutes,
     { path: '*', element: <NotFound />, handle: { title: 'Página no encontrada' } }

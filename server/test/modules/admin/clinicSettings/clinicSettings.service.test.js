@@ -17,6 +17,7 @@ const clinic = (extra = {}) => ({
   cli_phone: "6044445555",
   cli_email: null,
   cli_timezone: "America/Bogota",
+  cli_inventory_expiry_days: 60,
   ...extra,
 });
 const input = { name: "Clínica", taxId: "900123456-8", address: "Calle 1", city: "Medellín", phone: "6044445555", email: "", timezone: "America/Bogota" };
@@ -48,6 +49,18 @@ describe("clinicSettings.service (ADR-0005)", () => {
     await expect(service.saveClinicSettings({ ...input, ctx })).resolves.toEqual({ message: "No había cambios." });
     expect(prismaMock.tbl_clinics.update).not.toHaveBeenCalled();
     expect(prismaMock.tbl_audit_log.createMany).not.toHaveBeenCalled();
+  });
+
+  it("cambia los días para \"por vencer\" del inventario y sin ellos conserva los que tenía (ADR-0016)", async () => {
+    prismaMock.tbl_clinics.findUnique.mockResolvedValue(clinic());
+    prismaMock.tbl_clinics.update.mockResolvedValue({});
+    await service.saveClinicSettings({ ...input, inventoryExpiryDays: 90, ctx });
+    expect(prismaMock.tbl_clinics.update.mock.calls[0][0].data.cli_inventory_expiry_days).toBe(90);
+    expect(prismaMock.tbl_audit_log.createMany.mock.calls[0][0].data[0]).toMatchObject({ aud_field: "cli_inventory_expiry_days", aud_old_value: "60", aud_new_value: "90" });
+
+    jest.clearAllMocks();
+    prismaMock.tbl_clinics.findUnique.mockResolvedValue(clinic());
+    await expect(service.saveClinicSettings({ ...input, ctx })).resolves.toEqual({ message: "No había cambios." });
   });
 
   it("clínica inexistente: 404", async () => {

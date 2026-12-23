@@ -33,6 +33,10 @@ const MODELS = [
   "tbl_prescription_items",
   "tbl_appointments",
   "tbl_appointment_history",
+  "tbl_products",
+  "tbl_product_lots",
+  "tbl_stock_entries",
+  "tbl_stock_movements",
 ];
 
 export const createPrismaMock = () => {

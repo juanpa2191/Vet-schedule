@@ -6,7 +6,7 @@ import { AUDIT_ENTITIES, AUDIT_OPERATIONS, diffFields, writeAudit } from "../../
 import { USER_NAME_SELECT, userFullName } from "../../../common/utils/user.utils.js";
 import { notFound } from "../../../common/utils/httpError.utils.js";
 
-const AUDITED_FIELDS = ["cli_name", "cli_tax_id", "cli_address", "cli_city", "cli_phone", "cli_email", "cli_timezone"];
+const AUDITED_FIELDS = ["cli_name", "cli_tax_id", "cli_address", "cli_city", "cli_phone", "cli_email", "cli_timezone", "cli_inventory_expiry_days"];
 const NOT_FOUND = "No se encontró la clínica.";
 
 const CLINIC_SELECT = Object.freeze({
@@ -18,6 +18,7 @@ const CLINIC_SELECT = Object.freeze({
   cli_phone: true,
   cli_email: true,
   cli_timezone: true,
+  cli_inventory_expiry_days: true,
   cli_update_at: true,
   updated_by_user: USER_NAME_SELECT,
 });
@@ -31,6 +32,7 @@ const toDto = (row) => ({
   phone: row.cli_phone,
   email: row.cli_email,
   timezone: row.cli_timezone,
+  inventoryExpiryDays: row.cli_inventory_expiry_days,
   updatedAt: row.cli_update_at,
   updatedByName: userFullName(row.updated_by_user),
 });
@@ -41,7 +43,11 @@ export const getClinicSettings = async ({ cliId }) => {
   return toDto(row);
 };
 
-export const saveClinicSettings = ({ name, taxId, address, city, phone, email, timezone, ctx }) =>
+/**
+ * `inventoryExpiryDays` (ADR-0016, decisión 10): con cuántos días de anticipación un lote aparece "por
+ * vencer". Opcional: sin él se conserva el que tenía la clínica.
+ */
+export const saveClinicSettings = ({ name, taxId, address, city, phone, email, timezone, inventoryExpiryDays, ctx }) =>
   withLockedTransaction(
     { CLINICA: ctx.cliId },
     async (tx) => {
@@ -55,6 +61,7 @@ export const saveClinicSettings = ({ name, taxId, address, city, phone, email, t
         cli_phone: phone,
         cli_email: email || null,
         cli_timezone: timezone,
+        cli_inventory_expiry_days: inventoryExpiryDays ?? before.cli_inventory_expiry_days,
       };
       const changes = diffFields(before, data, AUDITED_FIELDS);
       if (changes.length === 0) return { message: "No había cambios." };

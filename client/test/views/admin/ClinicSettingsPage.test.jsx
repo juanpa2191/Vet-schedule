@@ -21,6 +21,7 @@ const CLINIC = {
   phone: '6044445555',
   email: null,
   timezone: 'America/Bogota',
+  inventoryExpiryDays: 60,
   updatedAt: null,
   updatedByName: null
 };
@@ -47,7 +48,28 @@ describe('ClinicSettingsPage (ADR-0005)', () => {
     await userEvent.type(city, 'Envigado');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(api.saveClinicSettingsAPI).toHaveBeenCalled());
-    expect(api.saveClinicSettingsAPI.mock.calls[0][0]).toMatchObject({ city: 'Envigado', taxId: '900123456-8', email: '' });
+    expect(api.saveClinicSettingsAPI.mock.calls[0][0]).toMatchObject({
+      city: 'Envigado',
+      taxId: '900123456-8',
+      email: '',
+      inventoryExpiryDays: 60
+    });
+  });
+
+  it('cambia los días de aviso de vencimiento del inventario (ADR-0016)', async () => {
+    permissions.allowed = new Set(['admin.clinicSettings.view', 'admin.clinicSettings.edit']);
+    api.saveClinicSettingsAPI.mockResolvedValue({ data: { message: 'Datos de la clínica actualizados.' } });
+    renderWithProviders(<ClinicSettingsPage />);
+    const days = await screen.findByRole('textbox', { name: /Días de aviso de vencimiento/ });
+    await userEvent.clear(days);
+    await userEvent.type(days, '400');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(await screen.findByText('Escribe un número de 1 a 365.')).toBeInTheDocument();
+    await userEvent.clear(days);
+    await userEvent.type(days, '90');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(api.saveClinicSettingsAPI).toHaveBeenCalled());
+    expect(api.saveClinicSettingsAPI.mock.calls[0][0].inventoryExpiryDays).toBe(90);
   });
 
   it('si falla la carga ofrece reintentar', async () => {

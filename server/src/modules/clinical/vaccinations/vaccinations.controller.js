@@ -34,4 +34,8 @@ export const previewNextDoseController = handle(async (req, ctx) => ({
   body: await service.previewNextDose({ vaccineId: req.query.vaccineId, attendedAt: req.query.attendedAt }, ctx),
 }));
 
+export const getVaccinationLotsController = handle(async (req, ctx) => ({
+  body: await service.getVaccinationLots({ vaccineId: req.query.vaccineId, attendedAt: req.query.attendedAt }, ctx),
+}));
+
 export const getPetVaccinationsController = handle(async (req, ctx) => ({ body: await service.getPetVaccinations(req.query.petId, ctx) }));

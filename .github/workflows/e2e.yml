@@ -1,7 +1,7 @@
 # Recorrido en el navegador (Playwright, e2e/): con la app real servida por el servidor (el build del
 # cliente en el mismo origen, server/app.js) y una base MySQL nueva, recorre la plataforma y dos
 # clínicas como lo haría una persona: clínicas, primer ingreso, usuarios, perfiles, propietarios,
-# mascotas, consulta, vacunación, fórmula con PDF, agenda y el aislamiento entre clínicas.
+# mascotas, consulta, vacunación, fórmula con PDF, agenda, el aislamiento entre clínicas y el inventario.
 # Las capturas de cada pantalla, el reporte y las trazas de los fallos quedan en el artefacto
 # "e2e-recorrido" de la ejecución. Las credenciales son de un solo uso y solo existen en esta BD.
 name: E2E · navegador

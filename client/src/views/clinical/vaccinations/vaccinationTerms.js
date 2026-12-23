@@ -6,6 +6,7 @@ export const VACCINATION_FIELD_LABELS = {
   vac_laboratory: 'Laboratorio',
   vac_lot: 'Lote',
   vac_lot_expiry: 'Vencimiento del lote',
+  plt_id: 'Lote del inventario',
   vac_next_dose_date: 'Próxima dosis',
   vac_notes: 'Observaciones'
 };
@@ -17,6 +18,7 @@ export const EMPTY_VACCINATION = {
   laboratory: '',
   lot: '',
   lotExpiry: null,
+  lotId: null,
   nextDoseDate: null,
   notes: ''
 };
@@ -30,13 +32,15 @@ export const vaccinationToForm = (vaccination) => ({
   laboratory: vaccination.laboratory ?? '',
   lot: vaccination.lot ?? '',
   lotExpiry: vaccination.lotExpiry ?? null,
+  lotId: vaccination.lotId ?? null,
   nextDoseDate: vaccination.nextDoseDate ?? null,
   notes: vaccination.notes ?? ''
 });
 
 /** Del formulario a la API: solo una de las dos formas de nombrar la vacuna. */
-export const formToVaccination = ({ vaccineMode, vaccineId, vaccineOther, ...rest }) => ({
+export const formToVaccination = ({ vaccineMode, vaccineId, vaccineOther, lotId, ...rest }) => ({
   ...rest,
+  lotId: vaccineMode === 'catalog' ? (lotId ?? null) : null,
   vaccineId: vaccineMode === 'catalog' ? vaccineId : null,
   vaccineOther: vaccineMode === 'other' ? vaccineOther.trim() : null
 });

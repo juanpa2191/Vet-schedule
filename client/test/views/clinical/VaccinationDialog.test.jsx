@@ -8,7 +8,8 @@ const api = vi.hoisted(() => ({
   saveVaccinationAPI: vi.fn(),
   closeVaccinationAPI: vi.fn(),
   correctVaccinationAPI: vi.fn(),
-  previewNextDoseAPI: vi.fn()
+  previewNextDoseAPI: vi.fn(),
+  getVaccinationLotsAPI: vi.fn()
 }));
 const records = vi.hoisted(() => ({ getVetsSelectAPI: vi.fn() }));
 const vaccines = vi.hoisted(() => ({ vaccinesApi: { select: vi.fn() } }));
@@ -35,6 +36,7 @@ describe('VaccinationDialog (ADR-0011)', () => {
     vaccines.vaccinesApi.select.mockResolvedValue({ data: [{ value: 'v-1', label: 'Rabia' }] });
     records.getVetsSelectAPI.mockResolvedValue({ data: [{ value: 'vet-1', label: 'Vera Vet' }] });
     api.previewNextDoseAPI.mockResolvedValue({ data: { boosterDays: 365, nextDoseDate: '2027-12-19' } });
+    api.getVaccinationLotsAPI.mockResolvedValue({ data: { required: false, lots: [] } });
   });
 
   it('el auxiliar registra nombrando al veterinario; se sugiere la próxima dosis y no puede cerrar', async () => {
@@ -73,5 +75,42 @@ describe('VaccinationDialog (ADR-0011)', () => {
       vaccineId: null,
       vaccineOther: 'Leptospira importada'
     });
+  });
+
+  it('una vacuna con productos en el inventario pide el lote de la lista y no los datos escritos (ADR-0016)', async () => {
+    auth.user = { useId: 'vet-1' };
+    api.getVaccinationLotsAPI.mockResolvedValue({
+      data: { required: true, lots: [{ value: 'lot-a1', label: 'Nobivac · lote A1 · vence 2027-03-01 · 3.00 disponibles' }] }
+    });
+    api.saveVaccinationAPI.mockResolvedValue({ data: { message: 'Vacunación registrada.', clrId: 'c-3' } });
+    await setup({ mode: 'create', petId: 'p-1' });
+    const dialog = await screen.findByRole('dialog', { name: 'Registrar vacuna' });
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Vacuna del catálogo' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Rabia' }));
+    const lotField = await within(dialog).findByRole('combobox', { name: 'Lote del inventario' });
+    expect(within(dialog).queryByRole('textbox', { name: 'Laboratorio' })).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+    expect(await within(dialog).findByText('Elige el lote del inventario.')).toBeInTheDocument();
+    expect(api.saveVaccinationAPI).not.toHaveBeenCalled();
+    await userEvent.click(lotField);
+    await userEvent.click(await screen.findByRole('option', { name: /lote A1/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(api.saveVaccinationAPI).toHaveBeenCalled());
+    expect(api.getVaccinationLotsAPI).toHaveBeenCalledWith('v-1', undefined);
+    expect(api.saveVaccinationAPI.mock.calls[0][0]).toMatchObject({ vaccineId: 'v-1', lotId: 'lot-a1' });
+  });
+
+  it('una vacuna escrita no lleva lote del inventario', async () => {
+    auth.user = { useId: 'vet-1' };
+    api.saveVaccinationAPI.mockResolvedValue({ data: { message: 'Vacunación registrada.', clrId: 'c-4' } });
+    await setup({ mode: 'create', petId: 'p-1' });
+    const dialog = await screen.findByRole('dialog', { name: 'Registrar vacuna' });
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Otra (escribir)' }));
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Nombre de la vacuna' }), 'Importada');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Lote' }), 'X9');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(api.saveVaccinationAPI).toHaveBeenCalled());
+    expect(api.getVaccinationLotsAPI).not.toHaveBeenCalled();
+    expect(api.saveVaccinationAPI.mock.calls[0][0]).toMatchObject({ vaccineOther: 'Importada', lot: 'X9', lotId: null });
   });
 });

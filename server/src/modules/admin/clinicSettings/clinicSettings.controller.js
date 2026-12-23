@@ -13,8 +13,8 @@ export const getClinicSettingsController = async (req, res, next) => {
 
 export const saveClinicSettingsController = async (req, res, next) => {
   try {
-    const { name, taxId, address, city, phone, email, timezone } = req.body;
-    return res.status(200).json(await service.saveClinicSettings({ name, taxId, address, city, phone, email, timezone, ctx: auditContext(req) }));
+    const { name, taxId, address, city, phone, email, timezone, inventoryExpiryDays } = req.body;
+    return res.status(200).json(await service.saveClinicSettings({ name, taxId, address, city, phone, email, timezone, inventoryExpiryDays, ctx: auditContext(req) }));
   } catch (err) {
     return next(err);
   }

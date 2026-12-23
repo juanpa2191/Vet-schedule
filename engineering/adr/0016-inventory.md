@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Aceptado` el 2026-12-23: Juan lo aprobó con los quince valores de "Decisiones tomadas con Juan" ("Aprobar así", 2026-12-23). Por implementar (fase 9).
+`Aceptado` el 2026-12-23: Juan lo aprobó con los quince valores de "Decisiones tomadas con Juan" ("Aprobar así", 2026-12-23). Implementado el 2026-12-23 (fase 9, ver "Cambios" y "Aclaraciones de la implementación").
 
 ## Fecha
 
@@ -111,6 +111,17 @@ Propuestas como valores por defecto y aprobadas por Juan el 2026-12-23.
 | 13 | Proveedores y compras | Proveedor como texto en la entrada; sin órdenes de compra | 6 |
 | 14 | Costos y precios | Costo por entrada y precio de venta opcionales, sin valorización ni IVA | 11 |
 | 15 | Matriz de permisos | La de "Autorización" | — |
+
+### Aclaraciones de la implementación (2026-12-23)
+
+Lo que el código resolvió distinto o con más detalle que el texto de arriba. Ninguna cambia una decisión aprobada.
+
+- **Sin `tbl_stock_entry_lines`:** las líneas de una entrada son sus movimientos `ENTRY` (con `sen_id`). El costo unitario va en el movimiento (`smv_unit_cost`), no en el lote, porque dos compras del mismo lote pueden costar distinto. Una tabla de líneas habría duplicado producto, lote y cantidad.
+- **Un producto no se elimina nunca**, tenga o no movimientos: se inactiva (`ck_products_never_deleted`). Así nadie borra un producto recién creado por error y deja un hueco en el historial de otro lote.
+- **El lote de la vacuna se vuelve a revisar al cerrar:** si la vacuna tiene productos y la vacunación no tiene lote (porque se registró antes de crear el producto, o al atender una cita), el cierre responde 400 y pide elegirlo.
+- **Los reversos que solo suman** (anular o corregir una vacunación, `VACCINATION_VOID`) no toman el bloqueo `PRODUCTO`: sumar nunca deja un lote negativo. Anular una entrada sí lo toma, porque resta.
+- **Alertas como filtro**, no como pestañas: la pantalla de productos (`MasterPage`) ya usa las pestañas para el estado activo o inactivo. El filtro "Alerta" trae Stock bajo, Por vencer y Vencidos; cada fila muestra sus chips y el inicio muestra los conteos.
+- **Días para "por vencer"** se editan en Datos de la clínica (`inventoryExpiryDays`, de 1 a 365); el alta de clínicas de la plataforma no los toca y quedan en 60.
 
 ## Justificación
 
@@ -325,13 +336,13 @@ No aplica: sin dependencias nuevas ni tareas programadas.
 
 ## Plan de implementación
 
-Fase 9 de [`docs/plan-v1.md`](../../docs/plan-v1.md). El desglose irá en `0016-inventory/<fecha>-alta/desglose.md`.
+Fase 9 de [`docs/plan-v1.md`](../../docs/plan-v1.md), con sus 21 fichas. Reporte en [`0016-inventory/2026-12-23-alta/`](0016-inventory/2026-12-23-alta/01-implementacion.md).
 
 ## Cambios
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
-| — | Alta: inventario | — | Por implementar |
+| 2026-12-23 | Alta: productos, lotes, entradas, salidas, ajustes, bajas, historial, alertas y lote del inventario en la vacunación | [`0016-inventory/2026-12-23-alta/`](0016-inventory/2026-12-23-alta/01-implementacion.md) | Terminado |
 
 ## ADR relacionados
 
@@ -339,4 +350,4 @@ Fase 9 de [`docs/plan-v1.md`](../../docs/plan-v1.md). El desglose irá en `0016-
 
 ## Referencias
 
-[DEC-013](../decisiones/DEC-013-paginacion.md), [DEC-022](../decisiones/DEC-022-filtros-listados.md), [DEC-023](../decisiones/DEC-023-indices-catalogos.md), [DEC-024](../decisiones/DEC-024-aritmetica-monetaria.md), [DEC-043](../decisiones/DEC-043-nombres-dominio-veterinaria.md), [DEC-045](../decisiones/DEC-045-alcance-clinica-central.md), [`CROSS_MODULE_OPERATION`](../patterns/CROSS_MODULE_OPERATION.md).
+[DEC-013](../decisiones/DEC-013-paginacion.md), [DEC-022](../decisiones/DEC-022-filtros-listados.md), [DEC-023](../decisiones/DEC-023-indices-catalogos.md), [DEC-024](../decisiones/DEC-024-aritmetica-monetaria.md), [DEC-043](../decisiones/DEC-043-nombres-dominio-veterinaria.md), [DEC-047](../decisiones/DEC-047-area-inventory.md), [DEC-045](../decisiones/DEC-045-alcance-clinica-central.md), [`CROSS_MODULE_OPERATION`](../patterns/CROSS_MODULE_OPERATION.md).

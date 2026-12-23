@@ -33,14 +33,18 @@ Todas con clave primaria `<pre>_id char(36)`, UUID versión 7 generado por `newI
 | `clinical/prescriptions` | `tbl_prescription_items` | `pri` | — | (la del registro) | 0012 |
 | `clinical/appointments` | `tbl_appointments` | `apt` | `aptId` | `CITA` | 0013 |
 | `clinical/appointments` | `tbl_appointment_history` | `aph` | — | (la de la cita) | 0013 |
+| `inventory/products` | `tbl_products` | `prd` | `prdId` | `PRODUCTO` | 0016 |
+| `inventory/products` | `tbl_product_lots` | `plt` | `pltId` | (la del producto) | 0016 |
+| `inventory/stockMovements` | `tbl_stock_entries` | `sen` | `senId` | `ENTRADA_INVENTARIO` | 0016 |
+| `inventory/stockMovements` | `tbl_stock_movements` | `smv` | `smvId` | (la del producto) | 0016 |
 
 ### Orden de bloqueo propuesto (`LOCK_ORDER`)
 
 ```text
-CLINICA → PROPIETARIO → MASCOTA → CITA → REGISTRO_CLINICO → PERFIL → USUARIO → ESPECIE → RAZA → VACUNA
+CLINICA → PROPIETARIO → MASCOTA → CITA → REGISTRO_CLINICO → PRODUCTO → ENTRADA_INVENTARIO → PERFIL → USUARIO → ESPECIE → RAZA → VACUNA
 ```
 
-Del contenedor a lo contenido ([ADR-0004](../adr/0004-integridad-transaccional.md), decisión 3); los catálogos al final ([DEC-019](DEC-019-catalogos-orden-bloqueo.md)). Atender una cita bloquea `MASCOTA` y `CITA` y luego crea el registro; cerrar una consulta con próximo control bloquea `REGISTRO_CLINICO` y después el `USUARIO` veterinario.
+Del contenedor a lo contenido ([ADR-0004](../adr/0004-integridad-transaccional.md), decisión 3); los catálogos al final ([DEC-019](DEC-019-catalogos-orden-bloqueo.md)). Atender una cita bloquea `MASCOTA` y `CITA` y luego crea el registro; cerrar una consulta con próximo control bloquea `REGISTRO_CLINICO` y después el `USUARIO` veterinario. *2026-12-23 (ADR-0016):* cerrar una vacunación con lote del inventario bloquea `REGISTRO_CLINICO` y después el `PRODUCTO`; anular una entrada bloquea los `PRODUCTO` de sus líneas y después la `ENTRADA_INVENTARIO`.
 
 ### Rangos de `per_id` y `pag_id`
 
@@ -59,6 +63,8 @@ Los módulos del dominio empiezan en 100 (`0002_seed_pages_permissions.sql`).
 | 240–249 | `clinical/vaccinations` |
 | 250–259 | `clinical/prescriptions` |
 | 300–309 | `clinical/appointments` |
+| 400–409 | `inventory/products` (grupo de menú 400) |
+| 410–419 | `inventory/stockMovements` |
 
 Los `per_id` exactos y sus `per_key` los fija la ficha de semilla de cada módulo en su desglose.
 

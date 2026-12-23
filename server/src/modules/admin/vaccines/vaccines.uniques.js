@@ -3,5 +3,5 @@ import { defineUniques } from "../../../common/constants/uniqueConstraints.const
 
 export default defineUniques({
   messages: { uq_vaccines_clinic_name_active: "Ya existe una vacuna con ese nombre." },
-  internal: ["uq_vaccines_idempotency_key"],
+  internal: ["uq_vaccines_idempotency_key", "uq_vaccines_clinic_vaccine"],
 });

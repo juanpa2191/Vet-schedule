@@ -18,5 +18,10 @@
 | DOM-12 | Un usuario de una clínica nunca lee ni escribe datos de otra | VIGENTE (2026-12-22) | Extensión de Prisma por clínica (DEC-045), FK compuestas entre raíces, suite `test/isolation/` en el CI | ADR-0015 |
 | DOM-13 | Un usuario y su perfil son de la misma clínica; el perfil Administrador de cada clínica no se elimina ni se desactiva | VIGENTE (2026-12-22) | FK `(cli_id, pro_id)` (`tbl_users_profile`) + guarda en `security/profiles` | ADR-0015 |
 | DOM-14 | Los usuarios de una clínica suspendida no entran ni conservan sesión | VIGENTE (2026-12-22) | `verifyToken` y el login exigen la clínica activa; suspender borra sus sesiones | ADR-0015 |
+| DOM-15 | El stock de un lote (suma de sus movimientos) nunca queda negativo | VIGENTE (2026-12-23; probado con 5 salidas simultáneas sobre 3 disponibles: 3 aceptadas, 2 rechazadas) | Bloqueo `PRODUCTO` + recálculo antes de cada salida, baja o anulación de entrada; sin columna de saldo | ADR-0016 |
+| DOM-16 | Un movimiento de inventario no se edita ni se borra: un error se compensa con otro movimiento | VIGENTE (2026-12-23) | Sin endpoints de edición ni eliminación; `ck_stock_movements_sign` amarra el signo al tipo | ADR-0016 |
+| DOM-17 | Producto, lote, entrada, movimiento y registro clínico de un movimiento son de la misma clínica | VIGENTE (2026-12-23) | FK compuestas `(cli_id, prd_id)`, `(prd_id, plt_id)`, `(cli_id, sen_id)`, `(cli_id, clr_id)`; alcance de clínica (DEC-045) | ADR-0016 |
+| DOM-18 | Un lote vencido solo sale por baja; un producto no se elimina | VIGENTE (2026-12-23) | Guarda en el service con la fecha de la clínica; `ck_products_never_deleted` | ADR-0016 |
+| DOM-19 | Una vacunación cerrada con lote del inventario tiene exactamente una dosis descontada de ese lote | VIGENTE (2026-12-23; la conciliación aún no existe) | Cierre, anulación y corrección escriben `VACCINATION` / `VACCINATION_VOID` en la misma transacción | ADR-0016, ADR-0011 |
 
 Las de estructura se listan además en `database/migrations/README.md` con la migración que las declara y se comprueban con el script de verificación de invariantes.

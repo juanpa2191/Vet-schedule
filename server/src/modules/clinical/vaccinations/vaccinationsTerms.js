@@ -6,6 +6,7 @@ import { addDaysToDateOnly } from "../../../common/utils/date.utils.js";
 export const VACCINATION_FIELDS = Object.freeze([
   { field: "vaccineId", column: "vcn_id", type: "id", label: "La vacuna" },
   { field: "vaccineOther", column: "vac_vaccine_other", type: "text", max: 80, label: "El nombre de la vacuna" },
+  { field: "lotId", column: "plt_id", type: "id", label: "El lote del inventario" },
   { field: "laboratory", column: "vac_laboratory", type: "text", max: 80, label: "El laboratorio" },
   { field: "lot", column: "vac_lot", type: "text", max: 40, label: "El lote" },
   { field: "lotExpiry", column: "vac_lot_expiry", type: "date", label: "El vencimiento del lote" },

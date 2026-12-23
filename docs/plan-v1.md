@@ -133,9 +133,9 @@ Hecho: migraciones `0025` y `0026`, alcance central de clínica, área `platform
 
 Orden: 8.1 → 8.4 primero (no cambian el comportamiento visible), luego BD, servidor y cliente. 8.15 se escribe junto con 8.3 y crece con cada ficha.
 
-### Fase 9: inventario (ADR-0016, nivel 2 con operaciones de nivel 4) — ADR aprobado el 2026-12-23, por implementar
+### Fase 9: inventario (ADR-0016, nivel 2 con operaciones de nivel 4) — terminada el 2026-12-23
 
-Juan eligió el inventario como siguiente módulo el 2026-12-23. Borrador del desglose, con los valores que Juan aprobó en el ADR el 2026-12-23 (área `inventory`, stock calculado desde movimientos y nunca negativo, vacuna descontada al cerrarla, fórmula sin descuento, alertas en pantalla con 60 días).
+Hecho: migraciones `0027` y `0028`, área `inventory` (productos, lotes, entradas, salidas, ajustes, bajas e historial), lote del inventario en la vacunación con descuento al cerrar, alertas en pantalla, 43 pruebas de aislamiento nuevas y el recorrido e2e del inventario. Reporte en [`engineering/adr/0016-inventory/2026-12-23-alta/`](../engineering/adr/0016-inventory/2026-12-23-alta/01-implementacion.md). Desglose que se siguió, con los valores que Juan aprobó en el ADR el 2026-12-23 (área `inventory`, stock calculado desde movimientos y nunca negativo, vacuna descontada al cerrarla, fórmula sin descuento, alertas en pantalla con 60 días):
 
 | # | Ficha | Capa |
 | --- | --- | --- |

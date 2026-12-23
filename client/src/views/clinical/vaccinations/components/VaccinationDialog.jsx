@@ -24,6 +24,7 @@ import { newIdempotencyKey } from 'utils/idempotency';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import { REASON_MAX, REASON_MIN } from 'views/clinical/clinicalRecords/clinicalRecordTerms';
 import { EMPTY_VACCINATION, formToVaccination, vaccinationToForm } from '../vaccinationTerms';
+import VaccineLotFields from './VaccineLotFields';
 
 const HALF = { xs: 12, sm: 6 };
 const max = (value) => ({ maxLength: { value, message: `Máximo ${value} caracteres.` } });
@@ -33,10 +34,6 @@ const MODE_OPTIONS = [
 ];
 const OTHER_FIELDS = [
   { name: 'vaccineOther', label: 'Nombre de la vacuna', rules: { required: 'Escribe el nombre de la vacuna.', ...max(80) } }
-];
-const LOT_FIELDS = [
-  { name: 'laboratory', label: 'Laboratorio', rules: max(80), grid: HALF },
-  { name: 'lot', label: 'Lote', rules: max(40), grid: HALF }
 ];
 const NOTES_FIELDS = [{ name: 'notes', label: 'Observaciones', type: 'textarea', rules: max(1000) }];
 const CORRECTION_FIELDS = [
@@ -207,10 +204,7 @@ const VaccinationDialog = forwardRef(function VaccinationDialog({ onSaved }, ref
               )}
             </Grid>
             <Grid size={{ xs: 12 }}>
-              <GenericFormSection fields={LOT_FIELDS} />
-            </Grid>
-            <Grid size={HALF}>
-              <DateField name="lotExpiry" label="Vencimiento del lote" helperText="Opcional." />
+              <VaccineLotFields attendedAt={target?.attendedAt} saved={target?.vaccination} />
             </Grid>
             <Grid size={HALF}>
               <DateField

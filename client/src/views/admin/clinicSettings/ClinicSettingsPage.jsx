@@ -12,7 +12,25 @@ import GenericFormSection from 'ui-component/extended/GenericFormSection';
 import Loader from 'ui-component/extended/Loader';
 import ErrorState from 'ui-component/display/ErrorState';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
-import { CLINIC_EMPTY as EMPTY, CLINIC_FIELDS as FIELDS } from './clinicFields';
+import { CLINIC_EMPTY, CLINIC_FIELDS } from './clinicFields';
+
+// Solo de "Datos de la clínica" (ADR-0016, decisión 10): con cuántos días de anticipación un lote del
+// inventario aparece "por vencer". La plataforma no lo edita.
+const EMPTY = { ...CLINIC_EMPTY, inventoryExpiryDays: '60' };
+const FIELDS = [
+  ...CLINIC_FIELDS,
+  {
+    name: 'inventoryExpiryDays',
+    label: 'Días de aviso de vencimiento',
+    grid: { xs: 12, sm: 6 },
+    helperText: 'Un lote del inventario aparece "por vencer" esta cantidad de días antes.',
+    rules: {
+      required: 'Faltan los días.',
+      validate: (value) =>
+        (/^\d{1,3}$/.test(String(value).trim()) && Number(value) >= 1 && Number(value) <= 365) || 'Escribe un número de 1 a 365.'
+    }
+  }
+];
 
 export default function ClinicSettingsPage() {
   const canDo = useCanDo();
@@ -26,7 +44,7 @@ export default function ClinicSettingsPage() {
     setStatus('loading');
     try {
       const { data } = await getClinicSettingsAPI();
-      methods.reset({ ...EMPTY, ...data, email: data.email ?? '' });
+      methods.reset({ ...EMPTY, ...data, email: data.email ?? '', inventoryExpiryDays: String(data.inventoryExpiryDays ?? 60) });
       setLastChange(data.updatedByName ? { by: data.updatedByName, at: data.updatedAt } : null);
       setStatus('ready');
     } catch (err) {
@@ -41,7 +59,7 @@ export default function ClinicSettingsPage() {
 
   const onSubmit = methods.handleSubmit(async (values) => {
     try {
-      const { data } = await saveClinicSettingsAPI(values);
+      const { data } = await saveClinicSettingsAPI({ ...values, inventoryExpiryDays: Number(values.inventoryExpiryDays) });
       showSuccess(data.message);
       await load();
     } catch (err) {
@@ -58,7 +76,11 @@ export default function ClinicSettingsPage() {
           <FormProvider {...methods}>
             <GenericFormSection fields={FIELDS} disabled={!canEdit} />
           </FormProvider>
-          <Stack direction={{ xs: 'column-reverse', sm: 'row' }} spacing={2} sx={{ mt: 3, alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
+          <Stack
+            direction={{ xs: 'column-reverse', sm: 'row' }}
+            spacing={2}
+            sx={{ mt: 3, alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
+          >
             <Typography variant="body2" color="text.secondary">
               {lastChange ? `Último cambio: ${lastChange.by}, ${new Date(lastChange.at).toLocaleString('es-CO')}` : ' '}
             </Typography>

@@ -15,3 +15,6 @@ export const correctVaccinationAPI = (params, idempotencyKey) =>
 export const previewNextDoseAPI = (vaccineId, attendedAt) =>
   httpCliente.get(`${BASE}/preview_next_dose`, { params: { vaccineId, ...(attendedAt ? { attendedAt } : {}) } });
 export const getPetVaccinationsAPI = (petId) => httpCliente.get(`${BASE}/get_pet_vaccinations`, { params: { petId } });
+/** Lotes del inventario para una vacuna del catálogo (ADR-0016): { required, lots }. */
+export const getVaccinationLotsAPI = (vaccineId, attendedAt) =>
+  httpCliente.get(`${BASE}/get_vaccination_lots`, { params: { vaccineId, ...(attendedAt ? { attendedAt } : {}) } });

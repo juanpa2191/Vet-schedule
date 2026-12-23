@@ -7,6 +7,7 @@
 import { prisma } from "../../../common/configs/prismaClient.js";
 import { ACTIVE_STATUS, DELETED_STATUS } from "../../../common/constants/status.constants.js";
 import { withLockedTransaction } from "../../../common/services/transaction.service.js";
+import { reverseVaccinationExits } from "../../inventory/stockMovements/stockMovements.service.js";
 import { runIdempotent } from "../../../common/services/idempotency.service.js";
 import { AUDIT_ENTITIES, AUDIT_OPERATIONS, writeAudit } from "../../../common/services/audit.service.js";
 import { paginate, filtersWhere, idFilter } from "../../../common/utils/pagination.utils.js";
@@ -14,7 +15,7 @@ import { USER_NAME_SELECT, userFullName } from "../../../common/utils/user.utils
 import { todayInTimezone, toDateOnly } from "../../../common/utils/date.utils.js";
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
 import { newId } from "../../../common/utils/id.utils.js";
-import { allowedActions, assertTransition, closeBlocker, historyRow, isValidReason, RECORD_STATES, REASON_MAX, REASON_MIN } from "./clinicalRecordsTerms.js";
+import { allowedActions, assertTransition, closeBlocker, historyRow, isValidReason, RECORD_STATES, RECORD_TYPES, REASON_MAX, REASON_MIN } from "./clinicalRecordsTerms.js";
 
 const NOT_FOUND = "No se encontró el registro clínico.";
 // Tolerancia para la hora de atención "ahora" frente a relojes un poco adelantados.
@@ -303,7 +304,11 @@ const VOID_IDEMPOTENCY = Object.freeze({
   replay: () => ({ message: "Registro anulado." }),
 });
 
-/** Anula un registro abierto o cerrado, con motivo (ADR-0009, decisión 2). VOIDED es terminal. */
+/**
+ * Anula un registro abierto o cerrado, con motivo (ADR-0009, decisión 2). VOIDED es terminal. Una
+ * vacunación cerrada con lote del inventario devuelve la dosis (ADR-0016, decisión 8): el reverso solo
+ * suma, así que no necesita el bloqueo del producto.
+ */
 export const voidClinicalRecord = ({ clrId, reason, ctx, idempotencyKey }) =>
   runIdempotent({
     target: VOID_IDEMPOTENCY,
@@ -314,6 +319,7 @@ export const voidClinicalRecord = ({ clrId, reason, ctx, idempotencyKey }) =>
       withLockedTransaction({ REGISTRO_CLINICO: clrId }, async (tx) => {
         const record = await findLockedRecord(tx, clrId, ctx);
         await transitionClinicalRecord(tx, record, "void", ctx, { reason, historyIdempotency });
+        if (record.clr_type === RECORD_TYPES.VACCINATION) await reverseVaccinationExits(tx, { clrId, reason: String(reason).trim() }, ctx);
         return { message: "Registro anulado." };
       }),
   });
