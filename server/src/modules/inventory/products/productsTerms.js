@@ -24,6 +24,7 @@ export const PRODUCT_FIELDS = Object.freeze([
   { field: "code", column: "prd_code", type: "text", max: 40, label: "El código" },
   { field: "minStock", column: "prd_min_stock", type: "quantity", label: "El stock mínimo" },
   { field: "salePrice", column: "prd_sale_price", type: "money", label: "El precio de venta" },
+  { field: "vat", column: "prd_vat", type: "code", label: "El IVA" },
   { field: "vaccineId", column: "vcn_id", type: "id", label: "La vacuna del catálogo" },
 ]);
 
@@ -38,6 +39,7 @@ export const AUDITED_FIELDS = Object.freeze([
   "prd_tracks_lots",
   "prd_min_stock",
   "prd_sale_price",
+  "prd_vat",
   "vcn_id",
   "sta_id",
 ]);

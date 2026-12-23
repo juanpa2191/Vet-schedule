@@ -80,6 +80,18 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | Nombre | Dónde | Para qué | Cómo se usa |
 | --- | --- | --- | --- |
 | `renderPrescriptionPdf` | `common/services/pdf.service.js` | Fórmula médica en PDF con `pdfkit`: solo presenta lo que el módulo arma (sin BD ni cálculos) y devuelve el `Buffer`. El carnet de vacunas y `export.service.js` (DEC-027) se suman aquí con la misma forma | `const buffer = await renderPrescriptionPdf({ clinic, number, owner, pet, items, vet, signature, timezone })`; el controller responde `application/pdf` |
+| `renderReceiptPdf` | `common/services/pdf.service.js` | Recibo de caja (o soporte de la factura con su CUFE) de una venta pagada ([ADR-0017](adr/0017-billing.md)) | `renderReceiptPdf({ clinic, timezone, number, title, paidAt, buyer, pet, lines, subtotal, vatTotal, total, payments, change, notes, cashierName, cufe })` en `billing/sales` |
+| `renderCashClosePdf` | `common/services/pdf.service.js` | Cierre (o corte parcial) de un turno de caja con el arqueo | `renderCashClosePdf({ clinic, timezone, session })` en `billing/cashSessions` |
+
+### Dinero e impuestos (DEC-024, ADR-0017)
+
+| Nombre | Dónde | Para qué | Cómo se usa |
+| --- | --- | --- | --- |
+| `toMoney`, `roundMoney`, `moneyText`, `optionalMoneyText` | `common/utils/money.utils.js` | Importes como `Prisma.Decimal` con el único redondeo del proyecto (2 decimales, mitad hacia arriba). Ningún importe pasa por `Number` | `moneyText(row.sal_total)` → `"12345.00"` |
+| `isMoneyText`, `isOptionalMoneyText` | `common/utils/money.utils.js` | Validar un importe en texto (no negativo, hasta 2 decimales; acepta coma decimal) | `body("amount").custom(isMoneyText)` |
+| `sumMoney`, `multiplyMoney`, `percentOf`, `proportionalMoney`, `moneyGte`, `moneyGt`, `moneyLt` | `common/utils/money.utils.js` | Sumar, cantidad × precio, porcentaje, parte proporcional y comparar, siempre con Decimal | `sumMoney(lines.map((l) => l.total))` |
+| `VAT_RATES`, `VAT_TREATMENTS`, `VAT_DEFAULT`, `vatRateOf`, `splitGross` | `common/utils/money.utils.js` | Tratamientos de IVA (19 %, 5 %, exento, excluido), la tarifa según si la clínica es responsable, y separar base e IVA de un precio con IVA incluido | `splitGross("11900", vatRateOf("IVA_19", true))` → base 10000, IVA 1900 |
+| `encryptSecret`, `decryptSecret`, `hasSecretsKey`, `SecretsKeyError` | `common/utils/secrets.utils.js` | Cifrar en la BD un secreto de una integración (AES-256-GCM con `BILLING_SECRETS_KEY`); nunca sale descifrado al cliente | `bst_credentials_enc: encryptSecret(JSON.stringify(credentials))` |
 
 ### Varias clínicas (ADR-0015)
 
@@ -235,7 +247,6 @@ Descritos en los estándares pero **todavía no construidos**. Si un cambio los 
 
 | Nombre | Para qué | Forma decidida en |
 | --- | --- | --- |
-| `money.utils.js` (servidor) | Aritmética monetaria y redondeo único | [DEC-024](decisiones/DEC-024-aritmetica-monetaria.md) |
 | `RouteDialog` | Agregado en modal con ruta propia (DEC-028) | [FRONTEND_STANDARD](standards/FRONTEND_STANDARD.md), "Estado en esta plantilla" |
 | `export.service.js` | Reportes Excel y PDF | [DEC-027](decisiones/DEC-027-reportes-listados.md) |
 | `SocketProvider`, `SelectSocket` | Tiempo real; selector de catálogo que se refresca solo | [ARCHITECTURE](ARCHITECTURE.md), "Tiempo real" |

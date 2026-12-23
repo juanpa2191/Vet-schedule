@@ -20,6 +20,13 @@ import appointmentsRoutes from "./clinical/appointments/appointments.routes.js";
 import productsRoutes from "./inventory/products/products.routes.js";
 import stockMovementsRoutes from "./inventory/stockMovements/stockMovements.routes.js";
 import clinicsRoutes from "./platform/clinics/clinics.routes.js";
+import servicesRoutes from "./admin/services/services.routes.js";
+import municipalitiesRoutes from "./admin/municipalities/municipalities.routes.js";
+import billingSettingsRoutes from "./billing/billingSettings/billingSettings.routes.js";
+import cashSessionsRoutes from "./billing/cashSessions/cashSessions.routes.js";
+import salesRoutes from "./billing/sales/sales.routes.js";
+import creditNotesRoutes from "./billing/creditNotes/creditNotes.routes.js";
+import electronicDocumentsRoutes from "./billing/electronicDocuments/electronicDocuments.routes.js";
 
 const router = express.Router();
 
@@ -43,5 +50,12 @@ router.use("/clinical/appointments", appointmentsRoutes);
 router.use("/inventory/products", productsRoutes);
 router.use("/inventory/stockMovements", stockMovementsRoutes);
 router.use("/platform/clinics", clinicsRoutes);
+router.use("/admin/services", servicesRoutes);
+router.use("/admin/municipalities", municipalitiesRoutes);
+router.use("/billing/billingSettings", billingSettingsRoutes);
+router.use("/billing/cashSessions", cashSessionsRoutes);
+router.use("/billing/sales", salesRoutes);
+router.use("/billing/creditNotes", creditNotesRoutes);
+router.use("/billing/electronicDocuments", electronicDocumentsRoutes);
 
 export default router;

@@ -12,7 +12,7 @@ export const PLATFORM_PROFILE_ID = "00000000-0000-7000-8000-0000000000f1";
 /** Valores de tbl_profiles.pro_base_key (ck_profiles_base_key). */
 export const BASE_PROFILE_KEYS = Object.freeze({ ADMIN: "ADMIN", VET: "VET", AUX: "AUX", PLATFORM: "PLATFORM" });
 
-const { species, breeds } = PERMISSIONS.admin;
+const { species, breeds, municipalities } = PERMISSIONS.admin;
 
 /**
  * Permisos que solo tiene la plataforma (decisiones 4 y 6): gestionar especies y razas comunes y
@@ -27,6 +27,10 @@ export const PLATFORM_ONLY_PERMISSION_IDS = Object.freeze([
   breeds.edit,
   breeds.delete,
   breeds.changeStatus,
+  municipalities.create,
+  municipalities.edit,
+  municipalities.delete,
+  municipalities.changeStatus,
   ...Object.values(PERMISSIONS.platform.clinics),
 ]);
 
@@ -47,6 +51,7 @@ export const PLATFORM_PROFILE_PERMISSION_IDS = Object.freeze([
   ...Object.values(PERMISSIONS.security.profiles),
   ...Object.values(species),
   ...Object.values(breeds),
+  ...Object.values(municipalities),
   ...Object.values(PERMISSIONS.platform.clinics),
 ]);
 
@@ -61,14 +66,14 @@ export const BASE_CLINIC_PROFILES = Object.freeze([
     pro_base_key: BASE_PROFILE_KEYS.VET,
     pro_name: "Veterinario",
     pro_description: "Atiende pacientes y firma los registros clínicos",
-    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 215, 220, 221, 230, 231, 232, 233, 234, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255, 300, 301, 302, 303, 304, 305, 306, 400, 410, 413],
+    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 215, 220, 221, 230, 231, 232, 233, 234, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255, 300, 301, 302, 303, 304, 305, 306, 400, 410, 413, 500, 505, 510, 511],
   },
   {
     pro_id: "00000000-0000-7000-8000-000000000003",
     pro_base_key: BASE_PROFILE_KEYS.AUX,
     pro_name: "Auxiliar",
     pro_description: "Recepción, agenda y apoyo en la atención",
-    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 220, 230, 240, 241, 250, 255, 300, 301, 302, 303, 305, 306, 400, 410, 411, 413],
+    perIds: [1, 100, 110, 120, 130, 200, 201, 202, 205, 210, 211, 212, 220, 230, 240, 241, 250, 255, 300, 301, 302, 303, 305, 306, 400, 410, 411, 413, 500, 505, 510, 511, 512, 520, 530],
   },
 ]);
 

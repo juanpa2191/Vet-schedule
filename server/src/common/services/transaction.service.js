@@ -23,14 +23,19 @@ export const LOCK_ORDER = Object.freeze([
   "MASCOTA",
   "CITA",
   "REGISTRO_CLINICO",
+  "TURNO_CAJA",
+  "VENTA",
   "PRODUCTO",
   "ENTRADA_INVENTARIO",
+  "RESOLUCION_FACTURACION",
   "PERFIL",
   "USUARIO",
   // — catálogos (DEC-019) —
   "ESPECIE",
   "RAZA",
   "VACUNA",
+  "SERVICIO",
+  "MUNICIPIO",
   // — configuración —
 ]);
 
@@ -45,12 +50,17 @@ export const LOCKABLE = Object.freeze({
   CITA: { table: "tbl_appointments", idColumn: "apt_id", idType: "uuid" },
   REGISTRO_CLINICO: { table: "tbl_clinical_records", idColumn: "clr_id", idType: "uuid" },
   PRODUCTO: { table: "tbl_products", idColumn: "prd_id", idType: "uuid" },
+  TURNO_CAJA: { table: "tbl_cash_sessions", idColumn: "csh_id", idType: "uuid" },
+  VENTA: { table: "tbl_sales", idColumn: "sal_id", idType: "uuid" },
   ENTRADA_INVENTARIO: { table: "tbl_stock_entries", idColumn: "sen_id", idType: "uuid" },
+  RESOLUCION_FACTURACION: { table: "tbl_invoice_resolutions", idColumn: "irs_id", idType: "uuid" },
   PERFIL: { table: "tbl_profiles", idColumn: "pro_id", idType: "uuid" },
   USUARIO: { table: "tbl_users", idColumn: "use_id", idType: "uuid" },
   ESPECIE: { table: "tbl_species", idColumn: "spe_id", idType: "uuid" },
   RAZA: { table: "tbl_breeds", idColumn: "bre_id", idType: "uuid" },
   VACUNA: { table: "tbl_vaccines", idColumn: "vcn_id", idType: "uuid" },
+  SERVICIO: { table: "tbl_services", idColumn: "svc_id", idType: "uuid" },
+  MUNICIPIO: { table: "tbl_municipalities", idColumn: "mun_id", idType: "uuid" },
 });
 
 const normalizeIds = (entity, raw) => {

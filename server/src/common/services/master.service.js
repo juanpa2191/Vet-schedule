@@ -9,7 +9,8 @@
 //   label, labelPlural, feminine           textos de los mensajes ("especie", "especies", true)
 //   permissions                            entrada de PERMISSIONS (view, create, edit, delete, changeStatus)
 //   clinicScoped                           true: cli_id de la sesión en lecturas, escrituras y unicidad (ADR-0005)
-//   fields: [{ field, column, label, type: "text" | "int" | "reference", required, maxLength, min, max,
+//   fields: [{ field, column, label, type: "text" | "int" | "reference" | "money" | "code", required, maxLength, min, max,
+//              options (lista de códigos de un campo "code"),
 //              unique, filter, sortable, editable, reference: { model, idColumn, lockEntity, relation,
 //              labelColumn, label } }]
 //   uniqueScope: ["spe_id"]                columnas que acotan la unicidad (además de la clínica)
@@ -29,8 +30,9 @@ import { countByStatus, filtersWhere, MAX_ROWS, paginate, resolveOrderBy, contai
 import { USER_NAME_SELECT, userFullName } from "../utils/user.utils.js";
 import { httpError, notFound } from "../utils/httpError.utils.js";
 import { newId } from "../utils/id.utils.js";
+import { optionalMoneyText } from "../utils/money.utils.js";
 
-const FIELD_TYPES = new Set(["text", "int", "reference"]);
+const FIELD_TYPES = new Set(["text", "int", "reference", "money", "code"]);
 const REQUIRED_KEYS = ["model", "idColumn", "idField", "prefix", "lockEntity", "entity", "plural", "label", "labelPlural", "permissions", "fields", "selectLabel"];
 
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -42,6 +44,7 @@ export const defineMaster = (config) => {
   for (const field of config.fields) {
     if (!FIELD_TYPES.has(field.type ?? "text")) throw new Error(`defineMaster(${config.model}): tipo inválido en ${field.field}.`);
     if (field.type === "reference" && !field.reference?.model) throw new Error(`defineMaster(${config.model}): ${field.field} necesita reference.`);
+    if (field.type === "code" && !field.options?.length) throw new Error(`defineMaster(${config.model}): ${field.field} necesita options.`);
   }
   const unknownScope = (config.uniqueScope ?? []).filter((column) => !config.fields.some((f) => f.column === column));
   if (unknownScope.length) throw new Error(`defineMaster(${config.model}): uniqueScope sin campo: ${unknownScope.join(", ")}.`);
@@ -78,6 +81,9 @@ export const masterMessages = (config) => {
 
 const col = (config, suffix) => `${config.prefix}_${suffix}`;
 
+/** Valor de la BD para la API: los importes (Decimal) como texto con dos decimales (DEC-024). */
+const outValue = (field, value) => (field.type === "money" ? optionalMoneyText(value) : (value ?? null));
+
 export const createMasterService = (config) => {
   const messages = masterMessages(config);
   const referenceFields = config.fields.filter((field) => field.type === "reference");
@@ -98,7 +104,7 @@ export const createMasterService = (config) => {
   const toDto = (row) => {
     const dto = { [config.idField]: row[config.idColumn] };
     for (const field of config.fields) {
-      dto[field.field] = row[field.column] ?? null;
+      dto[field.field] = outValue(field, row[field.column]);
       if (field.type === "reference" && field.reference.relation) {
         dto[`${field.field}Name`] = row[field.reference.relation]?.[field.reference.labelColumn] ?? null;
       }
@@ -132,7 +138,11 @@ export const createMasterService = (config) => {
       { ...scopeWhere(ctx), sta_id: { not: DELETED_STATUS } },
       config.fields
         .filter((field) => field.filter)
-        .map((field) => (field.type === "reference" ? idFilter(field.column, filters[field.field]) : containsFilter(field.column, filters[field.field])))
+        .map((field) => {
+          if (field.type === "reference") return idFilter(field.column, filters[field.field]);
+          if (field.type === "code") return filters[field.field] ? { [field.column]: filters[field.field] } : null;
+          return containsFilter(field.column, filters[field.field]);
+        })
     );
 
   const findInScope = async (client, id, ctx) => {
@@ -177,7 +187,8 @@ export const createMasterService = (config) => {
     for (const field of config.fields) {
       if (!creating && field.editable === false) continue;
       const value = input[field.field];
-      data[field.column] = value === undefined || value === "" ? null : value;
+      if (value === undefined || value === "" || value === null) data[field.column] = null;
+      else data[field.column] = field.type === "money" ? optionalMoneyText(value) : value;
     }
     return data;
   };
@@ -297,7 +308,7 @@ export const createMasterService = (config) => {
         value: row[config.idColumn],
         label: row[config.selectLabel],
         staId: row.sta_id,
-        ...Object.fromEntries(config.fields.filter((f) => f.column !== config.selectLabel).map((f) => [f.field, row[f.column] ?? null])),
+        ...Object.fromEntries(config.fields.filter((f) => f.column !== config.selectLabel).map((f) => [f.field, outValue(f, row[f.column])])),
       }));
     },
 

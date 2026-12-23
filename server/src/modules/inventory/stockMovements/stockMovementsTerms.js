@@ -17,10 +17,13 @@ export const MOVEMENT_TYPES = Object.freeze({
   ADJUST_IN: "ADJUST_IN",
   ADJUST_OUT: "ADJUST_OUT",
   WRITE_OFF: "WRITE_OFF",
+  // Caja y facturación (ADR-0017, decisión 8): la venta resta y la devolución de una nota crédito suma.
+  SALE: "SALE",
+  SALE_RETURN: "SALE_RETURN",
 });
 
 /** Los que suman al stock (ck_stock_movements_sign); el resto resta. */
-const INBOUND = new Set([MOVEMENT_TYPES.ENTRY, MOVEMENT_TYPES.VACCINATION_VOID, MOVEMENT_TYPES.ADJUST_IN]);
+const INBOUND = new Set([MOVEMENT_TYPES.ENTRY, MOVEMENT_TYPES.VACCINATION_VOID, MOVEMENT_TYPES.ADJUST_IN, MOVEMENT_TYPES.SALE_RETURN]);
 
 /** Salidas que registra quien tiene `inventory.exits.create` (ADR-0016, decisión 7). */
 export const EXIT_TYPES = Object.freeze([MOVEMENT_TYPES.PATIENT_USE, MOVEMENT_TYPES.INTERNAL_USE, MOVEMENT_TYPES.DISPENSE]);
