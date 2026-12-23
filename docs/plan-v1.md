@@ -41,6 +41,7 @@ Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 8. **Licencia de Dandelion Pro** para este proyecto, o reemplazar sus imágenes ([DEC-038](../engineering/decisiones/DEC-038-dandelion-base-visual.md)). Antes de publicar.
 9. **ADR y DEC base de la plantilla** (0001 a 0004, DEC-001 a DEC-041): aceptarlos como están o reemplazar alguno ([`engineering/README`](../engineering/README.md), "Cómo usar esta plantilla"). Recomiendo aceptarlos todos.
 10. **Pendiente legal** (con un abogado, no bloquea el código): tiempo de conservación de la historia clínica, supresión de datos con historia asociada (Ley 1581), validez de la firma escaneada y fórmulas de medicamentos de control especial.
+11. **Inventario (ADR-0016):** aprobar o cambiar los 15 valores por defecto del ADR. Bloquea la fase 9.
 
 ## 4. Fases
 
@@ -131,6 +132,36 @@ Hecho: migraciones `0025` y `0026`, alcance central de clínica, área `platform
 | 8.16 | Documentación: ficha DEC de la regla para tablas nuevas, `PROJECT_STATE`, ADR-0015 a *Aceptado*, carpeta del cambio | Docs |
 
 Orden: 8.1 → 8.4 primero (no cambian el comportamiento visible), luego BD, servidor y cliente. 8.15 se escribe junto con 8.3 y crece con cada ficha.
+
+### Fase 9: inventario (ADR-0016, nivel 2 con operaciones de nivel 4) — propuesta, espera aprobación
+
+Juan eligió el inventario como siguiente módulo el 2026-12-23. Borrador del desglose, con los valores por defecto del ADR (área `inventory`, stock calculado desde movimientos y nunca negativo, vacuna descontada al cerrarla, fórmula sin descuento, alertas en pantalla con 60 días). Si Juan cambia un valor, cambian las fichas que lo tocan.
+
+| # | Ficha | Capa |
+| --- | --- | --- |
+| 9.1 | Ficha DEC del área `inventory`; registrarla en `MODULE_STANDARD`; ampliar DEC-043 (prefijos `prd`, `plt`, `sen`, `smv`, rango 400–419, `LOCK_ORDER`) | Docs |
+| 9.2 | Migración: `tbl_products` y `tbl_product_lots`, con `CHECK` de tipo y unidad; `db pull` | BD |
+| 9.3 | Migración: `tbl_stock_entries`, `tbl_stock_entry_lines` y `tbl_stock_movements` con FK compuestas y `CHECK` de signo; `db pull` | BD |
+| 9.4 | Migración: `cli_inventory_expiry_days` en `tbl_clinics` y `plt_id` en `tbl_vaccinations`; páginas y permisos 400–419 con la matriz del ADR | BD + seed |
+| 9.5 | `PRODUCTO` y `ENTRADA_INVENTARIO` en `LOCKABLE` y `LOCK_ORDER`; tres modelos en `CLINIC_SCOPED_MODELS`; ADR-0004 al día | Servidor |
+| 9.6 | `inventoryTerms.js`: signo por tipo, validación de cantidades decimales, FEFO y reglas de alerta, con tests | Servidor |
+| 9.7 | `inventory/products`: listar con stock y alertas, consultar con lotes | Servidor |
+| 9.8 | `inventory/products`: crear y editar (lote interno para productos sin lotes, vacuna ligada) | Servidor |
+| 9.9 | `inventory/products`: activar e inactivar; no eliminar con movimientos | Servidor |
+| 9.10 | `inventory/stockMovements`: funciones con `tx` (stock de un lote bajo bloqueo, registrar salida, revertir) | Servidor |
+| 9.11 | `inventory/stockMovements`: registrar entrada con líneas | Servidor |
+| 9.12 | `inventory/stockMovements`: anular entrada | Servidor |
+| 9.13 | `inventory/stockMovements`: salida, ajuste y baja; historial con filtros | Servidor |
+| 9.14 | `clinical/vaccinations`: lote del inventario, descuento al cerrar, reverso al anular y al corregir | Servidor |
+| 9.15 | Datos de la clínica: días para "por vencer" | Servidor + cliente |
+| 9.16 | Pantalla de productos: lista con pestañas de alertas, diálogo de producto | Cliente |
+| 9.17 | Ficha del producto: lotes, movimientos, diálogos de salida, ajuste y baja | Cliente |
+| 9.18 | Pantallas de entradas: lista, alta con líneas, anulación | Cliente |
+| 9.19 | Selector de lote en el diálogo de vacunación; indicadores en el inicio | Cliente |
+| 9.20 | Aislamiento entre clínicas de los endpoints nuevos; recorrido e2e del inventario | Tests + CI |
+| 9.21 | Documentación: invariantes, `PROJECT_STATE`, ADR-0016 a *Aceptado*, carpeta del cambio | Docs |
+
+Orden: 9.1 → 9.5, luego 9.6 → 9.14 en el servidor, después el cliente. 9.20 crece con cada ficha del servidor.
 
 ### Después de la v1
 

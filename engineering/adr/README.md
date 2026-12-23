@@ -61,5 +61,6 @@ Se numeran desde `0005`. Sugerencia de orden: un ADR por catálogo o módulo, y 
 | [0013](0013-appointments.md) | Agenda: estados de la cita y sin cruces por veterinario | Aceptado (por implementar) |
 | [0014](0014-domainIds.md) | Ids UUID v7 (`char(36)`) en todas las tablas de datos, también las base; catálogos de código con enteros fijos | Aceptado (implementado) |
 | [0015](0015-multiClinic.md) | Varias clínicas: base compartida, filtro central de clínica en Prisma, pruebas de aislamiento, administración de plataforma, perfiles por clínica | Aceptado (implementado) |
+| [0016](0016-inventory.md) | Inventario: productos por tipo, lotes con vencimiento, stock calculado desde movimientos, descuento de la vacuna al cerrarla, alertas | Propuesto |
 
 Plan de construcción y orden: [`docs/plan-v1.md`](../../docs/plan-v1.md).

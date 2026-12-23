@@ -2,7 +2,7 @@
 
 > Se actualiza cuando un cambio altera lo que está hecho, lo que falta o lo que está pendiente de decidir. No es un README: el detalle está en los documentos enlazados.
 
-**Última actualización:** 2026-12-22.
+**Última actualización:** 2026-12-23.
 
 ## En una línea
 
@@ -73,6 +73,7 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 
 | Tema | Por qué importa |
 | --- | --- |
+| Inventario ([ADR-0016](adr/0016-inventory.md), propuesto el 2026-12-23) | Siguiente módulo; espera que Juan apruebe sus 15 valores por defecto (área `inventory`, stock nunca negativo, vacuna descontada al cerrarla, fórmula sin descuento, alertas en pantalla) |
 | Catálogos de código (estados, páginas, permisos) con ids enteros o UUID | Quedaron enteros (ADR-0014, decisión 5) |
 | Matriz de permisos por rol | Por defecto la de ADR-0005; cada fase la aplica a su módulo |
 | Uno o varios propietarios por mascota | Recomendado: uno (ADR-0008) |
