@@ -46,7 +46,7 @@ const openProduct = async (name) => {
 
 test('crea un producto vacuna ligado al catálogo y un medicamento', async () => {
   await openPage(page, '/inventory/products', 'Productos');
-  await page.getByRole('button', { name: 'Nuevo producto' }).click();
+  await page.getByRole('button', { name: 'Nuevo producto' }).first().click();
   let form = dialog(page, 'Nuevo producto');
   await pickOption(page, form, 'Tipo', 'Vacuna');
   await pickOption(page, form, 'Unidad', 'Dosis');
@@ -59,7 +59,7 @@ test('crea un producto vacuna ligado al catálogo y un medicamento', async () =>
   await expect(form).toBeHidden();
   await expect(row(page, names.vaccine)).toBeVisible();
 
-  await page.getByRole('button', { name: 'Nuevo producto' }).click();
+  await page.getByRole('button', { name: 'Nuevo producto' }).first().click();
   form = dialog(page, 'Nuevo producto');
   await pickOption(page, form, 'Tipo', 'Medicamento');
   await pickOption(page, form, 'Unidad', 'Tableta');

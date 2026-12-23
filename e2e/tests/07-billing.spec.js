@@ -37,7 +37,7 @@ test('crea un servicio que se sugiere al cobrar consultas y un producto de venta
   await expect(row(page, names.service)).toContainText('50.000');
 
   await openPage(page, '/inventory/products', 'Productos');
-  await page.getByRole('button', { name: 'Nuevo producto' }).click();
+  await page.getByRole('button', { name: 'Nuevo producto' }).first().click();
   form = dialog(page, 'Nuevo producto');
   await pickOption(page, form, 'Tipo', 'Producto de venta');
   await field(form, 'Nombre').fill(names.product);
@@ -77,7 +77,7 @@ test('cobra desde la ficha de la mascota la consulta cerrada y el producto, en e
   await pet.getByRole('button', { name: 'Cobrar' }).click();
 
   const form = dialog(page, 'Nueva venta');
-  await expect(form.getByRole('combobox', { name: 'Propietario', exact: true })).toHaveValue(state.ownerA.name);
+  await expect(form.getByRole('combobox', { name: 'Propietario', exact: true })).toHaveValue(new RegExp(`^${state.ownerA.name}`));
   // La consulta que cerró la veterinaria aparece por cobrar, con el servicio sugerido.
   const pending = form.getByRole('listitem').filter({ hasText: /^Consulta de/ }).first();
   await expect(pending).toBeVisible();

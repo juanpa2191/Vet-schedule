@@ -42,3 +42,9 @@ Estándar completo: [`engineering/standards/DATABASE_STANDARD.md`](../../enginee
 | INV-D28 | `ck_stock_entries_state` y `ck_stock_entries_voided`: anulada ⇔ fecha, autor y motivo | `0027_inventory.sql` |
 | INV-D29 | `ck_stock_movements_type`, `_sign` (signo según el tipo, DOM-16), `_entry` (entrada solo en `ENTRY` y `ENTRY_VOID`), `_record`, `_reason` (ajuste y baja con motivo) y `_unit_cost`; FK `(cli_id, prd_id)`, `(prd_id, plt_id)`, `(cli_id, sen_id)` y `(cli_id, clr_id)` (DOM-17) | `0027_inventory.sql` |
 | INV-D30 | `ck_vaccinations_lot_needs_vaccine`: el lote del inventario va con una vacuna del catálogo; `ck_clinics_inventory_expiry_days`: de 1 a 365 días | `0027_inventory.sql` |
+| INV-D31 | `ck_sales_paid` y `ck_sales_discarded`: una venta pagada tiene documento, número, totales, turno y quién cobró; una descartada, quién, cuándo y por qué | `0029_billing.sql` |
+| INV-D32 | `ck_sale_lines_amounts`: total = base + IVA, importes no negativos; `ck_sale_lines_kind`: servicio o producto; `ck_sale_lines_moves_stock`: solo un producto con lote descuenta | `0029_billing.sql` |
+| INV-D33 | `uq_sales_clinic_number`, `uq_credit_notes_clinic_number`: un número por prefijo y clínica; `uq_invoice_resolutions_active`: una resolución activa por tipo | `0029_billing.sql` |
+| INV-D34 | `uq_cash_sessions_open_user`: un turno abierto por usuario; `ck_cash_movements_amount`: valor positivo con motivo | `0029_billing.sql` |
+| INV-D35 | `uq_sale_lines_charged_attention`: una atención se cobra una vez; `ck_credit_notes_cash`: la devolución en efectivo va con su turno | `0029_billing.sql` |
+| INV-D36 | `ck_billing_settings_electronic`: el modo electrónico exige datos fiscales; `ck_stock_movements_sale` y `ck_stock_movements_credit_note`: la venta y la devolución van con su documento | `0029_billing.sql` |

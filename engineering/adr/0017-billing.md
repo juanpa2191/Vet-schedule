@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Aceptado` el 2026-12-23 (por implementar): Juan lo aprobó con los quince valores de "Decisiones tomadas con Juan" ("Aprobar así", 2026-12-23). Siguen abiertas las preguntas de "Decisiones que solo toma Juan" (proveedor, modelo comercial, cuentas), que solo bloquean el adaptador real.
+`Aceptado` el 2026-12-23: Juan lo aprobó con los quince valores de "Decisiones tomadas con Juan" ("Aprobar así", 2026-12-23). Implementado el 2026-12-23 con el proveedor simulado (fase 10, ver "Cambios" y "Aclaraciones de la implementación"). Siguen abiertas las preguntas de "Decisiones que solo toma Juan" (proveedor, modelo comercial, cuentas), que solo bloquean el adaptador real.
 
 ## Fecha
 
@@ -156,6 +156,21 @@ No bloquean construir la fase con el proveedor simulado; bloquean la ficha 10.25
 | A | **Qué proveedor tecnológico** usar. Candidatos con API para evaluar: Factus, Alegra, Siigo, Dataico, Loggro (lo conoces del proyecto de insumos médicos). Hay que comparar precio por documento, ambiente de pruebas, notas crédito por API, envío del correo al comprador y soporte multiempresa | El adaptador real (ficha 10.25) y los campos exactos de la configuración |
 | B | **Modelo comercial:** cada clínica contrata y paga su cuenta con el proveedor y pega sus credenciales, o tú tienes una cuenta de integrador o revendedor y la facturación va incluida en tu precio | Quién carga las credenciales (Administrador de la clínica o plataforma) y si la plataforma crea las empresas en el proveedor |
 | C | **Costos y cuentas:** abrir la cuenta o el ambiente de pruebas del proveedor y pagar sus planes. Esta sesión no abre cuentas ni contrata nada | Probar contra el ambiente real antes de producción |
+
+### Aclaraciones de la implementación (2026-12-23)
+
+Lo que el código resolvió distinto o con más detalle que el texto de arriba. Ninguna cambia una decisión aprobada.
+
+- **Las líneas de venta y de nota crédito llevan `cli_id`:** así sus FK a la venta, al lote, al servicio y a la atención son compuestas por clínica y quedan en el alcance central (DEC-045).
+- **El recibo interno y la nota crédito interna también tienen "resolución":** al primer uso de la caja se crean dos numeraciones internas (`RC` y `NC`, del 1 al 999.999.999) en `tbl_invoice_resolutions`, para que la numeración de todos los documentos siga una sola regla bajo el bloqueo `RESOLUCION_FACTURACION`.
+- **Notas crédito en su propio módulo** (`billing/creditNotes`, ruta `/api/billing/creditNotes/create_credit_note`) en lugar de una ruta de ventas: tienen su permiso, su numeración y su documento electrónico.
+- **El proveedor simulado se elige por las credenciales:** `{"simulate": "accept"}` acepta, `"reject"` rechaza con mensajes y `"error"` falla como un proveedor caído. Sirve para probar los tres caminos sin cuenta real.
+- **El lote de un producto se elige al cobrar** (FEFO, el primero con la cantidad completa y sin vencer) si la línea no trae uno; si ninguno alcanza pero la suma sí, pide dividir la línea. El borrador no reserva stock.
+- **La vacuna cobrada no se descuenta dos veces:** una línea de producto ligada a una vacunación cuyo lote es de ese producto queda con `sln_moves_stock = 0` (ya se descontó al cerrar la vacunación).
+- **Los datos fiscales se guardan completos en cada guardado** (el formulario envía todos los campos); volver del modo electrónico al interno lo hace la plataforma (queda como deuda la pantalla de la plataforma para hacerlo).
+- **Municipios: semilla parcial** de 37 (capitales y área metropolitana de Medellín). La lista DANE completa no se pudo descargar desde la sesión de trabajo; la plataforma agrega los que falten en Administración → Municipios (anotado en la deuda).
+- **Pantalla de un turno abierto:** el cierre muestra el efectivo esperado y la diferencia mientras se escribe el conteo; el corte parcial es el mismo PDF del cierre.
+- **`runWithoutClinicScope` en `src/cron/`:** la tarea de reintento lista las clínicas con documentos pendientes (única lectura entre clínicas) y trabaja cada una dentro de `runInClinicScope`; el guardián del alcance la admite allí.
 
 ## Justificación
 
@@ -407,13 +422,13 @@ Migraciones: catálogo de municipios DANE; datos fiscales en `tbl_clinics` y `tb
 
 ## Plan de implementación
 
-Fase 10 de [`docs/plan-v1.md`](../../docs/plan-v1.md), con 32 fichas. Se escribe el desglose en `0017-billing/<fecha>-alta/desglose.md` antes de implementar.
+Fase 10 de [`docs/plan-v1.md`](../../docs/plan-v1.md), con 32 fichas (la 10.25, adaptador real, queda para cuando Juan elija el proveedor). Reporte en [`0017-billing/2026-12-23-alta/`](0017-billing/2026-12-23-alta/01-implementacion.md).
 
 ## Cambios
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 2026-12-23 | Alta: servicios, municipios, configuración de facturación, turnos de caja, ventas con varios medios de pago, notas crédito, recibo en PDF, factura electrónica con proveedor simulado y reintento programado | [`0017-billing/2026-12-23-alta/`](0017-billing/2026-12-23-alta/01-implementacion.md) | Terminado (salvo el adaptador real) |
 
 ## ADR relacionados
 

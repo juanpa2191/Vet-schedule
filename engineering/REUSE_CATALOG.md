@@ -233,6 +233,7 @@ Todos van dentro de un `FormProvider` de react-hook-form, reciben `name`, `label
 | `fDate`, `fDateTime`, `fDateOnly` | `utils/formatDate.js` | Fechas UTC del servidor en hora local | `fDateTime(row.updatedAt)` |
 | `fMoneyText` | `utils/formatNumber.js` | Importe del servidor (texto) → `$ 1.234.567,50`, con BigInt y redondeo medio hacia arriba (DEC-024) | `fMoneyText(row.amount)` · `fMoneyText(x, { symbol: false })` |
 | `fPercentText` | `utils/formatNumber.js` | Porcentaje (texto) → `12,5 %` | `fPercentText(row.rate)` |
+| `downloadBlob`, `blobErrorMessage` | `utils/download.js` | Descargar como archivo un PDF que devuelve la API (`responseType: 'blob'`) y leer el mensaje de error que llega como Blob | `downloadBlob(data, 'rc-1.pdf')` · `showError(await blobErrorMessage(err, 'No se pudo descargar.'))` |
 | `fNumber` | `utils/formatNumber.js` | Entero con separador de miles (cantidades, no dinero) | `fNumber(row.count)` |
 | `fTerm` | `utils/formatNumber.js` | Plazo con su unidad, en singular o plural | `fTerm(6, 'month')` → `6 meses` |
 | `parseDecimalInput`, `decimalInputText`, `sanitizeDecimalTyping` | `utils/decimalInput.js` | Captura de decimales: lo escrito ("1.234,5") ↔ texto canónico ("1234.50"). Los usa `DecimalField` | `parseDecimalInput('1.234,5')` → `"1234.50"` |

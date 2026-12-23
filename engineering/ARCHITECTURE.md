@@ -31,7 +31,7 @@ Cómo está construido un sistema que sigue esta plantilla. **Estado verificado 
 (*) al agregar
 ```
 
-Monolito sobre una sola base de datos: la atomicidad se resuelve con transacciones locales, sin sagas ni compensaciones ([ADR-0004](adr/0004-integridad-transaccional.md)). Integraciones externas (correo, almacenamiento de archivos, colas): se listan aquí **solo** las que existen en el código.
+Monolito sobre una sola base de datos: la atomicidad se resuelve con transacciones locales, sin sagas ni compensaciones ([ADR-0004](adr/0004-integridad-transaccional.md)). Integraciones externas (correo, almacenamiento de archivos, colas): se listan aquí **solo** las que existen en el código. Hoy: el proveedor tecnológico de factura electrónica, detrás de un adaptador (`billing/electronicDocuments/providers.js`); solo existe el simulado, el real queda por elegir ([ADR-0017](adr/0017-billing.md), decisión 11). Sus credenciales se guardan cifradas con `BILLING_SECRETS_KEY`.
 
 ## Camino de una petición
 
@@ -99,9 +99,9 @@ Socket.IO con handshake autenticado por el mismo JWT. Cada conexión entra a `us
 
 El sidebar se arma en runtime desde `tbl_pages` / `tbl_page_permissions` (`GET /app/get_menu`). Las rutas protegidas se declaran en `client/src/routes/MainRoutes.jsx`, con `handle.title` y envueltas en `RequirePermission` con la ruta del permiso `view`. Las migas de pan salen del mismo menú (grupo / página), sin `menu-items/`.
 
-## Procesos automáticos *(al agregar)*
+## Procesos automáticos
 
-`server/src/cron/index.js` registra los jobs de `node-cron` (`name`, `schedule` en UTC, `handler`) y `server.js` los arranca con `startCronJobs()`, salvo en `development`. Un job que escribe sigue las reglas de un endpoint (transacción de la utilidad, bloqueo, bitácora con autor de sistema). Los procesos de conciliación **reportan, no corrigen** ([ADR-0004](adr/0004-integridad-transaccional.md), decisión 11).
+`server/src/cron/index.js` registra los jobs de `node-cron` (`name`, `schedule` en UTC, `handler`) y `server.js` los arranca con `startCronJobs()`, salvo en `development` y `test`. Hoy hay uno: `billing-retry` (cada 10 minutos, `CRON_BILLING_RETRY`) reenvía al proveedor las facturas y notas crédito electrónicas pendientes o con error de envío, clínica por clínica dentro de `runInClinicScope` ([ADR-0017](adr/0017-billing.md)). Un job que escribe sigue las reglas de un endpoint (transacción de la utilidad, bloqueo, bitácora con autor de sistema). Los procesos de conciliación **reportan, no corrigen** ([ADR-0004](adr/0004-integridad-transaccional.md), decisión 11).
 
 ## Arranque
 

@@ -17,6 +17,7 @@ siguiente necesita (las clínicas creadas y sus contraseñas de prueba).
 | `04-isolation.spec.js` | El administrador de B no ve propietarios, mascotas, citas ni usuarios de A; A no ve el propietario que crea B |
 | `05-seed-admin.spec.js` | El administrador sembrado de la primera clínica (`SEED_ADMIN_*`) entra y ve solo su clínica |
 | `06-inventory.spec.js` | Inventario de A: la administradora crea un producto vacuna ligado al catálogo y un medicamento, registra una entrada con dos lotes, ve las alertas (listado e inicio), registra una salida y una baja, y no puede anular la entrada ya consumida; la veterinaria vacuna eligiendo el lote del inventario y al cerrar se descuenta una dosis |
+| `07-billing.spec.js` | Caja de A (ADR-0017): la administradora crea un servicio y un producto de venta, abre su turno, cobra desde la ficha de la mascota la consulta cerrada y el producto (efectivo con cambio), descarga el recibo, hace una nota crédito de devolución que vuelve al inventario, cierra el turno con el arqueo y revisa la configuración de facturación |
 
 Cada pantalla importante queda en `screenshots/` (página completa, con nombre descriptivo). El
 reporte HTML queda en `playwright-report/` y las trazas de los fallos en `test-results/`. En el CI
