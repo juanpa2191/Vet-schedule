@@ -40,7 +40,15 @@ const start = async () => {
     logger.info(`API escuchando en http://localhost:${ENV.port}/api (${ENV.nodeEnv})`);
   });
 
+  // Tareas programadas (reintento de facturación electrónica): no en desarrollo ni en pruebas.
+  const cronTasks = [];
+  if (!["development", "test"].includes(ENV.nodeEnv)) {
+    const { startCronJobs } = await import("./src/cron/index.js");
+    cronTasks.push(...startCronJobs());
+  }
+
   const shutdown = async (signal) => {
+    for (const task of cronTasks) task.stop();
     logger.info(`${signal}: cerrando el servidor.`);
     server.close();
     await prisma.$disconnect().catch(() => {});

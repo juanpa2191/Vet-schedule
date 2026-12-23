@@ -3,6 +3,7 @@
 import { body, query } from "express-validator";
 import { idempotencyKeyRule, isNewRecord, optionalIdRule, optionalText, paginationRules, requiredId, saveId, statusRule } from "./validation.utils.js";
 import { isId } from "./id.utils.js";
+import { isMoneyText } from "./money.utils.js";
 
 // Mensajes sin género: la etiqueta trae su artículo ("La especie") y sirve igual para cualquier campo.
 const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
@@ -23,6 +24,16 @@ const fieldRule = (field) => {
       .custom((value) => isId(value))
       .withMessage(field.required ? `Falta ${lowerFirst(field.label)}.` : `El valor de ${lowerFirst(field.label)} no es válido.`);
   }
+  if (field.type === "money") {
+    const chain = body(field.field);
+    return (field.required ? chain.exists({ values: "falsy" }).withMessage(`Falta ${lowerFirst(field.label)}.`) : chain.optional({ values: "falsy" }))
+      .custom(isMoneyText)
+      .withMessage(`${field.label} debe ser un importe no negativo con hasta dos decimales.`);
+  }
+  if (field.type === "code") {
+    const chain = body(field.field);
+    return (field.required ? chain : chain.optional({ values: "falsy" })).isIn(field.options).withMessage(`El valor de ${lowerFirst(field.label)} no es válido.`);
+  }
   if (!field.required) return optionalText(field.field, field.label, field.maxLength ?? 255);
   return body(field.field)
     .isString()
@@ -38,7 +49,11 @@ export const createMasterSchemas = (config) => {
   const id = config.idField;
   const filterRules = config.fields
     .filter((field) => field.filter)
-    .map((field) => (field.type === "reference" ? optionalIdRule(body, field.field, field.label) : optionalText(field.field, field.label, field.maxLength ?? 255)));
+    .map((field) => {
+      if (field.type === "reference") return optionalIdRule(body, field.field, field.label);
+      if (field.type === "code") return body(field.field).optional({ values: "falsy" }).isIn(field.options).withMessage(`El valor de ${lowerFirst(field.label)} no es válido.`);
+      return optionalText(field.field, field.label, field.maxLength ?? 255);
+    });
   const selectRules = config.selectFilters.map((name) => {
     const field = config.fields.find((f) => f.field === name);
     return optionalIdRule(query, field.field, field.label);

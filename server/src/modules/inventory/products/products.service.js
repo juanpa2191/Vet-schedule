@@ -12,6 +12,7 @@ import { USER_NAME_SELECT, userFullName } from "../../../common/utils/user.utils
 import { toDateOnly } from "../../../common/utils/date.utils.js";
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
 import { newId } from "../../../common/utils/id.utils.js";
+import { VAT_DEFAULT } from "../../../common/utils/money.utils.js";
 import { AUDITED_FIELDS, defaultTracksLots, PRODUCT_FIELDS, PRODUCT_TYPES, productLabel } from "./productsTerms.js";
 import { ALERTS, decimalText, fefoSort, isExpired, matchesAlert, productStatus, toDecimal } from "../stockMovements/stockMovementsTerms.js";
 
@@ -34,6 +35,7 @@ const PRODUCT_SELECT = Object.freeze({
   prd_tracks_lots: true,
   prd_min_stock: true,
   prd_sale_price: true,
+  prd_vat: true,
   vcn_id: true,
   sta_id: true,
   prd_update_at: true,
@@ -59,7 +61,7 @@ export const lotStocks = async (db, where) => {
 };
 
 /** Lotes de los productos dados, con su stock. */
-const lotsWithStock = async (db, prdIds, ctx) => {
+export const lotsWithStock = async (db, prdIds, ctx) => {
   if (prdIds.length === 0) return [];
   const [lots, stocks] = await Promise.all([
     db.tbl_product_lots.findMany({ where: { prd_id: { in: prdIds }, tbl_products: { cli_id: ctx.cliId } }, select: LOT_SELECT }),
@@ -100,6 +102,7 @@ const productDto = (row, status) => ({
   tracksLots: Boolean(row.prd_tracks_lots),
   minStock: decimalText(row.prd_min_stock?.toString()),
   salePrice: decimalText(row.prd_sale_price?.toString()),
+  vat: row.prd_vat,
   vaccineId: row.vcn_id,
   vaccineName: row.tbl_vaccines?.vcn_name ?? null,
   staId: row.sta_id,
@@ -164,7 +167,17 @@ export const getProductsSelect = async ({ search, type, includeId }, ctx) => {
       cli_id: ctx.cliId,
       AND: [...(search ? [searchFilter(search)] : []), ...(type ? [{ prd_type: type }] : []), { OR: [{ sta_id: ACTIVE_STATUS }, ...(includeId ? [{ prd_id: includeId }] : [])] }],
     },
-    select: { prd_id: true, prd_name: true, prd_presentation: true, prd_unit: true, prd_tracks_lots: true, prd_type: true, sta_id: true },
+    select: {
+      prd_id: true,
+      prd_name: true,
+      prd_presentation: true,
+      prd_unit: true,
+      prd_tracks_lots: true,
+      prd_type: true,
+      prd_sale_price: true,
+      prd_vat: true,
+      sta_id: true,
+    },
     orderBy: [{ prd_name: "asc" }, { prd_id: "asc" }],
     take: MAX_ROWS,
   });
@@ -174,6 +187,8 @@ export const getProductsSelect = async ({ search, type, includeId }, ctx) => {
     unit: row.prd_unit,
     type: row.prd_type,
     tracksLots: Boolean(row.prd_tracks_lots),
+    salePrice: decimalText(row.prd_sale_price?.toString()),
+    vat: row.prd_vat,
     staId: row.sta_id,
   }));
 };
@@ -308,7 +323,13 @@ const updateProduct = ({ prdId, columns, tracksLots, ctx }) =>
 /** Crea (prdId ausente) o edita un producto. Si maneja lotes se decide al crearlo (por defecto, según el tipo). */
 export const saveProduct = ({ prdId, tracksLots, ctx, idempotencyKey, ...input }) => {
   const columns = productColumns(input);
-  if (prdId) return updateProduct({ prdId, columns, tracksLots, ctx });
+  if (prdId) {
+    // Editar sin elegir IVA conserva el guardado (clientes anteriores a ADR-0017 no lo envían).
+    if (columns.prd_vat === null) delete columns.prd_vat;
+    return updateProduct({ prdId, columns, tracksLots, ctx });
+  }
+  // Sin IVA elegido, el de la mayoría de los productos (ADR-0017, decisión 3); lo define el contador.
+  columns.prd_vat ??= VAT_DEFAULT;
   const tracks = tracksLots === undefined || tracksLots === null ? defaultTracksLots(columns.prd_type) : Boolean(tracksLots);
   return createProduct({ columns, tracksLots: tracks, ctx, idempotencyKey });
 };

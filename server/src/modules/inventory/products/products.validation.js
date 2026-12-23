@@ -1,6 +1,7 @@
 // Validación de los productos (ADR-0016, "Validaciones"): tipo, unidad, textos con tope, cantidades e
 // importes como texto con dos decimales (DEC-024). Lo que depende de la BD (vacuna activa, duplicados,
 // movimientos) va en el service.
+import { VAT_TREATMENTS } from "../../../common/utils/money.utils.js";
 import { body, query } from "express-validator";
 import {
   idempotencyKeyRule,
@@ -46,6 +47,7 @@ export const saveProductSchema = [
   body("tracksLots").optional({ values: "null" }).isBoolean().withMessage("Indica si el producto maneja lotes.").toBoolean(),
   body("minStock").custom(isOptionalStock).withMessage("El stock mínimo debe ser un número no negativo con hasta dos decimales."),
   body("salePrice").custom(isOptionalMoney).withMessage("El precio de venta debe ser un importe no negativo con hasta dos decimales."),
+  body("vat").optional({ values: "falsy" }).isIn(VAT_TREATMENTS).withMessage("Elige el IVA del producto."),
   optionalIdRule(body, "vaccineId", "La vacuna del catálogo"),
   idempotencyKeyRule((req) => isNewRecord(req.body.prdId)),
 ];

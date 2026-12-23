@@ -18,6 +18,13 @@ import appointmentsUniques from "./clinical/appointments/appointments.uniques.js
 import productsUniques from "./inventory/products/products.uniques.js";
 import stockMovementsUniques from "./inventory/stockMovements/stockMovements.uniques.js";
 import clinicsUniques from "./platform/clinics/clinics.uniques.js";
+import servicesUniques from "./admin/services/services.uniques.js";
+import municipalitiesUniques from "./admin/municipalities/municipalities.uniques.js";
+import billingSettingsUniques from "./billing/billingSettings/billingSettings.uniques.js";
+import cashSessionsUniques from "./billing/cashSessions/cashSessions.uniques.js";
+import salesUniques from "./billing/sales/sales.uniques.js";
+import creditNotesUniques from "./billing/creditNotes/creditNotes.uniques.js";
+import electronicDocumentsUniques from "./billing/electronicDocuments/electronicDocuments.uniques.js";
 
 export const UNIQUES = mergeUniques(
   CORE_UNIQUES,
@@ -37,5 +44,12 @@ export const UNIQUES = mergeUniques(
   appointmentsUniques,
   productsUniques,
   stockMovementsUniques,
-  clinicsUniques
+  clinicsUniques,
+  servicesUniques,
+  municipalitiesUniques,
+  billingSettingsUniques,
+  cashSessionsUniques,
+  salesUniques,
+  creditNotesUniques,
+  electronicDocumentsUniques
 );

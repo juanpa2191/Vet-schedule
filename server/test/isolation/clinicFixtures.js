@@ -216,6 +216,49 @@ export const seedClinicData = async (client, label) => {
     `salida de ${label}`
   );
 
+  // Caja (ADR-0017): un servicio, un turno abierto, una venta pagada con la consulta cerrada y el
+  // producto, su nota crédito de devolución y un borrador abierto.
+  const service = created(
+    await client.post("/admin/services/save_service", { name: `Consulta ${label}`, price: "50000", vat: "EXCLUDED", attention: "CONSULTATION" }, { idempotencyKey: key("service") }),
+    `servicio de ${label}`
+  );
+  const cashSession = created(await client.post("/billing/cashSessions/open_cash_session", { openingAmount: "100000" }, { idempotencyKey: key("cash") }), `turno de caja de ${label}`);
+  const sale = created(
+    await client.post(
+      "/billing/sales/save_sale",
+      {
+        buyerType: "OWNER",
+        ownId: owner.ownId,
+        petId: pet.petId,
+        lines: [
+          { kind: "SERVICE", svcId: service.svcId, quantity: "1", clrId: closedConsultation.clrId },
+          { kind: "PRODUCT", prdId: product.prdId, quantity: "1", unitPrice: "3000" },
+        ],
+      },
+      { idempotencyKey: key("sale") }
+    ),
+    `venta de ${label}`
+  );
+  const paid = expectStatus(
+    await client.put("/billing/sales/confirm_sale", { salId: sale.salId, payments: [{ method: "CASH", amount: "60000" }] }, { idempotencyKey: key("confirm") }),
+    200,
+    `cobrar la venta de ${label}`
+  );
+  const saleDetail = expectStatus(await client.get("/billing/sales/get_sale", { salId: sale.salId }), 200, `venta de ${label}`);
+  const productLine = saleDetail.lines.find((line) => line.kind === "PRODUCT");
+  const creditNote = created(
+    await client.post(
+      "/billing/creditNotes/create_credit_note",
+      { salId: sale.salId, concept: "RETURN", reason: `Devolución de ${label}`, refundMethod: "CASH", lines: [{ slnId: productLine.slnId, restock: true }] },
+      { idempotencyKey: key("creditNote") }
+    ),
+    `nota crédito de ${label}`
+  );
+  const draftSale = created(
+    await client.post("/billing/sales/save_sale", { buyerType: "FINAL_CONSUMER", lines: [{ kind: "SERVICE", svcId: service.svcId, quantity: "1" }] }, { idempotencyKey: key("draftSale") }),
+    `borrador de venta de ${label}`
+  );
+
   const vaccines = expectStatus(await client.get("/admin/vaccines/get_vaccines_select"), 200, `vacunas de ${label}`);
   const adminProfile = profiles.find((item) => item.value === session.proId);
 
@@ -242,6 +285,13 @@ export const seedClinicData = async (client, label) => {
     senId: entry.senId,
     vaccineProductId: vaccineProduct.prdId,
     vaccineLotId: vaccineProductDetail.lots[0].pltId,
+    svcId: service.svcId,
+    cshId: cashSession.cshId,
+    salId: sale.salId,
+    saleNumber: paid.number,
+    slnId: productLine.slnId,
+    cntId: creditNote.cntId,
+    draftSalId: draftSale.salId,
     // Lo que la clínica trae de base al crearse (perfiles y vacunas), también suyo.
     baseProfileIds: profiles.map((item) => item.value),
     baseVaccineIds: vaccines.map((item) => item.value),
@@ -271,6 +321,12 @@ export const allIdsOf = (clinic) => [
       clinic.senId,
       clinic.vaccineProductId,
       clinic.vaccineLotId,
+      clinic.svcId,
+      clinic.cshId,
+      clinic.salId,
+      clinic.slnId,
+      clinic.cntId,
+      clinic.draftSalId,
       ...clinic.baseProfileIds,
       ...clinic.baseVaccineIds,
     ].filter(Boolean)

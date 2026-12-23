@@ -14,7 +14,7 @@ import { fDateOnly, fDateTime } from 'utils/formatDate';
 import { fQuantity, MOVEMENT_TYPE_LABELS, MOVEMENT_TYPE_OPTIONS, unitLabel } from '../inventoryTerms';
 
 const detailText = (row) =>
-  [row.supplier ? `Proveedor: ${row.supplier}` : null, row.petName ? `Paciente: ${row.petName}` : null, row.reason]
+  [row.supplier ? `Proveedor: ${row.supplier}` : null, row.petName ? `Paciente: ${row.petName}` : null, row.saleNumber ? `Venta ${row.saleNumber}` : null, row.creditNoteNumber ? `Nota crédito ${row.creditNoteNumber}` : null, row.reason]
     .filter(Boolean)
     .join(' · ');
 

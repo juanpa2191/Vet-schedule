@@ -164,9 +164,9 @@ Hecho: migraciones `0027` y `0028`, área `inventory` (productos, lotes, entrada
 
 Orden: 9.1 → 9.5, luego 9.6 → 9.14 en el servidor, después el cliente. 9.20 crece con cada ficha del servidor.
 
-### Fase 10: caja y facturación (ADR-0017, nivel 3 con operaciones de nivel 4) — ADR aceptado, por implementar
+### Fase 10: caja y facturación (ADR-0017, nivel 3 con operaciones de nivel 4) — terminada el 2026-12-23 con el proveedor simulado (falta la ficha 10.25)
 
-Borrador del desglose, con los valores por defecto del ADR (área `billing`, precio con IVA incluido, venta abierta → pagada, turno de caja por usuario con arqueo, recibo interno o factura electrónica por un proveedor con API detrás de un adaptador, envío después del commit con reintento, nota crédito). Juan aprobó el ADR el 2026-12-23; se completa en `engineering/adr/0017-billing/<fecha>-alta/desglose.md` antes de implementar, cuando Juan dé el visto bueno a la fase.
+Desglose con los valores del ADR (área `billing`, precio con IVA incluido, venta abierta → pagada, turno de caja por usuario con arqueo, recibo interno o factura electrónica por un proveedor con API detrás de un adaptador, envío después del commit con reintento, nota crédito). Juan aprobó el ADR y pidió implementarlo el 2026-12-23. Reporte en [`engineering/adr/0017-billing/2026-12-23-alta/`](../engineering/adr/0017-billing/2026-12-23-alta/01-implementacion.md); la ficha 10.25 (adaptador real) espera la decisión del proveedor.
 
 | # | Ficha | Capa |
 | --- | --- | --- |

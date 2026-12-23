@@ -37,7 +37,9 @@ export const MOVEMENT_TYPE_LABELS = {
   DISPENSE: 'Entrega al propietario',
   ADJUST_IN: 'Ajuste de entrada',
   ADJUST_OUT: 'Ajuste de salida',
-  WRITE_OFF: 'Baja'
+  WRITE_OFF: 'Baja',
+  SALE: 'Venta',
+  SALE_RETURN: 'Devolución de venta'
 };
 
 export const MOVEMENT_TYPE_OPTIONS = Object.entries(MOVEMENT_TYPE_LABELS).map(([value, label]) => ({ value, label }));

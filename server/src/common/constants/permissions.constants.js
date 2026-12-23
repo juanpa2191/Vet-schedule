@@ -3,7 +3,7 @@
 //
 // Un permiso nuevo se agrega aquí, en una migración database/migrations/NNNN_*.sql y en
 // server/prisma/seed.js (y se otorga al perfil Administrador en el seed). Los ids no se renumeran
-// ni se reutilizan. Rangos: 1-9 app, 10-49 security; los módulos del dominio empiezan en 100 (DEC-043); 400-419 inventory (ADR-0016); 900-999 platform (ADR-0015).
+// ni se reutilizan. Rangos: 1-9 app, 10-49 security; los módulos del dominio empiezan en 100 (DEC-043); 400-419 inventory (ADR-0016); 500-549 caja y facturación (ADR-0017); 900-999 platform (ADR-0015).
 // La ruta del objeto (security.users.view) es el per_key de tbl_permissions.
 
 export const PERMISSIONS = Object.freeze({
@@ -15,6 +15,8 @@ export const PERMISSIONS = Object.freeze({
     species: Object.freeze({ view: 110, create: 111, edit: 112, delete: 113, changeStatus: 114 }),
     breeds: Object.freeze({ view: 120, create: 121, edit: 122, delete: 123, changeStatus: 124 }),
     vaccines: Object.freeze({ view: 130, create: 131, edit: 132, delete: 133, changeStatus: 134 }),
+    services: Object.freeze({ view: 500, create: 501, edit: 502, delete: 503, changeStatus: 504 }),
+    municipalities: Object.freeze({ view: 505, create: 506, edit: 507, delete: 508, changeStatus: 509 }),
   }),
   clinical: Object.freeze({
     owners: Object.freeze({ view: 200, create: 201, edit: 202, delete: 203, changeStatus: 204, consent: 205 }),
@@ -31,6 +33,13 @@ export const PERMISSIONS = Object.freeze({
     entries: Object.freeze({ create: 411, void: 412 }),
     exits: Object.freeze({ create: 413 }),
     adjustments: Object.freeze({ create: 414 }),
+  }),
+  billing: Object.freeze({
+    sales: Object.freeze({ view: 510, create: 511, confirm: 512, discount: 513 }),
+    creditNotes: Object.freeze({ create: 514 }),
+    cash: Object.freeze({ operate: 520, manage: 521 }),
+    documents: Object.freeze({ resend: 530 }),
+    settings: Object.freeze({ view: 540, edit: 541 }),
   }),
   platform: Object.freeze({
     clinics: Object.freeze({ view: 900, create: 901, edit: 902, suspend: 903 }),

@@ -58,5 +58,6 @@ Un módulo puede mezclar niveles: una entidad de nivel 3 puede tener operaciones
 | `clinical/` | Atención veterinaria: propietarios, mascotas, historia clínica, consulta, vacunación, fórmula, agenda | [DEC-042](../decisiones/DEC-042-area-clinical.md) |
 | `platform/` | Administración de la plataforma: clínicas cliente y su primer usuario. Solo para la clínica Plataforma | [DEC-046](../decisiones/DEC-046-area-platform.md) |
 | `inventory/` | Inventario de la clínica: productos, lotes, entradas, salidas, ajustes, bajas e historial | [DEC-047](../decisiones/DEC-047-area-inventory.md) |
+| `billing/` | Caja y facturación: turnos, ventas, pagos, notas crédito, numeraciones y documentos electrónicos | [DEC-048](../decisiones/DEC-048-area-billing.md) |
 
 Nombres de varias palabras: carpeta, archivos y segmento de URL en camelCase (`identityDocuments`); acciones en snake_case (`save_identity_document`). Ver [DEC-017](../decisiones/DEC-017-areas-idioma-nombres.md).

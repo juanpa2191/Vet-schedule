@@ -50,7 +50,12 @@ const loadLot = async (tx, pltId, prdId) => {
 };
 
 /** Inserta un movimiento con el signo de su tipo. */
-const insertMovement = (tx, { prdId, pltId, type, quantity, reason = null, senId = null, clrId = null, unitCost = null }, ctx, idempotencyData = {}) =>
+const insertMovement = (
+  tx,
+  { prdId, pltId, type, quantity, reason = null, senId = null, clrId = null, salId = null, cntId = null, unitCost = null },
+  ctx,
+  idempotencyData = {}
+) =>
   tx.tbl_stock_movements.create({
     data: {
       smv_id: newId(),
@@ -63,17 +68,20 @@ const insertMovement = (tx, { prdId, pltId, type, quantity, reason = null, senId
       smv_reason: reason,
       sen_id: senId,
       clr_id: clrId,
+      sal_id: salId,
+      cnt_id: cntId,
       smv_create_by: ctx.useId,
       ...idempotencyData,
     },
   });
 
 /** Salida de un lote: el producto ya está bloqueado; valida el stock recalculado (DOM-15). */
-const takeFromLot = async (tx, { product, lot, type, quantity, reason, clrId }, ctx, idempotencyData) => {
+const takeFromLot = async (tx, { product, lot, type, quantity, reason, clrId, salId = null }, ctx, idempotencyData) => {
   const available = await lotStock(tx, lot.plt_id, ctx);
   const problem = stockProblem(available, quantity, lot);
-  if (problem) throw httpError(409, problem);
-  await insertMovement(tx, { prdId: product.prd_id, pltId: lot.plt_id, type, quantity, reason, clrId }, ctx, idempotencyData);
+  // En una venta se cobran varios productos: el mensaje nombra cuál no alcanza.
+  if (problem) throw httpError(409, type === MOVEMENT_TYPES.SALE ? `${product.prd_name}: ${problem}` : problem);
+  await insertMovement(tx, { prdId: product.prd_id, pltId: lot.plt_id, type, quantity, reason, clrId, salId }, ctx, idempotencyData);
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -109,6 +117,25 @@ export const reverseVaccinationExits = async (tx, { clrId, reason }, ctx) => {
     }
   }
 };
+
+// ---------------------------------------------------------------------------------------------
+// 1b. Para la caja (ADR-0017, decisión 8), dentro de la transacción del cobro o de la nota crédito.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Salida por venta: el `tx` ya bloqueó el PRODUCTO. Revalida el stock del lote; un lote vencido no se
+ * vende (solo sale por baja).
+ */
+export const registerSaleExit = async (tx, { prdId, pltId, quantity, salId }, ctx) => {
+  const product = await loadProduct(tx, prdId, ctx);
+  const lot = await loadLot(tx, pltId, prdId);
+  if (isExpired(lot, await clinicToday(ctx.cliId, tx))) throw httpError(409, `El lote ${lot.plt_number} de ${product.prd_name} está vencido: elige otro lote.`);
+  await takeFromLot(tx, { product, lot, type: MOVEMENT_TYPES.SALE, quantity, reason: null, clrId: null, salId }, ctx, {});
+};
+
+/** Devolución de una nota crédito: vuelve al lote vendido. Solo suma, así que no necesita el bloqueo. */
+export const registerSaleReturn = (tx, { prdId, pltId, quantity, cntId, reason }, ctx) =>
+  insertMovement(tx, { prdId, pltId, type: MOVEMENT_TYPES.SALE_RETURN, quantity, reason, cntId }, ctx);
 
 // ---------------------------------------------------------------------------------------------
 // 2. Entradas de compra (decisión 6).
@@ -346,11 +373,15 @@ const MOVEMENT_SELECT = Object.freeze({
   smv_create_at: true,
   sen_id: true,
   clr_id: true,
+  sal_id: true,
+  cnt_id: true,
   created_by_user: USER_NAME_SELECT,
   tbl_products: { select: { prd_id: true, prd_name: true, prd_presentation: true, prd_unit: true } },
   tbl_product_lots: { select: { plt_id: true, plt_number: true, plt_expiry_date: true, plt_is_default: true } },
   tbl_clinical_records: { select: { tbl_pets: { select: { pet_name: true } } } },
   tbl_stock_entries: { select: { sen_supplier: true, sen_invoice_number: true } },
+  tbl_sales: { select: { sal_doc_prefix: true, sal_doc_number: true } },
+  tbl_credit_notes: { select: { cnt_doc_prefix: true, cnt_doc_number: true } },
 });
 
 const movementDto = (row) => ({
@@ -371,6 +402,10 @@ const movementDto = (row) => ({
   supplier: row.tbl_stock_entries?.sen_supplier ?? null,
   clrId: row.clr_id,
   petName: row.tbl_clinical_records?.tbl_pets?.pet_name ?? null,
+  salId: row.sal_id,
+  saleNumber: row.tbl_sales?.sal_doc_number ? `${row.tbl_sales.sal_doc_prefix}-${row.tbl_sales.sal_doc_number}` : null,
+  cntId: row.cnt_id,
+  creditNoteNumber: row.tbl_credit_notes ? `${row.tbl_credit_notes.cnt_doc_prefix}-${row.tbl_credit_notes.cnt_doc_number}` : null,
 });
 
 /** Historial (kárdex): lo más reciente primero, con filtros por producto, tipo y fechas. */

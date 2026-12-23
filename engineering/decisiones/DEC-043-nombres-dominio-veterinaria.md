@@ -37,14 +37,26 @@ Todas con clave primaria `<pre>_id char(36)`, UUID versión 7 generado por `newI
 | `inventory/products` | `tbl_product_lots` | `plt` | `pltId` | (la del producto) | 0016 |
 | `inventory/stockMovements` | `tbl_stock_entries` | `sen` | `senId` | `ENTRADA_INVENTARIO` | 0016 |
 | `inventory/stockMovements` | `tbl_stock_movements` | `smv` | `smvId` | (la del producto) | 0016 |
+| `admin/services` | `tbl_services` | `svc` | `svcId` | `SERVICIO` | 0017 |
+| `admin/municipalities` | `tbl_municipalities` | `mun` | `munId` | `MUNICIPIO` | 0017 |
+| `billing/billingSettings` | `tbl_billing_settings` | `bst` | — | (de la clínica) | 0017 |
+| `billing/billingSettings` | `tbl_invoice_resolutions` | `irs` | `irsId` | `RESOLUCION_FACTURACION` | 0017 |
+| `billing/cashSessions` | `tbl_cash_sessions` | `csh` | `cshId` | `TURNO_CAJA` | 0017 |
+| `billing/cashSessions` | `tbl_cash_movements` | `cmv` | `cmvId` | (la del turno) | 0017 |
+| `billing/sales` | `tbl_sales` | `sal` | `salId` | `VENTA` | 0017 |
+| `billing/sales` | `tbl_sale_lines` | `sln` | `slnId` | (la de la venta) | 0017 |
+| `billing/sales` | `tbl_sale_payments` | `spy` | — | (la de la venta) | 0017 |
+| `billing/creditNotes` | `tbl_credit_notes` | `cnt` | `cntId` | (la de la venta) | 0017 |
+| `billing/creditNotes` | `tbl_credit_note_lines` | `cnl` | — | (la de la venta) | 0017 |
+| `billing/electronicDocuments` | `tbl_electronic_documents` | `edc` | `edcId` | (la de la venta) | 0017 |
 
 ### Orden de bloqueo propuesto (`LOCK_ORDER`)
 
 ```text
-CLINICA → PROPIETARIO → MASCOTA → CITA → REGISTRO_CLINICO → PRODUCTO → ENTRADA_INVENTARIO → PERFIL → USUARIO → ESPECIE → RAZA → VACUNA
+CLINICA → PROPIETARIO → MASCOTA → CITA → REGISTRO_CLINICO → TURNO_CAJA → VENTA → PRODUCTO → ENTRADA_INVENTARIO → RESOLUCION_FACTURACION → PERFIL → USUARIO → ESPECIE → RAZA → VACUNA → SERVICIO → MUNICIPIO
 ```
 
-Del contenedor a lo contenido ([ADR-0004](../adr/0004-integridad-transaccional.md), decisión 3); los catálogos al final ([DEC-019](DEC-019-catalogos-orden-bloqueo.md)). Atender una cita bloquea `MASCOTA` y `CITA` y luego crea el registro; cerrar una consulta con próximo control bloquea `REGISTRO_CLINICO` y después el `USUARIO` veterinario. *2026-12-23 (ADR-0016):* cerrar una vacunación con lote del inventario bloquea `REGISTRO_CLINICO` y después el `PRODUCTO`; anular una entrada bloquea los `PRODUCTO` de sus líneas y después la `ENTRADA_INVENTARIO`.
+Del contenedor a lo contenido ([ADR-0004](../adr/0004-integridad-transaccional.md), decisión 3); los catálogos al final ([DEC-019](DEC-019-catalogos-orden-bloqueo.md)). Atender una cita bloquea `MASCOTA` y `CITA` y luego crea el registro; cerrar una consulta con próximo control bloquea `REGISTRO_CLINICO` y después el `USUARIO` veterinario. *2026-12-23 (ADR-0016):* cerrar una vacunación con lote del inventario bloquea `REGISTRO_CLINICO` y después el `PRODUCTO`; anular una entrada bloquea los `PRODUCTO` de sus líneas y después la `ENTRADA_INVENTARIO`. *2026-12-23 (ADR-0017):* cobrar bloquea `TURNO_CAJA` → `VENTA` → los `PRODUCTO` de sus líneas → `RESOLUCION_FACTURACION`; una nota crédito, `TURNO_CAJA` (si devuelve en efectivo) → `VENTA` → `RESOLUCION_FACTURACION`; enviar o reenviar un documento electrónico, la `VENTA`.
 
 ### Rangos de `per_id` y `pag_id`
 
@@ -65,6 +77,12 @@ Los módulos del dominio empiezan en 100 (`0002_seed_pages_permissions.sql`).
 | 300–309 | `clinical/appointments` |
 | 400–409 | `inventory/products` (grupo de menú 400) |
 | 410–419 | `inventory/stockMovements` |
+| 500–504 | `admin/services` (página 502; grupo de menú Caja 500) |
+| 505–509 | `admin/municipalities` (página 506; los cambios, solo la plataforma) |
+| 510–514 | `billing/sales` y `billing/creditNotes` (página 510) |
+| 520–529 | `billing/cashSessions` (página 501) |
+| 530–539 | `billing/electronicDocuments` |
+| 540–549 | `billing/billingSettings` (página 540) |
 
 Los `per_id` exactos y sus `per_key` los fija la ficha de semilla de cada módulo en su desglose.
 

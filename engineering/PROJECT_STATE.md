@@ -2,11 +2,11 @@
 
 > Se actualiza cuando un cambio altera lo que está hecho, lo que falta o lo que está pendiente de decidir. No es un README: el detalle está en los documentos enlazados.
 
-**Última actualización:** 2026-12-23.
+**Última actualización:** 2026-12-23 (fase 10).
 
 ## En una línea
 
-`veterinaria`: historia clínica veterinaria sobre la plantilla full-stack (Dandelion + Express + Prisma + MySQL). La base de seguridad está completa, con ids UUID (ADR-0014) y alcance por clínica (ADR-0005). Los ADR 0005 a 0016 están implementados: catálogos, propietarios, mascotas, historia clínica, consulta, vacunación, fórmula, agenda, varias clínicas (ADR-0015) e inventario (ADR-0016). Plan: [`docs/plan-v1.md`](../docs/plan-v1.md).
+`veterinaria`: historia clínica veterinaria sobre la plantilla full-stack (Dandelion + Express + Prisma + MySQL). La base de seguridad está completa, con ids UUID (ADR-0014) y alcance por clínica (ADR-0005). Los ADR 0005 a 0017 están implementados: catálogos, propietarios, mascotas, historia clínica, consulta, vacunación, fórmula, agenda, varias clínicas (ADR-0015), inventario (ADR-0016) y caja y facturación con el proveedor DIAN simulado (ADR-0017). Plan: [`docs/plan-v1.md`](../docs/plan-v1.md).
 
 ## Arquitectura
 
@@ -32,23 +32,24 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Agenda | Citas por veterinario con estados (agendada, confirmada, atendida, no asistió, cancelada) e historial; sin cruces bajo el bloqueo del veterinario (probado con 5 envíos simultáneos: 1 cita); atender crea la consulta o la vacunación ligada; calendario por mes, semana, día y lista en el celular; próximas citas en la ficha (verificado en vivo, 2026-12-19) | ADR-0013 |
 | Varias clínicas | Base compartida con alcance central de clínica en Prisma que falla cerrado; clínica Plataforma con el área `platform` (crear clínicas con su primer Administrador y contraseña temporal, editar, suspender); perfiles por clínica; especies y razas solo de la plataforma; cambio de contraseña obligatorio; 201 pruebas de aislamiento con dos clínicas contra MySQL en el CI (2026-12-22) | ADR-0015, DEC-045, DEC-046 |
 | Inventario | Área `inventory` (DEC-047): productos por clínica (medicamento, vacuna, insumo, venta) con lotes y vencimiento; stock calculado desde movimientos solo de inserción y nunca negativo bajo el bloqueo del producto (probado con 5 salidas simultáneas sobre 3 disponibles: 3 aceptadas); entradas de compra con líneas y anulación; salidas, ajustes y bajas; historial; alertas de stock bajo, por vencer (días por clínica) y vencidos en pantalla y en el inicio; la vacunación elige el lote del inventario y descuenta una dosis al cerrar (2026-12-23) | ADR-0016, DEC-047 |
+| Caja y facturación | Área `billing` (DEC-048): servicios cobrables con precio e IVA incluido; datos fiscales de la clínica y del propietario; turno de caja por usuario con base, ingresos y egresos, cierre con arqueo y PDF; ventas en borrador con las atenciones cerradas sugeridas, cobro con varios medios y cambio bajo `TURNO_CAJA → VENTA → PRODUCTO → RESOLUCION_FACTURACION` (probado con 4 cobros simultáneos de un producto con 2 en stock: 2 aceptados con números consecutivos); recibo interno en PDF; notas crédito con regreso al inventario; factura y nota crédito electrónicas con un proveedor simulado detrás de un adaptador, envío después del commit y reintento programado (`node-cron`); credenciales cifradas (2026-12-23) | ADR-0017, DEC-048 |
 | Identificadores | UUID v7 `char(36)` generado en el servidor (`newId()`) en todas las tablas de datos; catálogos de código con enteros fijos (verificado en vivo contra MySQL 8.4, 2026-12-19) | ADR-0014, DEC-044 |
 | Integridad | `withTransaction` / `withLockedTransaction` (REPEATABLE READ, bloqueo primero, orden fijo, 3 s), reintento acotado en idempotentes, idempotencia por clave (probado con 4 envíos simultáneos: 1 registro) | ADR-0004, DEC-012, DEC-015, DEC-016 |
 | Errores | Traducción única de errores de BD con las formas reales del adapter; mensajes de `UNIQUE` declarados | DEC-015, DEC-036 |
 | Listados | `paginate` con tope de 100, filtros en `AND`, orden por lista blanca, conteos por estado | DEC-013, DEC-022 |
-| Módulos | `auth`, `app/general` (menú), `app/health`, `security/users`, `security/profiles`, `security/permissions`, `admin/clinicSettings`, `admin/species`, `admin/breeds`, `admin/vaccines`, `clinical/owners`, `clinical/pets`, `clinical/clinicalRecords`, `clinical/consultations`, `clinical/vaccinations`, `clinical/prescriptions`, `clinical/appointments`, `platform/clinics`, `inventory/products`, `inventory/stockMovements` | [`ARCHITECTURE.md`](ARCHITECTURE.md), "Módulos base" |
+| Módulos | `auth`, `app/general` (menú), `app/health`, `security/users`, `security/profiles`, `security/permissions`, `admin/clinicSettings`, `admin/species`, `admin/breeds`, `admin/vaccines`, `clinical/owners`, `clinical/pets`, `clinical/clinicalRecords`, `clinical/consultations`, `clinical/vaccinations`, `clinical/prescriptions`, `clinical/appointments`, `platform/clinics`, `inventory/products`, `inventory/stockMovements`, `admin/services`, `admin/municipalities`, `billing/billingSettings`, `billing/cashSessions`, `billing/sales`, `billing/creditNotes`, `billing/electronicDocuments` | [`ARCHITECTURE.md`](ARCHITECTURE.md), "Módulos base" |
 | Cliente | Diseño Dandelion (Mint) en claro y oscuro por usuario; login; inicio; usuarios y perfiles con filtros, pestañas por estado, tabla/tarjetas, diálogos, confirmación, asignación de permisos | DEC-038, DEC-029, FRONTEND_STANDARD |
 | PWA | Opcional con `VITE_PWA=true`: service worker con aviso de versión nueva, manifiesto, íconos; la API nunca va a caché; encabezados de caché del servidor (verificado instalable en Chrome) | DEC-039 |
 | Diseño | Móvil primero como regla para toda pantalla nueva | DEC-040 |
 | Componentes | Campos (texto, número, importe, porcentaje, selector con buscador, casilla, interruptor, opciones, fecha, fecha y hora, rango), secciones, lista editable de filas, datos y estados (vacío, error, carga), indicadores, avatar, calendario de eventos y gráficos; página de muestra `/dev/components` en desarrollo (verificada en 375 y 1440 px, claro y oscuro) | DEC-041, [`REUSE_CATALOG`](REUSE_CATALOG.md) |
-| Tests | Cliente: 36 archivos, 115 tests (Vitest + Testing Library). Servidor: 41 suites, 305 tests unitarios (incluye guardianes de arquitectura, mayúsculas, punto flotante, fichas DEC, catálogos contra migraciones, catálogo de reutilizables, nombres de lo compartido y alcance de clínica), más 244 de aislamiento entre clínicas contra MySQL (`npm run test:isolation`). Recorrido en el navegador: 28 pruebas Playwright en Chromium (`e2e/`) | [`TESTING_STANDARD`](standards/TESTING_STANDARD.md) |
+| Tests | Cliente: 37 archivos, 116 tests (Vitest + Testing Library). Servidor: 46 suites, 337 tests unitarios (incluye guardianes de arquitectura, mayúsculas, punto flotante, fichas DEC, catálogos contra migraciones, catálogo de reutilizables, nombres de lo compartido y alcance de clínica), más 297 de aislamiento entre clínicas contra MySQL (`npm run test:isolation`). Recorrido en el navegador: 34 pruebas Playwright en Chromium (`e2e/`) | [`TESTING_STANDARD`](standards/TESTING_STANDARD.md) |
 | CI | Auditoría, lint, tests (servidor y cliente), build, BD armada con el aprovisionador y deriva de Prisma (`.github/workflows/ci.yml`); recorrido en el navegador con capturas de cada pantalla (`.github/workflows/e2e.yml`) | DEC-030, DEC-035, [`CI_STANDARD`](standards/CI_STANDARD.md) |
 
 ## Parcial
 
 | Área | Qué falta | Referencia |
 | --- | --- | --- |
-| Prueba en el navegador | El recorrido de Playwright en el CI (`e2e/`, 2026-12-22) cubre plataforma, primer ingreso, usuarios, perfiles, propietarios, mascotas, consulta, vacunación, fórmula con PDF, agenda, el aislamiento entre dos clínicas y el inventario (productos, entrada, alertas, salida, baja y vacuna con lote, 2026-12-23). Falta: catálogos, editar los datos de la clínica, consentimientos, fallecimiento, anulación, atender con vacuna, inasistencia, vista de teléfono y modo oscuro | [`e2e/README.md`](../e2e/README.md), [`debt/TECHNICAL_DEBT.md`](debt/TECHNICAL_DEBT.md) |
+| Prueba en el navegador | El recorrido de Playwright en el CI (`e2e/`, 2026-12-22) cubre plataforma, primer ingreso, usuarios, perfiles, propietarios, mascotas, consulta, vacunación, fórmula con PDF, agenda, el aislamiento entre dos clínicas, el inventario (productos, entrada, alertas, salida, baja y vacuna con lote) y la caja (servicio, turno, cobro con cambio, recibo, nota crédito, arqueo, 2026-12-23). Falta en la caja: el modo electrónico en el navegador. Falta: catálogos, editar los datos de la clínica, consentimientos, fallecimiento, anulación, atender con vacuna, inasistencia, vista de teléfono y modo oscuro | [`e2e/README.md`](../e2e/README.md), [`debt/TECHNICAL_DEBT.md`](debt/TECHNICAL_DEBT.md) |
 | Componentes del cliente | `SelectSocket`, `RouteDialog` y las extensiones de `MasterPage` (exportar, navegación, indicadores) se construyen con el primer módulo que los necesite | [`FRONTEND_STANDARD`](standards/FRONTEND_STANDARD.md), "Estado en esta plantilla" |
 
 ## No implementado
@@ -58,9 +59,7 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Recuperación de contraseña por correo (necesita `nodemailer` y `tbl_password_resets`) | DEC-004 |
 | Socket.IO (tiempo real, refresco de selectores) | ARCHITECTURE, "Tiempo real" |
 | Notificaciones | ARCHITECTURE, "Módulos base" |
-| Tareas programadas (`node-cron`) | ARCHITECTURE, "Procesos automáticos" |
 | Reportes Excel / PDF de los listados (el PDF de la fórmula ya existe en `pdf.service.js`) | DEC-027 |
-| Aritmética monetaria (`money.utils.js`) | DEC-024 |
 | Páginas puntuales por usuario (`tbl_user_pages`) | ADR-0003 |
 
 ## ADR vigentes
@@ -68,14 +67,13 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Estado | ADR |
 | --- | --- |
 | Aceptado (base de la plantilla, pendiente de confirmar al adoptar) | ADR-0001 (salvo recuperación por correo y MFA), ADR-0002, ADR-0003, ADR-0004 |
-| Aceptado (por implementar) | ADR-0017 (caja y facturación) |
-| Aceptado e implementado | ADR-0005 (clínica y personal), ADR-0006 (catálogos), ADR-0007 (propietarios), ADR-0008 (mascotas), ADR-0009 (base de la historia clínica), ADR-0010 (consulta), ADR-0011 (vacunación), ADR-0012 (fórmula médica), ADR-0013 (agenda), ADR-0014 (UUID), ADR-0015 (varias clínicas), ADR-0016 (inventario) |
+| Aceptado e implementado | ADR-0005 (clínica y personal), ADR-0006 (catálogos), ADR-0007 (propietarios), ADR-0008 (mascotas), ADR-0009 (base de la historia clínica), ADR-0010 (consulta), ADR-0011 (vacunación), ADR-0012 (fórmula médica), ADR-0013 (agenda), ADR-0014 (UUID), ADR-0015 (varias clínicas), ADR-0016 (inventario), ADR-0017 (caja y facturación, con el proveedor DIAN simulado) |
 
 ## Pendiente de decidir
 
 | Tema | Por qué importa |
 | --- | --- |
-| Caja y facturación ([ADR-0017](adr/0017-billing.md), aceptado el 2026-12-23): el proveedor tecnológico de factura electrónica y quién lo contrata y paga | Bloquea el adaptador real (ficha 10.25) y salir a producción con factura electrónica; la fase 10 se construye con un proveedor simulado |
+| Caja y facturación ([ADR-0017](adr/0017-billing.md), implementado el 2026-12-23 con el proveedor simulado): el proveedor tecnológico de factura electrónica y quién lo contrata y paga | Bloquea el adaptador real (ficha 10.25) y salir a producción con factura electrónica |
 | Catálogos de código (estados, páginas, permisos) con ids enteros o UUID | Quedaron enteros (ADR-0014, decisión 5) |
 | Matriz de permisos por rol | Por defecto la de ADR-0005; cada fase la aplica a su módulo |
 | Uno o varios propietarios por mascota | Recomendado: uno (ADR-0008) |

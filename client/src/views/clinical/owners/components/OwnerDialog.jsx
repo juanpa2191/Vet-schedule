@@ -2,9 +2,10 @@
 // crea (DOM-04). Un documento repetido ofrece abrir el propietario existente (DEC-036).
 // Clave de idempotencia nueva al abrir para crear; null al editar (DEC-016).
 import PropTypes from 'prop-types';
-import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Alert, Button, Grid, Stack, Typography } from '@mui/material';
+import { searchMunicipalitiesAPI } from 'api/requests/municipalitiesApi';
 import { getOwnerAPI, saveOwnerAPI } from 'api/requests/ownersApi';
 import BaseDialog from 'ui-component/extended/BaseDialog';
 import GenericFormSection from 'ui-component/extended/GenericFormSection';
@@ -15,6 +16,7 @@ import SearchSelect from 'ui-component/forms/SearchSelect';
 import FormSection from 'ui-component/forms/FormSection';
 import { newIdempotencyKey } from 'utils/idempotency';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
+import { PERSON_TYPE_OPTIONS } from 'views/billing/billingTerms';
 import { CONSENT_METHOD_OPTIONS, DOCUMENT_TYPE_OPTIONS } from '../ownerTerms';
 
 const HALF = { xs: 12, sm: 6 };
@@ -53,6 +55,8 @@ const EMPTY = {
   address: '',
   contactName: '',
   contactPhone: '',
+  personType: null,
+  munId: null,
   consent: { method: 'PAPER_SIGNED', acceptedAt: null, channels: { email: false, sms: false, whatsapp: false } }
 };
 
@@ -68,7 +72,9 @@ const toForm = (data) => ({
   city: data.city ?? '',
   address: data.address ?? '',
   contactName: data.contactName ?? '',
-  contactPhone: data.contactPhone ?? ''
+  contactPhone: data.contactPhone ?? '',
+  personType: data.personType ?? null,
+  munId: data.munId ?? null
 });
 
 const OwnerDialog = forwardRef(function OwnerDialog({ onSaved }, ref) {
@@ -78,6 +84,16 @@ const OwnerDialog = forwardRef(function OwnerDialog({ onSaved }, ref) {
   const idempotencyKey = useRef(null);
   const methods = useForm({ defaultValues: EMPTY });
   const editing = Boolean(methods.watch('ownId'));
+  // Municipio guardado del propietario: el buscador lo muestra aunque la búsqueda no lo traiga.
+  const [currentMunicipality, setCurrentMunicipality] = useState(null);
+  const loadMunicipalities = useCallback(
+    async (search) => {
+      const found = await searchMunicipalitiesAPI(search);
+      const current = currentMunicipality;
+      return current && !search && !found.some((option) => option.value === current.value) ? [current, ...found] : found;
+    },
+    [currentMunicipality]
+  );
 
   const editItem = async (row) => {
     idempotencyKey.current = null;
@@ -87,6 +103,7 @@ const OwnerDialog = forwardRef(function OwnerDialog({ onSaved }, ref) {
     setLoading(true);
     try {
       const { data } = await getOwnerAPI(row.ownId);
+      setCurrentMunicipality(data.munId ? { value: data.munId, label: data.municipalityName ?? '' } : null);
       methods.reset(toForm(data));
     } catch (err) {
       showError(apiErrorMessage(err, 'No se pudo cargar el propietario.'));
@@ -100,6 +117,7 @@ const OwnerDialog = forwardRef(function OwnerDialog({ onSaved }, ref) {
     newItem() {
       idempotencyKey.current = newIdempotencyKey();
       setDuplicate(null);
+      setCurrentMunicipality(null);
       methods.reset(EMPTY);
       setOpen(true);
     },
@@ -161,6 +179,19 @@ const OwnerDialog = forwardRef(function OwnerDialog({ onSaved }, ref) {
           <FormSection title="Contacto">
             <Grid size={{ xs: 12 }}>
               <GenericFormSection fields={CONTACT_FIELDS} />
+            </Grid>
+          </FormSection>
+          <FormSection title="Datos para facturar (opcional)">
+            <Grid size={{ xs: 12 }}>
+              <Typography variant="body2" color="text.secondary">
+                Para emitirle factura electrónica a su nombre hacen falta el correo, el tipo de persona y el municipio.
+              </Typography>
+            </Grid>
+            <Grid size={HALF}>
+              <SearchSelect name="personType" label="Tipo de persona" options={PERSON_TYPE_OPTIONS} />
+            </Grid>
+            <Grid size={HALF}>
+              <SearchSelect name="munId" label="Municipio" loadOptions={loadMunicipalities} noOptionsText="Escribe el nombre del municipio" />
             </Grid>
           </FormSection>
           {!editing && (

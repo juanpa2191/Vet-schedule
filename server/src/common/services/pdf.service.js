@@ -92,3 +92,104 @@ export const renderPrescriptionPdf = (data) => {
 
   return toBuffer(doc);
 };
+
+/** Importe en pesos para el PDF: "$ 12.345,50". Recibe el texto canónico ("12345.50"); no calcula. */
+const pesos = (text) => {
+  if (text === null || text === undefined) return "";
+  const negative = String(text).startsWith("-");
+  const [integer, decimals = "00"] = String(text).replace("-", "").split(".");
+  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${negative ? "-" : ""}$ ${grouped},${decimals.padEnd(2, "0")}`;
+};
+
+/** Fecha y hora en la zona de la clínica: "23/12/2026 10:15". */
+const formatDateTime = (date, timezone) =>
+  new Intl.DateTimeFormat("es-CO", { timeZone: timezone || "UTC", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(
+    new Date(date)
+  );
+
+/** Fila de dos columnas: etiqueta a la izquierda, valor a la derecha. */
+const amountRow = (doc, text, value, width, bold = false) => {
+  const y = doc.y;
+  doc.font(bold ? "Helvetica-Bold" : "Helvetica").text(text, MARGIN, y, { width: width - 140 });
+  doc.text(value, MARGIN + width - 140, y, { width: 140, align: "right" });
+  doc.font("Helvetica");
+};
+
+/**
+ * Recibo de caja de una venta pagada sin factura electrónica (ADR-0017, decisión 9): datos de la
+ * clínica, número, comprador, líneas con su IVA, totales, pagos y la leyenda "no es una factura".
+ * Los importes llegan como texto canónico; aquí solo se dibujan.
+ */
+export const renderReceiptPdf = (data) => {
+  const doc = new PDFDocument({ size: "LETTER", margin: MARGIN, info: { Title: `${data.title ?? "Recibo de caja"} ${data.number}`, Author: data.clinic.name } });
+  const width = doc.page.width - MARGIN * 2;
+  doc.font("Helvetica-Bold").fontSize(16).text(data.clinic.name);
+  doc.font("Helvetica").fontSize(9).fillColor(MUTED).text(joined(`NIT ${data.clinic.taxId}`, data.clinic.address, data.clinic.city));
+  doc.text(joined(data.clinic.phone, data.clinic.email)).fillColor("black").moveDown(1);
+  doc.font("Helvetica-Bold").fontSize(13).text(`${data.title ?? "Recibo de caja"} ${data.number}`, { continued: true });
+  doc.font("Helvetica").fontSize(10).text(`   ${formatDateTime(data.paidAt, data.timezone)}`);
+  doc.fontSize(9).fillColor(MUTED).text("Este documento no es una factura.").fillColor("black").fontSize(10).moveDown(0.8);
+  label(doc, "Comprador");
+  doc.text(data.buyer);
+  if (data.pet) doc.text(`Paciente: ${data.pet}`);
+  doc.moveDown(0.6);
+  label(doc, "Detalle");
+  doc.moveDown(0.2);
+  for (const line of data.lines) {
+    amountRow(doc, `${line.quantity} × ${line.description}${line.discount !== "0.00" ? ` (descuento ${pesos(line.discount)})` : ""}`, pesos(line.total), width);
+  }
+  doc.moveDown(0.6);
+  amountRow(doc, "Base", pesos(data.subtotal), width);
+  amountRow(doc, "IVA", pesos(data.vatTotal), width);
+  amountRow(doc, "Total", pesos(data.total), width, true);
+  doc.moveDown(0.6);
+  label(doc, "Pagos");
+  for (const payment of data.payments) amountRow(doc, joined(payment.label, payment.reference), pesos(payment.amount), width);
+  if (data.change !== "0.00") amountRow(doc, "Cambio", pesos(data.change), width);
+  if (data.notes) {
+    doc.moveDown(0.6);
+    label(doc, "Observaciones");
+    doc.text(data.notes, MARGIN, doc.y, { width });
+  }
+  if (data.cufe) doc.moveDown(0.5).fontSize(8).fillColor(MUTED).text(`CUFE: ${data.cufe}`, MARGIN, doc.y, { width });
+  doc.moveDown(1).fontSize(8).fillColor(MUTED).text(`Atendió: ${data.cashierName ?? ""}`, MARGIN, doc.y, { width });
+  return toBuffer(doc);
+};
+
+/** Cierre (o corte) de un turno de caja (ADR-0017, decisión 7): totales por medio, movimientos y arqueo. */
+export const renderCashClosePdf = ({ clinic, timezone, session }) => {
+  const doc = new PDFDocument({ size: "LETTER", margin: MARGIN, info: { Title: "Turno de caja", Author: clinic.name } });
+  const width = doc.page.width - MARGIN * 2;
+  doc.font("Helvetica-Bold").fontSize(16).text(clinic.name);
+  doc.font("Helvetica").fontSize(9).fillColor(MUTED).text(`NIT ${clinic.taxId}`).fillColor("black").moveDown(1);
+  doc.font("Helvetica-Bold").fontSize(13).text(session.state === "CLOSED" ? "Cierre de turno de caja" : "Corte parcial de turno de caja");
+  doc.font("Helvetica").fontSize(10).text(`Cajero: ${session.cashierName ?? ""}`);
+  doc.text(`Abierto: ${formatDateTime(session.openedAt, timezone)}`);
+  if (session.closedAt) doc.text(`Cerrado: ${formatDateTime(session.closedAt, timezone)} por ${session.closedByName ?? ""}`);
+  doc.moveDown(0.8);
+  label(doc, "Cobros por medio de pago");
+  for (const row of session.byMethod) amountRow(doc, row.label, pesos(row.amount), width);
+  amountRow(doc, `Ventas (${session.salesCount})`, pesos(session.salesTotal), width, true);
+  doc.moveDown(0.6);
+  label(doc, "Efectivo");
+  amountRow(doc, "Base", pesos(session.openingAmount), width);
+  amountRow(doc, "Cambio entregado", pesos(session.changeTotal), width);
+  amountRow(doc, "Ingresos", pesos(session.insTotal), width);
+  amountRow(doc, "Egresos", pesos(session.outsTotal), width);
+  amountRow(doc, "Reembolsos en efectivo", pesos(session.refundsTotal), width);
+  amountRow(doc, "Efectivo esperado", pesos(session.expectedAmount ?? session.expectedCash), width, true);
+  if (session.countedAmount) {
+    amountRow(doc, "Efectivo contado", pesos(session.countedAmount), width, true);
+    amountRow(doc, "Diferencia", pesos(session.difference), width, true);
+  }
+  if (session.closeReason) doc.moveDown(0.4).text(`Motivo: ${session.closeReason}`, MARGIN, doc.y, { width });
+  if (session.movements.length) {
+    doc.moveDown(0.8);
+    label(doc, "Ingresos y egresos");
+    for (const m of session.movements) {
+      amountRow(doc, `${formatDateTime(m.createdAt, timezone)} · ${m.type === "IN" ? "Ingreso" : "Egreso"} · ${m.reason}`, pesos(m.type === "IN" ? m.amount : `-${m.amount}`), width);
+    }
+  }
+  return toBuffer(doc);
+};

@@ -23,6 +23,11 @@ const ProductsPage = Loadable(lazy(() => import('views/inventory/products/Produc
 const EntriesPage = Loadable(lazy(() => import('views/inventory/entries/EntriesPage')));
 const MovementsPage = Loadable(lazy(() => import('views/inventory/movements/MovementsPage')));
 const ClinicPage = Loadable(lazy(() => import('views/platform/clinics/ClinicPage')));
+const ServicesPage = Loadable(lazy(() => import('views/admin/services/ServicesPage')));
+const MunicipalitiesPage = Loadable(lazy(() => import('views/admin/municipalities/MunicipalitiesPage')));
+const CashSessionsPage = Loadable(lazy(() => import('views/billing/cashSessions/CashSessionsPage')));
+const SalesPage = Loadable(lazy(() => import('views/billing/sales/SalesPage')));
+const BillingSettingsPage = Loadable(lazy(() => import('views/billing/billingSettings/BillingSettingsPage')));
 
 const guarded = (permission, element) => <RequirePermission permission={permission}>{element}</RequirePermission>;
 
@@ -58,6 +63,11 @@ const MainRoutes = {
     { path: 'inventory/products', element: guarded('inventory.products.view', <ProductsPage />), handle: { title: 'Productos' } },
     { path: 'inventory/entries', element: guarded('inventory.movements.view', <EntriesPage />), handle: { title: 'Entradas' } },
     { path: 'inventory/movements', element: guarded('inventory.movements.view', <MovementsPage />), handle: { title: 'Movimientos' } },
+    { path: 'admin/services', element: guarded('admin.services.view', <ServicesPage />), handle: { title: 'Servicios' } },
+    { path: 'admin/municipalities', element: guarded('admin.municipalities.view', <MunicipalitiesPage />), handle: { title: 'Municipios' } },
+    { path: 'billing/cashSessions', element: guarded(['billing.cash.operate', 'billing.cash.manage'], <CashSessionsPage />), handle: { title: 'Caja' } },
+    { path: 'billing/sales', element: guarded('billing.sales.view', <SalesPage />), handle: { title: 'Ventas' } },
+    { path: 'billing/billingSettings', element: guarded('billing.settings.view', <BillingSettingsPage />), handle: { title: 'Facturación' } },
     { path: 'platform/clinics', element: guarded('platform.clinics.view', <ClinicPage />), handle: { title: 'Clínicas' } },
     ...devRoutes,
     { path: '*', element: <NotFound />, handle: { title: 'Página no encontrada' } }
