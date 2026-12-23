@@ -74,6 +74,7 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 
 | Tema | Por qué importa |
 | --- | --- |
+| Caja y facturación ([ADR-0017](adr/0017-billing.md), propuesto): los 15 valores por defecto, el proveedor tecnológico de factura electrónica y quién lo contrata | Bloquea la fase 10 ([`docs/plan-v1.md`](../docs/plan-v1.md)); el proveedor solo bloquea el adaptador real |
 | Catálogos de código (estados, páginas, permisos) con ids enteros o UUID | Quedaron enteros (ADR-0014, decisión 5) |
 | Matriz de permisos por rol | Por defecto la de ADR-0005; cada fase la aplica a su módulo |
 | Uno o varios propietarios por mascota | Recomendado: uno (ADR-0008) |

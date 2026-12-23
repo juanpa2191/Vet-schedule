@@ -42,6 +42,7 @@ Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 9. **ADR y DEC base de la plantilla** (0001 a 0004, DEC-001 a DEC-041): aceptarlos como están o reemplazar alguno ([`engineering/README`](../engineering/README.md), "Cómo usar esta plantilla"). Recomiendo aceptarlos todos.
 10. **Pendiente legal** (con un abogado, no bloquea el código): tiempo de conservación de la historia clínica, supresión de datos con historia asociada (Ley 1581), validez de la firma escaneada y fórmulas de medicamentos de control especial.
 11. ~~**Inventario (ADR-0016):** aprobar o cambiar los 15 valores por defecto del ADR.~~ Juan lo aprobó tal cual el 2026-12-23 ("Aprobar así"). La fase 9 espera su visto bueno para implementarse.
+12. **Caja y facturación (ADR-0017, propuesto el 2026-12-23):** aprobar o cambiar los 15 valores por defecto del ADR, y elegir el proveedor tecnológico de factura electrónica y el modelo comercial (quién contrata y paga el proveedor). El proveedor no bloquea la fase: se construye con un proveedor simulado; sí bloquea la ficha 10.25 y salir a producción con factura electrónica.
 
 ## 4. Fases
 
@@ -162,6 +163,47 @@ Hecho: migraciones `0027` y `0028`, área `inventory` (productos, lotes, entrada
 | 9.21 | Documentación: invariantes, `PROJECT_STATE`, ADR-0016 a *Aceptado*, carpeta del cambio | Docs |
 
 Orden: 9.1 → 9.5, luego 9.6 → 9.14 en el servidor, después el cliente. 9.20 crece con cada ficha del servidor.
+
+### Fase 10: caja y facturación (ADR-0017, nivel 3 con operaciones de nivel 4) — propuesta
+
+Borrador del desglose, con los valores por defecto del ADR (área `billing`, precio con IVA incluido, venta abierta → pagada, turno de caja por usuario con arqueo, recibo interno o factura electrónica por un proveedor con API detrás de un adaptador, envío después del commit con reintento, nota crédito). Se completa en `engineering/adr/0017-billing/<fecha>-alta/desglose.md` cuando Juan apruebe el ADR.
+
+| # | Ficha | Capa |
+| --- | --- | --- |
+| 10.1 | Ficha DEC del área `billing`; registrarla en `MODULE_STANDARD`; ampliar DEC-043 (prefijos `svc`, `csh`, `cmv`, `sal`, `sln`, `spy`, `irs`, `edc`, `cnt`, `cnl`; rango 500–549; `LOCK_ORDER`) | Docs |
+| 10.2 | `common/utils/money.utils.js` (DEC-024): `toMoney`, `roundMoney`, `moneyText`, `sumMoney` y desglose de precio con IVA incluido; batería de casos límite | Servidor |
+| 10.3 | Migración: catálogo global de municipios DANE sembrado; datos fiscales en `tbl_clinics` y `tbl_owners`; `db pull` | BD |
+| 10.4 | Migración: `tbl_services`; `prd_vat_treatment` en `tbl_products` (existentes en `IVA_19`); `db pull` | BD |
+| 10.5 | Migración: `tbl_cash_sessions` y `tbl_cash_movements`; `db pull` | BD |
+| 10.6 | Migración: `tbl_sales`, `tbl_sale_lines`, `tbl_sale_payments`; `SALE` y `SALE_RETURN` en el `CHECK` de movimientos; `db pull` | BD |
+| 10.7 | Migración: `tbl_invoice_resolutions`, `tbl_electronic_documents`, `tbl_credit_notes`, `tbl_credit_note_lines`, `tbl_billing_settings`; `db pull` | BD |
+| 10.8 | Migración: páginas y permisos 500–549 con la matriz del ADR | BD + seed |
+| 10.9 | `TURNO_CAJA`, `VENTA` y `RESOLUCION_FACTURACION` en `LOCKABLE` y `LOCK_ORDER`; siete modelos en `CLINIC_SCOPED_MODELS`; ADR-0004 al día | Servidor |
+| 10.10 | `common/utils/secrets.utils.js` (AES-256-GCM); `BILLING_SECRETS_KEY` en `.env.template` y en el aprovisionador de desarrollo | Servidor |
+| 10.11 | `admin/services` con `defineMaster` y su pantalla con `MasterPage` | Servidor + cliente |
+| 10.12 | `salesTerms.js` y `cashSessionsTerms.js`: totales por línea, pagos y cambio, esperado del turno, tope de la nota crédito, sin BD | Servidor |
+| 10.13 | `billing/billingSettings`: datos fiscales y modo de documento | Servidor |
+| 10.14 | `billing/billingSettings`: resoluciones (crear, inactivar, avisos de rango y vigencia); proveedor y credenciales cifradas, prueba de conexión | Servidor |
+| 10.15 | `billing/cashSessions`: abrir, turno abierto propio, ingresos y egresos | Servidor |
+| 10.16 | `billing/cashSessions`: cerrar con arqueo, cierre ajeno, listar, PDF del cierre | Servidor |
+| 10.17 | `billing/sales`: crear, editar y descartar abiertas; sugerencias de atenciones sin cobrar | Servidor |
+| 10.18 | Numeración bajo bloqueo (recibo interno y resolución), función con `tx` | Servidor |
+| 10.19 | `billing/sales`: confirmar (pagos, totales, `SALE` con las funciones del inventario, número, documento `PENDING`) | Servidor |
+| 10.20 | Puerto `electronicInvoicing.service.js` y `providers/simulated.adapter.js` | Servidor |
+| 10.21 | `billing/electronicDocuments`: envío después del commit, estado, reenvío manual | Servidor |
+| 10.22 | `server/src/cron/` y job de reintento con `node-cron` (dependencia nueva, si Juan la aprueba) | Servidor |
+| 10.23 | `billing/sales`: nota crédito total o parcial, `SALE_RETURN`, reembolso desde el turno | Servidor |
+| 10.24 | Datos fiscales del propietario en su ficha y en la venta | Servidor + cliente |
+| 10.25 | Adaptador del proveedor elegido contra su ambiente de pruebas (espera las decisiones A, B y C de Juan) | Servidor |
+| 10.26 | Pantalla Caja: abrir turno, ingresos y egresos, cierre con arqueo | Cliente |
+| 10.27 | Pantalla Ventas: lista y nueva venta (comprador, sugerencias, líneas, pagos) | Cliente |
+| 10.28 | Detalle de la venta: documento, estado, PDF y XML, reenviar, nota crédito | Cliente |
+| 10.29 | Pantalla Facturación (datos fiscales, resoluciones, proveedor); IVA en el diálogo de producto | Cliente |
+| 10.30 | Botón "Cobrar" en la ficha de la mascota y en la cita atendida; indicadores en el inicio | Cliente |
+| 10.31 | Aislamiento entre clínicas de los endpoints nuevos; recorrido e2e de caja con el proveedor simulado | Tests + CI |
+| 10.32 | Documentación: invariantes, `ARCHITECTURE` (primera integración), `PROJECT_STATE`, ADR-0017 a *Aceptado*, carpeta del cambio | Docs |
+
+Orden: 10.1 → 10.10, luego el servidor (10.11 → 10.24), después el cliente (10.26 → 10.30). 10.25 entra cuando Juan elija el proveedor; hasta entonces todo corre con el simulado. 10.31 crece con cada ficha del servidor.
 
 ### Después de la v1
 
