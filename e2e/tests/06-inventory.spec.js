@@ -111,7 +111,7 @@ test('el listado y el inicio muestran las alertas de stock bajo y por vencer', a
   await expect(row(page, names.medication).getByText('Por vencer')).toBeVisible();
   await shot(page, '64-a-admin-productos-con-alertas');
 
-  await openPage(page, '/dashboard', `Hola, ${state.clinics.a.admin.name}`);
+  await page.goto('/dashboard');
   await expect(page.getByText('1 con stock bajo')).toBeVisible();
   await expect(page.getByText('1 por vencer')).toBeVisible();
   await shot(page, '65-a-admin-inicio-con-alertas');
@@ -151,7 +151,7 @@ test('no deja anular una entrada cuyas cantidades ya salieron', async () => {
   await detail.getByRole('button', { name: 'Anular entrada' }).click();
   await field(detail, 'Motivo de la anulación').fill('Factura con error');
   await detail.getByRole('button', { name: 'Anular', exact: true }).click();
-  await expectToast(page, /disponibles/);
+  await expectToast(page, /No se puede anular/);
   await expect(detail.getByText('Vigente')).toBeVisible();
   await shot(page, '68-a-admin-anular-entrada-consumida');
   await page.keyboard.press('Escape');

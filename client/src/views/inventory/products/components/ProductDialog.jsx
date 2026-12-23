@@ -38,7 +38,8 @@ const EMPTY = {
   code: '',
   tracksLots: true,
   minStock: '',
-  salePrice: null,
+  // DecimalField guarda null para lo inválido: vacío es ''.
+  salePrice: '',
   vaccineId: null
 };
 
@@ -53,7 +54,7 @@ const toForm = (data) => ({
   code: data.code ?? '',
   tracksLots: data.tracksLots,
   minStock: data.minStock ?? '',
-  salePrice: data.salePrice,
+  salePrice: data.salePrice ?? '',
   vaccineId: data.vaccineId
 });
 
@@ -108,7 +109,12 @@ const ProductDialog = forwardRef(function ProductDialog({ onSaved }, ref) {
 
   const onSubmit = methods.handleSubmit(async ({ tracksLots, minStock, ...values }) => {
     try {
-      const body = { ...values, minStock: minStock ? quantityText(minStock) : null, ...(editing ? {} : { tracksLots }) };
+      const body = {
+        ...values,
+        minStock: minStock ? quantityText(minStock) : null,
+        salePrice: values.salePrice || null,
+        ...(editing ? {} : { tracksLots })
+      };
       const { data } = await saveProductAPI(body, idempotencyKey.current);
       showSuccess(data.message);
       setOpen(false);
