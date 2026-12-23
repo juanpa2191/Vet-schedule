@@ -41,7 +41,7 @@ Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 8. **Licencia de Dandelion Pro** para este proyecto, o reemplazar sus imágenes ([DEC-038](../engineering/decisiones/DEC-038-dandelion-base-visual.md)). Antes de publicar.
 9. **ADR y DEC base de la plantilla** (0001 a 0004, DEC-001 a DEC-041): aceptarlos como están o reemplazar alguno ([`engineering/README`](../engineering/README.md), "Cómo usar esta plantilla"). Recomiendo aceptarlos todos.
 10. **Pendiente legal** (con un abogado, no bloquea el código): tiempo de conservación de la historia clínica, supresión de datos con historia asociada (Ley 1581), validez de la firma escaneada y fórmulas de medicamentos de control especial.
-11. **Inventario (ADR-0016):** aprobar o cambiar los 15 valores por defecto del ADR. Bloquea la fase 9.
+11. ~~**Inventario (ADR-0016):** aprobar o cambiar los 15 valores por defecto del ADR.~~ Juan lo aprobó tal cual el 2026-12-23 ("Aprobar así"). La fase 9 espera su visto bueno para implementarse.
 
 ## 4. Fases
 
@@ -133,9 +133,9 @@ Hecho: migraciones `0025` y `0026`, alcance central de clínica, área `platform
 
 Orden: 8.1 → 8.4 primero (no cambian el comportamiento visible), luego BD, servidor y cliente. 8.15 se escribe junto con 8.3 y crece con cada ficha.
 
-### Fase 9: inventario (ADR-0016, nivel 2 con operaciones de nivel 4) — propuesta, espera aprobación
+### Fase 9: inventario (ADR-0016, nivel 2 con operaciones de nivel 4) — ADR aprobado el 2026-12-23, por implementar
 
-Juan eligió el inventario como siguiente módulo el 2026-12-23. Borrador del desglose, con los valores por defecto del ADR (área `inventory`, stock calculado desde movimientos y nunca negativo, vacuna descontada al cerrarla, fórmula sin descuento, alertas en pantalla con 60 días). Si Juan cambia un valor, cambian las fichas que lo tocan.
+Juan eligió el inventario como siguiente módulo el 2026-12-23. Borrador del desglose, con los valores que Juan aprobó en el ADR el 2026-12-23 (área `inventory`, stock calculado desde movimientos y nunca negativo, vacuna descontada al cerrarla, fórmula sin descuento, alertas en pantalla con 60 días).
 
 | # | Ficha | Capa |
 | --- | --- | --- |

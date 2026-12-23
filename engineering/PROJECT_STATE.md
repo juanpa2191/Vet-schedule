@@ -67,13 +67,13 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Estado | ADR |
 | --- | --- |
 | Aceptado (base de la plantilla, pendiente de confirmar al adoptar) | ADR-0001 (salvo recuperación por correo y MFA), ADR-0002, ADR-0003, ADR-0004 |
+| Aceptado (por implementar) | ADR-0016 (inventario, aprobado el 2026-12-23; fase 9) |
 | Aceptado e implementado | ADR-0005 (clínica y personal), ADR-0006 (catálogos), ADR-0007 (propietarios), ADR-0008 (mascotas), ADR-0009 (base de la historia clínica), ADR-0010 (consulta), ADR-0011 (vacunación), ADR-0012 (fórmula médica), ADR-0013 (agenda), ADR-0014 (UUID), ADR-0015 (varias clínicas) |
 
 ## Pendiente de decidir
 
 | Tema | Por qué importa |
 | --- | --- |
-| Inventario ([ADR-0016](adr/0016-inventory.md), propuesto el 2026-12-23) | Siguiente módulo; espera que Juan apruebe sus 15 valores por defecto (área `inventory`, stock nunca negativo, vacuna descontada al cerrarla, fórmula sin descuento, alertas en pantalla) |
 | Catálogos de código (estados, páginas, permisos) con ids enteros o UUID | Quedaron enteros (ADR-0014, decisión 5) |
 | Matriz de permisos por rol | Por defecto la de ADR-0005; cada fase la aplica a su módulo |
 | Uno o varios propietarios por mascota | Recomendado: uno (ADR-0008) |

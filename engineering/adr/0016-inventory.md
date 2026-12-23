@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Propuesto` el 2026-12-23. Espera la aprobación de Juan, en particular de los valores de "Decisiones por defecto que esperan a Juan". No se implementa nada hasta entonces.
+`Aceptado` el 2026-12-23: Juan lo aprobó con los quince valores de "Decisiones tomadas con Juan" ("Aprobar así", 2026-12-23). Por implementar (fase 9).
 
 ## Fecha
 
@@ -90,11 +90,11 @@ La caja y la facturación (siguiente módulo sugerido) van a vender productos de
 
 12. **Varias clínicas** ([ADR-0015](0015-multiClinic.md), decisión 8): `tbl_products`, `tbl_stock_entries` y `tbl_stock_movements` llevan `cli_id NOT NULL`, entran en `CLINIC_SCOPED_MODELS` en la misma migración y sus índices empiezan por `cli_id`. Los movimientos apuntan al producto con FK compuesta `(cli_id, prd_id)` y al registro clínico con `(cli_id, clr_id)`, para que nunca crucen de clínica. Los lotes y las líneas heredan la clínica de su padre. La suite de aislamiento cubre los endpoints nuevos. Una clínica nueva empieza con el inventario vacío.
 
-### Decisiones por defecto que esperan a Juan
+### Decisiones tomadas con Juan
 
-Valores propuestos para que Juan los apruebe o los cambie. Cambiar uno cambia la decisión indicada.
+Propuestas como valores por defecto y aprobadas por Juan el 2026-12-23.
 
-| # | Pregunta | Valor por defecto | Decisión |
+| # | Pregunta | Decisión aprobada | Decisión |
 | --- | --- | --- | --- |
 | 1 | Dónde vive el inventario | Área nueva `inventory`, prefijo `/api/inventory/` | 1 |
 | 2 | Tipos de producto | Medicamento, vacuna, insumo médico y producto de venta | 2 |
@@ -133,7 +133,7 @@ Lecturas más rápidas, pero es la copia de una suma que ADR-0004 prohíbe: anul
 
 ### Descontar la vacuna al registrarla abierta
 
-Más fiel al momento físico, pero cada edición o anulación del borrador movería el inventario. Se descarta por defecto (decisión 8).
+Más fiel al momento físico, pero cada edición o anulación del borrador movería el inventario. Se descarta (decisión 8).
 
 ### Descontar al recetar
 
@@ -141,7 +141,7 @@ Descontaría medicamentos que el propietario compra en otra farmacia.
 
 ### Permitir stock negativo con alerta
 
-No bloquea a nadie, pero el número deja de servir. Se descarta por defecto; el lote obligatorio y el 409 al cerrar obligan a registrar la entrada que falta.
+No bloquea a nadie, pero el número deja de servir. Se descarta; el lote obligatorio y el 409 al cerrar obligan a registrar la entrada que falta.
 
 ### Catálogo común de productos de la plataforma
 
@@ -280,7 +280,7 @@ Movimientos y líneas de entrada no se editan ni se borran. Un producto con movi
 ## Riesgos
 
 - **Inventario inicial:** una clínica que empieza tiene que cargar lo que ya tiene. Se hace con una entrada (proveedor "Inventario inicial") o con ajustes; una carga masiva desde Excel queda en las brechas.
-- **Bloqueo al cerrar vacunas** si el inventario no está al día (valor por defecto 8). Si molesta en la práctica, se cambia a permitir el lote escrito.
+- **Bloqueo al cerrar vacunas** si el inventario no está al día (decisión aprobada 8). Si molesta en la práctica, se cambia a permitir el lote escrito.
 - **Medicamentos de control especial:** en Colombia llevan un libro oficial que este módulo no reemplaza. Pendiente de validación, como en [ADR-0012](0012-prescriptions.md).
 
 ## Impacto técnico
@@ -325,13 +325,13 @@ No aplica: sin dependencias nuevas ni tareas programadas.
 
 ## Plan de implementación
 
-Fase 9 de [`docs/plan-v1.md`](../../docs/plan-v1.md), una vez aprobado este ADR. El desglose irá en `0016-inventory/<fecha>-alta/desglose.md`.
+Fase 9 de [`docs/plan-v1.md`](../../docs/plan-v1.md). El desglose irá en `0016-inventory/<fecha>-alta/desglose.md`.
 
 ## Cambios
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
-| — | Alta: inventario | — | Pendiente de aprobación |
+| — | Alta: inventario | — | Por implementar |
 
 ## ADR relacionados
 
