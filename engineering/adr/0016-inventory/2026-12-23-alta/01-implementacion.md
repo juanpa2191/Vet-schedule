@@ -26,9 +26,9 @@ Están en ADR-0016, "Aclaraciones de la implementación": sin tabla de líneas (
 
 - **Servidor:** lint sin avisos; 41 suites y 305 tests unitarios (antes 37 y 268).
 - **Aislamiento:** `npm run test:isolation` contra MySQL 8.4, 244 tests (antes 201): listados, detalle, escrituras con ids ajenos y referencias cruzadas de productos, lotes, entradas y movimientos, en las dos direcciones. Sin fugas.
-- **Cliente:** lint sin avisos, 35 archivos y 114 tests (antes 32 y 103), build correcto.
+- **Cliente:** lint sin avisos, 36 archivos y 115 tests (antes 32 y 103), build correcto.
 - **En vivo por la API** (MySQL 8.4 en docker): entrada de tres líneas y reintento con la misma clave (misma entrada); vacuna con productos que exige el lote, cierre que descuenta, corrección que mueve la dosis y anulación que la devuelve; salida mayor que el stock (409); salida de "1,5"; ajuste sin motivo (400); anular una entrada ya consumida (409); 5 salidas simultáneas sobre 3 disponibles: 3 aceptadas, 2 rechazadas y el lote en 0.
-- **Navegador:** el recorrido de Playwright corre en el CI (`E2E · navegador`).
+- **Navegador:** el recorrido de Playwright en el CI (`E2E · navegador`) pasa completo, 28 pruebas (antes 22). En su primera corrida encontró que el precio de venta vacío dejaba el diálogo de producto inválido; quedó corregido con su prueba.
 
 ## Pendiente
 
