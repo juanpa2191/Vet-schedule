@@ -97,7 +97,12 @@ test('cobra desde la ficha de la mascota la consulta cerrada y el producto, en e
 
   const payment = dialog(page, 'Cobrar venta');
   await expect(payment).toBeVisible();
-  await field(payment, 'Valor').fill('100000');
+  const amount = field(payment, 'Valor');
+  await expect(amount).toHaveValue('75.000,00');
+  // Al enfocarlo, el importe cambia de "75.000,00" a "75000,00" para editarlo: se enfoca primero para
+  // que fill reemplace el texto ya editable y no lo agregue al final.
+  await amount.click();
+  await amount.fill('100000');
   await expect(payment.getByText('Cambio: $ 25.000,00')).toBeVisible();
   await shot(page, '83-a-admin-cobrar-venta');
   await payment.getByRole('button', { name: 'Cobrar', exact: true }).click();
