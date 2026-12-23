@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Propuesto` el 2026-12-23. Espera la aprobación de Juan de los valores por defecto de "Decisiones por aprobar" y sus respuestas a "Decisiones que solo toma Juan".
+`Aceptado` el 2026-12-23 (por implementar): Juan lo aprobó con los quince valores de "Decisiones tomadas con Juan" ("Aprobar así", 2026-12-23). Siguen abiertas las preguntas de "Decisiones que solo toma Juan" (proveedor, modelo comercial, cuentas), que solo bloquean el adaptador real.
 
 ## Fecha
 
@@ -125,11 +125,11 @@ El inventario dejó dos puntos esperando este ADR: la entrega al propietario com
 
 16. **Varias clínicas** ([ADR-0015](0015-multiClinic.md), decisión 8): `tbl_services`, `tbl_sales`, `tbl_cash_sessions`, `tbl_invoice_resolutions`, `tbl_electronic_documents`, `tbl_credit_notes` y `tbl_billing_settings` llevan `cli_id NOT NULL`, entran en `CLINIC_SCOPED_MODELS` en la misma migración y sus índices empiezan por `cli_id`. Las líneas, pagos y movimientos de caja heredan la clínica de su padre. Las FK a propietario, mascota, producto, atención y venta son compuestas con `cli_id`. Cada clínica factura con su NIT y su resolución. La suite de aislamiento cubre los endpoints nuevos. La plataforma no ve ventas.
 
-### Decisiones por aprobar
+### Decisiones tomadas con Juan
 
-Valores por defecto propuestos; Juan los aprueba o los cambia.
+Propuestas como valores por defecto y aprobadas por Juan el 2026-12-23. Incluyen la dependencia `node-cron` (valor 11).
 
-| # | Pregunta | Valor por defecto | Decisión |
+| # | Pregunta | Decisión aprobada | Decisión |
 | --- | --- | --- | --- |
 | 1 | Dónde vive | Área nueva `billing` (`/api/billing/`); servicios cobrables en `admin/services` | 1, 2 |
 | 2 | Precios | Precio final con IVA incluido; IVA 19 %, 5 %, exento o excluido por producto y servicio, definido por el contador de la clínica | 3 |
@@ -149,7 +149,7 @@ Valores por defecto propuestos; Juan los aprueba o los cambia.
 
 ### Decisiones que solo toma Juan
 
-No bloquean aprobar el ADR ni construir la fase con el proveedor simulado; bloquean la ficha 10.25 (adaptador real) y salir a producción con facturación electrónica.
+No bloquean construir la fase con el proveedor simulado; bloquean la ficha 10.25 (adaptador real) y salir a producción con facturación electrónica.
 
 | # | Pregunta | Qué depende de la respuesta |
 | --- | --- | --- |
@@ -407,7 +407,7 @@ Migraciones: catálogo de municipios DANE; datos fiscales en `tbl_clinics` y `tb
 
 ## Plan de implementación
 
-Fase 10 de [`docs/plan-v1.md`](../../docs/plan-v1.md), con 32 fichas. Se escribe el desglose en `0017-billing/<fecha>-alta/desglose.md` una vez aprobado este ADR.
+Fase 10 de [`docs/plan-v1.md`](../../docs/plan-v1.md), con 32 fichas. Se escribe el desglose en `0017-billing/<fecha>-alta/desglose.md` antes de implementar.
 
 ## Cambios
 

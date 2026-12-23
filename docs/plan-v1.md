@@ -42,7 +42,7 @@ Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 9. **ADR y DEC base de la plantilla** (0001 a 0004, DEC-001 a DEC-041): aceptarlos como están o reemplazar alguno ([`engineering/README`](../engineering/README.md), "Cómo usar esta plantilla"). Recomiendo aceptarlos todos.
 10. **Pendiente legal** (con un abogado, no bloquea el código): tiempo de conservación de la historia clínica, supresión de datos con historia asociada (Ley 1581), validez de la firma escaneada y fórmulas de medicamentos de control especial.
 11. ~~**Inventario (ADR-0016):** aprobar o cambiar los 15 valores por defecto del ADR.~~ Juan lo aprobó tal cual el 2026-12-23 ("Aprobar así"). La fase 9 espera su visto bueno para implementarse.
-12. **Caja y facturación (ADR-0017, propuesto el 2026-12-23):** aprobar o cambiar los 15 valores por defecto del ADR, y elegir el proveedor tecnológico de factura electrónica y el modelo comercial (quién contrata y paga el proveedor). El proveedor no bloquea la fase: se construye con un proveedor simulado; sí bloquea la ficha 10.25 y salir a producción con factura electrónica.
+12. **Caja y facturación (ADR-0017):** ~~aprobar los 15 valores por defecto~~ Juan los aprobó tal cual el 2026-12-23 ("Aprobar así"). Falta elegir el proveedor tecnológico de factura electrónica y el modelo comercial (quién contrata y paga el proveedor). El proveedor no bloquea la fase: se construye con un proveedor simulado; sí bloquea la ficha 10.25 y salir a producción con factura electrónica.
 
 ## 4. Fases
 
@@ -164,9 +164,9 @@ Hecho: migraciones `0027` y `0028`, área `inventory` (productos, lotes, entrada
 
 Orden: 9.1 → 9.5, luego 9.6 → 9.14 en el servidor, después el cliente. 9.20 crece con cada ficha del servidor.
 
-### Fase 10: caja y facturación (ADR-0017, nivel 3 con operaciones de nivel 4) — propuesta
+### Fase 10: caja y facturación (ADR-0017, nivel 3 con operaciones de nivel 4) — ADR aceptado, por implementar
 
-Borrador del desglose, con los valores por defecto del ADR (área `billing`, precio con IVA incluido, venta abierta → pagada, turno de caja por usuario con arqueo, recibo interno o factura electrónica por un proveedor con API detrás de un adaptador, envío después del commit con reintento, nota crédito). Se completa en `engineering/adr/0017-billing/<fecha>-alta/desglose.md` cuando Juan apruebe el ADR.
+Borrador del desglose, con los valores por defecto del ADR (área `billing`, precio con IVA incluido, venta abierta → pagada, turno de caja por usuario con arqueo, recibo interno o factura electrónica por un proveedor con API detrás de un adaptador, envío después del commit con reintento, nota crédito). Juan aprobó el ADR el 2026-12-23; se completa en `engineering/adr/0017-billing/<fecha>-alta/desglose.md` antes de implementar, cuando Juan dé el visto bueno a la fase.
 
 | # | Ficha | Capa |
 | --- | --- | --- |

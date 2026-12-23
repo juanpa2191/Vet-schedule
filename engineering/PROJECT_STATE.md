@@ -68,13 +68,14 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Estado | ADR |
 | --- | --- |
 | Aceptado (base de la plantilla, pendiente de confirmar al adoptar) | ADR-0001 (salvo recuperación por correo y MFA), ADR-0002, ADR-0003, ADR-0004 |
+| Aceptado (por implementar) | ADR-0017 (caja y facturación) |
 | Aceptado e implementado | ADR-0005 (clínica y personal), ADR-0006 (catálogos), ADR-0007 (propietarios), ADR-0008 (mascotas), ADR-0009 (base de la historia clínica), ADR-0010 (consulta), ADR-0011 (vacunación), ADR-0012 (fórmula médica), ADR-0013 (agenda), ADR-0014 (UUID), ADR-0015 (varias clínicas), ADR-0016 (inventario) |
 
 ## Pendiente de decidir
 
 | Tema | Por qué importa |
 | --- | --- |
-| Caja y facturación ([ADR-0017](adr/0017-billing.md), propuesto): los 15 valores por defecto, el proveedor tecnológico de factura electrónica y quién lo contrata | Bloquea la fase 10 ([`docs/plan-v1.md`](../docs/plan-v1.md)); el proveedor solo bloquea el adaptador real |
+| Caja y facturación ([ADR-0017](adr/0017-billing.md), aceptado el 2026-12-23): el proveedor tecnológico de factura electrónica y quién lo contrata y paga | Bloquea el adaptador real (ficha 10.25) y salir a producción con factura electrónica; la fase 10 se construye con un proveedor simulado |
 | Catálogos de código (estados, páginas, permisos) con ids enteros o UUID | Quedaron enteros (ADR-0014, decisión 5) |
 | Matriz de permisos por rol | Por defecto la de ADR-0005; cada fase la aplica a su módulo |
 | Uno o varios propietarios por mascota | Recomendado: uno (ADR-0008) |
