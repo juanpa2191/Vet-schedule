@@ -188,6 +188,7 @@ Fase 4 de [`docs/plan-v1.md`](../../docs/plan-v1.md), antes que cualquier tipo d
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
 | 2026-12-19 | Alta: registro base, historial, anulación, historia de la mascota y registros abiertos | [`0009-clinicalRecords/2026-12-19-alta/`](0009-clinicalRecords/2026-12-19-alta/01-implementacion.md) | Terminado (verificado en vivo por la API; sin prueba en navegador) |
+| 2026-12-24 | Historial de cambios legible: nombres y fechas en vez de ids (fase 11, bloque A) | [`0009-clinicalRecords/2026-12-24-historial-legible/`](0009-clinicalRecords/2026-12-24-historial-legible/propuesta.md) | Propuesto |
 
 ## ADR relacionados
 

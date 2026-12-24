@@ -74,6 +74,7 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Tema | Por qué importa |
 | --- | --- |
 | Caja y facturación ([ADR-0017](adr/0017-billing.md), implementado el 2026-12-23 con el proveedor simulado): el proveedor tecnológico de factura electrónica y quién lo contrata y paga | Bloquea el adaptador real (ficha 10.25) y salir a producción con factura electrónica |
+| Fase 11 ([ADR-0018](adr/0018-reminders.md) recordatorios, [ADR-0019](adr/0019-schedules.md) horarios, historial legible y carga desde Excel, propuestos el 2026-12-24): los valores por defecto, la dependencia `exceljs` y, para los recordatorios, canal, proveedor y quién paga | Bloquea implementar la fase 11; el canal real solo bloquea la ficha 11.27 |
 | Catálogos de código (estados, páginas, permisos) con ids enteros o UUID | Quedaron enteros (ADR-0014, decisión 5) |
 | Matriz de permisos por rol | Por defecto la de ADR-0005; cada fase la aplica a su módulo |
 | Uno o varios propietarios por mascota | Recomendado: uno (ADR-0008) |

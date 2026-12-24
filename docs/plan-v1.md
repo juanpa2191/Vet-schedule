@@ -43,6 +43,7 @@ Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 10. **Pendiente legal** (con un abogado, no bloquea el código): tiempo de conservación de la historia clínica, supresión de datos con historia asociada (Ley 1581), validez de la firma escaneada y fórmulas de medicamentos de control especial.
 11. ~~**Inventario (ADR-0016):** aprobar o cambiar los 15 valores por defecto del ADR.~~ Juan lo aprobó tal cual el 2026-12-23 ("Aprobar así"). La fase 9 espera su visto bueno para implementarse.
 12. **Caja y facturación (ADR-0017):** ~~aprobar los 15 valores por defecto~~ Juan los aprobó tal cual el 2026-12-23 ("Aprobar así"). Falta elegir el proveedor tecnológico de factura electrónica y el modelo comercial (quién contrata y paga el proveedor). El proveedor no bloquea la fase: se construye con un proveedor simulado; sí bloquea la ficha 10.25 y salir a producción con factura electrónica.
+13. **Fase 11 (2026-12-24):** aprobar los valores por defecto de [ADR-0018](../engineering/adr/0018-reminders.md) (recordatorios), [ADR-0019](../engineering/adr/0019-schedules.md) (horario de atención y disponibilidad) y de las propuestas de [historial legible](../engineering/adr/0009-clinicalRecords/2026-12-24-historial-legible/propuesta.md) y de [carga desde Excel](../engineering/adr/0016-inventory/2026-12-24-carga-excel/propuesta.md), con la dependencia `exceljs`. Abierto en los recordatorios: el canal (correo, WhatsApp o los dos), el proveedor y quién paga y a nombre de quién envía (preguntas A, B y C de ADR-0018). No bloquean la fase: se construye con un canal simulado; sí bloquean la ficha 11.27 y salir a producción con recordatorios.
 
 ## 4. Fases
 
@@ -205,9 +206,66 @@ Desglose con los valores del ADR (área `billing`, precio con IVA incluido, vent
 
 Orden: 10.1 → 10.10, luego el servidor (10.11 → 10.24), después el cliente (10.26 → 10.30). 10.25 entra cuando Juan elija el proveedor; hasta entonces todo corre con el simulado. 10.31 crece con cada ficha del servidor.
 
+### Fase 11: recordatorios, historial legible, horarios y carga desde Excel (ADR-0018, ADR-0019 y dos cambios) — propuesta el 2026-12-24
+
+Sale de la revisión de faltantes por módulo del 2026-12-24: lo primero de cada lista. Juan pidió armar el plan ("Sí, arma el plan", 2026-12-24). Se implementa cuando apruebe la decisión 13. Cuatro bloques en este orden, del más chico al más grande; cada bloque termina con lint, tests, aislamiento y e2e en verde.
+
+**Bloque A: historial de cambios legible** ([propuesta](../engineering/adr/0009-clinicalRecords/2026-12-24-historial-legible/propuesta.md), sin BD).
+
+| # | Ficha | Capa |
+| --- | --- | --- |
+| 11.1 | `common/services/auditDisplay.service.js` con `describeChanges` (nombres de mascota, veterinario, vacuna, lote y consulta; tipo de fecha) y sus tests | Servidor |
+| 11.2 | Usarla en `getClinicalRecord`; test del service | Servidor |
+| 11.3 | `changeValue` con el texto del servidor y `fDateTime` / `fDateOnly` según el tipo; test | Cliente |
+| 11.4 | Prueba e2e del historial legible; cerrar la deuda; `REUSE_CATALOG` | Tests + docs |
+
+**Bloque B: horario de atención y disponibilidad** ([ADR-0019](../engineering/adr/0019-schedules.md)).
+
+| # | Ficha | Capa |
+| --- | --- | --- |
+| 11.5 | Migración: `tbl_clinic_hours`, `tbl_clinic_closures`, `tbl_vet_hours`, `tbl_vet_absences`, `apt_outside_hours`; modelos en `CLINIC_SCOPED_MODELS`; permisos 307 y 320–329 en los perfiles de cada clínica; ampliar DEC-043 (prefijos `chr`, `ccl`, `vhr`, `vab`; rango 320–329); `db pull` | BD |
+| 11.6 | `schedulesTerms.js`: tramos sin cruces, si una cita cabe, huecos en pasos de 15 minutos, conversión a la hora local; sin BD | Servidor |
+| 11.7 | `clinical/schedules`: horario semanal y cierres de la clínica (bloqueo `CLINICA`) | Servidor |
+| 11.8 | `clinical/schedules`: horario y ausencias de un veterinario (bloqueo `USUARIO`; propio u otro según permiso); citas que quedan fuera | Servidor |
+| 11.9 | `assertWithinSchedule` en agendar, reprogramar y cerrar consulta con control; marca "fuera de horario"; `list_free_slots` | Servidor |
+| 11.10 | Pantalla Horarios | Cliente |
+| 11.11 | Calendario con horas cerradas y ausencias sombreadas; huecos sugeridos y casilla "Fuera de horario" en el diálogo de la cita | Cliente |
+| 11.12 | Aislamiento de los endpoints nuevos; recorrido e2e de horarios | Tests + CI |
+
+**Bloque C: carga inicial del inventario desde Excel** ([propuesta](../engineering/adr/0016-inventory/2026-12-24-carga-excel/propuesta.md)).
+
+| # | Ficha | Capa |
+| --- | --- | --- |
+| 11.13 | Instalar `exceljs` en el servidor (si Juan la aprueba); migración del permiso 415 | Servidor + BD |
+| 11.14 | Alta de entrada que acepta un `tx` (sin cambio de comportamiento) | Servidor |
+| 11.15 | Plantilla descargable | Servidor |
+| 11.16 | Lectura y validación por fila (`inventoryImportTerms.js`, sin BD) | Servidor |
+| 11.17 | Vista previa y confirmación con idempotencia | Servidor |
+| 11.18 | Diálogo "Cargar desde Excel" en Entradas | Cliente |
+| 11.19 | Aislamiento y recorrido e2e de la carga | Tests + CI |
+
+**Bloque D: recordatorios al propietario** ([ADR-0018](../engineering/adr/0018-reminders.md)), con el canal simulado.
+
+| # | Ficha | Capa |
+| --- | --- | --- |
+| 11.20 | Migración: `tbl_reminder_settings`, `tbl_reminders` (con su `UNIQUE`); modelos en `CLINIC_SCOPED_MODELS`; permisos 310–319; ampliar DEC-043 (prefijos `rem`, `rst`; rango 310–319); `MESSAGING_SECRETS_KEY` en `.env.template` y en el aprovisionador; `db pull` | BD + servidor |
+| 11.21 | `remindersTerms.js`: qué avisos vencen, ventana de envío, canal según el consentimiento, textos con variables; sin BD | Servidor |
+| 11.22 | Puerto `channels.js` y `simulatedChannel.js` (acepta, rechaza o falla según las credenciales de prueba) | Servidor |
+| 11.23 | Configuración: leer y guardar, credenciales cifradas, prueba de envío | Servidor |
+| 11.24 | Crear los avisos vencidos de una clínica y enviarlos después del commit, con hasta 3 intentos | Servidor |
+| 11.25 | Tarea `reminders-dispatch` cada 15 minutos (`CRON_REMINDERS`) | Servidor |
+| 11.26 | Cancelar el aviso pendiente al reprogramar, cancelar o atender una cita; listado, reenviar y no enviar | Servidor |
+| 11.27 | Adaptadores reales del canal y el proveedor elegidos (espera las preguntas A, B y C de ADR-0018) | Servidor |
+| 11.28 | Pantalla Recordatorios y sección de configuración en la clínica | Cliente |
+| 11.29 | Estado del aviso en el detalle de la cita y en la ficha de la mascota; fallidos en el inicio | Cliente |
+| 11.30 | Aislamiento de los endpoints nuevos; recorrido e2e con el canal simulado | Tests + CI |
+| 11.31 | Documentación: invariantes DOM-27 a DOM-29, `ARCHITECTURE` (integración y tarea nuevas), `PROJECT_STATE`, ADR-0018 y ADR-0019 a *Aceptado*, carpetas de los cambios | Docs |
+
+Orden: A → B → C → D. 11.27 entra cuando Juan elija canal y proveedor; hasta entonces todo corre con el simulado. Las fichas de aislamiento crecen con cada ficha del servidor de su bloque.
+
 ### Después de la v1
 
-Desparasitación y otros tipos de registro, carnet de vacunas en PDF, recordatorios por WhatsApp, SMS o correo (los datos ya quedan guardados), adjuntos, informes y exportables, hospitalización.
+Desparasitación y otros tipos de registro, carnet de vacunas en PDF, recordatorios por SMS y confirmación de citas respondiendo el mensaje, adjuntos, informes y exportables, hospitalización.
 
 ## 5. Cómo se programa cada fase
 
