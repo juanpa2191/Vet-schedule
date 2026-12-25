@@ -222,6 +222,7 @@ const DETAILS = [
   { name: "recibo de caja en PDF", call: (c, X) => c.get("/billing/sales/get_receipt_pdf", { salId: X.salId }), ownStatus: 200 },
   { name: "turno de caja", call: (c, X) => c.get("/billing/cashSessions/get_cash_session", { cshId: X.cshId }) },
   { name: "PDF del turno de caja", call: (c, X) => c.get("/billing/cashSessions/get_cash_session_pdf", { cshId: X.cshId }), ownStatus: 200 },
+  { name: "carnet de vacunas en PDF", call: (c, X) => c.get("/clinical/vaccinations/get_vaccination_card_pdf", { petId: X.petId }), ownStatus: 200 },
   { name: "usuario veterinario", call: (c, X) => c.get("/security/users/get_user", { useId: X.vetUseId }) },
   { name: "usuario administrador", call: (c, X) => c.get("/security/users/get_user", { useId: X.adminUseId }) },
   { name: "firma del usuario", call: (c, X) => c.get("/security/users/get_user_signature", { useId: X.vetUseId }) },

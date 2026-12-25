@@ -282,7 +282,7 @@ Juan pidió armarla ("Arma la fase 12", 2026-12-25) sobre la propuesta de lo que
 | 12.7 | Diálogo de desparasitación y sección en la ficha de la mascota; tipo nuevo en la cita y en servicios | Cliente |
 | 12.8 | Aislamiento de los endpoints nuevos; recorrido e2e (registrar, cerrar con lote, recordatorio simulado) | Tests + CI |
 
-**Bloque B: carnet de vacunas y desparasitación en PDF** ([propuesta](../engineering/adr/0011-vaccinations/2026-12-25-carnet-pdf/propuesta.md)).
+**Bloque B: carnet de vacunas y desparasitación en PDF** ([propuesta](../engineering/adr/0011-vaccinations/2026-12-25-carnet-pdf/propuesta.md)) — terminado el 2026-12-25. Reporte en [`engineering/adr/0011-vaccinations/2026-12-25-carnet-pdf/`](../engineering/adr/0011-vaccinations/2026-12-25-carnet-pdf/01-implementacion.md).
 
 | # | Ficha | Capa |
 | --- | --- | --- |

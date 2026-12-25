@@ -82,9 +82,10 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 
 | Nombre | Dónde | Para qué | Cómo se usa |
 | --- | --- | --- | --- |
-| `renderPrescriptionPdf` | `common/services/pdf.service.js` | Fórmula médica en PDF con `pdfkit`: solo presenta lo que el módulo arma (sin BD ni cálculos) y devuelve el `Buffer`. El carnet de vacunas y `export.service.js` (DEC-027) se suman aquí con la misma forma | `const buffer = await renderPrescriptionPdf({ clinic, number, owner, pet, items, vet, signature, timezone })`; el controller responde `application/pdf` |
+| `renderPrescriptionPdf` | `common/services/pdf.service.js` | Fórmula médica en PDF con `pdfkit`: solo presenta lo que el módulo arma (sin BD ni cálculos) y devuelve el `Buffer`. El carnet de vacunas ya está aquí (`renderVaccinationCardPdf`); `export.service.js` (DEC-027) se suma con la misma forma | `const buffer = await renderPrescriptionPdf({ clinic, number, owner, pet, items, vet, signature, timezone })`; el controller responde `application/pdf` |
 | `renderReceiptPdf` | `common/services/pdf.service.js` | Recibo de caja (o soporte de la factura con su CUFE) de una venta pagada ([ADR-0017](adr/0017-billing.md)) | `renderReceiptPdf({ clinic, timezone, number, title, paidAt, buyer, pet, lines, subtotal, vatTotal, total, payments, change, notes, cashierName, cufe })` en `billing/sales` |
 | `renderCashClosePdf` | `common/services/pdf.service.js` | Cierre (o corte parcial) de un turno de caja con el arqueo | `renderCashClosePdf({ clinic, timezone, session })` en `billing/cashSessions` |
+| `renderVaccinationCardPdf` | `common/services/pdf.service.js` | Carnet de vacunas y desparasitación ([ADR-0011](adr/0011-vaccinations.md), decisión 6): clínica, mascota (con `photo` opcional, un `Buffer` PNG o JPEG), propietario con nombre y teléfono, y dos tablas que repiten su encabezado en cada página ("Sin registros" si están vacías); pie con "Generado el … por …" y el número de página. Las fechas sin hora llegan como `"AAAA-MM-DD"` | `renderVaccinationCardPdf({ clinic, timezone, generatedAt, generatedBy, pet, owner, photo, vaccinations, dewormings })` en `clinical/vaccinations` |
 
 ### Dinero e impuestos (DEC-024, ADR-0017)
 

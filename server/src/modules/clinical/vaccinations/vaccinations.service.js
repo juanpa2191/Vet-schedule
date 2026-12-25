@@ -7,10 +7,11 @@
 // del inventario; al cerrar se descuenta una unidad (bloqueo del PRODUCTO) y anular o corregir el lote
 // la devuelve.
 import { prisma } from "../../../common/configs/prismaClient.js";
-import { ACTIVE_STATUS } from "../../../common/constants/status.constants.js";
+import { ACTIVE_STATUS, DELETED_STATUS } from "../../../common/constants/status.constants.js";
 import { withLockedTransaction } from "../../../common/services/transaction.service.js";
 import { runIdempotent } from "../../../common/services/idempotency.service.js";
 import { AUDIT_ENTITIES, AUDIT_OPERATIONS, writeAudit } from "../../../common/services/audit.service.js";
+import { renderVaccinationCardPdf } from "../../../common/services/pdf.service.js";
 import { dateOnlyToDate, todayInTimezone, toDateOnly } from "../../../common/utils/date.utils.js";
 import { USER_NAME_SELECT, userFullName } from "../../../common/utils/user.utils.js";
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
@@ -26,7 +27,7 @@ import {
 import { dateProblem, suggestedNextDose, VACCINATION_FIELDS, vaccineFitsSpecies } from "./vaccinationsTerms.js";
 import { findLotWithProduct, getVaccineLots, lotStocks, vaccineHasProducts } from "../../inventory/products/products.service.js";
 import { registerVaccinationExit, reverseVaccinationExits } from "../../inventory/stockMovements/stockMovements.service.js";
-import { PRODUCT_TYPES } from "../../inventory/products/productsTerms.js";
+import { PRODUCT_TYPES, UNIT_PLURALS } from "../../inventory/products/productsTerms.js";
 import { toDecimal } from "../../inventory/stockMovements/stockMovementsTerms.js";
 
 const NOT_FOUND = "No se encontró la vacunación.";
@@ -300,4 +301,135 @@ export const getPetVaccinations = async (petId, ctx) => {
       nextDoseDate: vaccination.nextDoseDate,
     };
   });
+};
+
+const PET_NOT_FOUND = "No se encontró la mascota.";
+
+const CARD_PET_SELECT = Object.freeze({
+  pet_name: true,
+  pet_record_number: true,
+  pet_species_other: true,
+  pet_breed_other: true,
+  pet_sex: true,
+  pet_color: true,
+  pet_birth_date: true,
+  pet_birth_date_estimated: true,
+  pet_microchip: true,
+  pet_deceased_at: true,
+  tbl_species: { select: { spe_name: true } },
+  tbl_breeds: { select: { bre_name: true } },
+  tbl_owners: { select: { own_name: true, own_mobile: true } },
+});
+
+const CARD_RECORD_SELECT = Object.freeze({
+  clr_id: true,
+  clr_type: true,
+  clr_attended_at: true,
+  vet_user: { select: { use_name: true, use_lastname: true, use_professional_card: true } },
+  tbl_vaccinations: { include: { tbl_vaccines: { select: { vcn_name: true } } } },
+  tbl_dewormings: { include: { tbl_product_lots: { select: { tbl_products: { select: { prd_name: true, prd_unit: true } } } } } },
+  tbl_clinical_record_history: { where: { crh_action: "CORRECT" }, select: { crh_create_at: true }, orderBy: { crh_create_at: "desc" }, take: 1 },
+});
+
+/** Nombre del archivo: "carnet-12-toby.pdf", sin tildes ni caracteres que rompan el encabezado. */
+export const vaccinationCardFileName = (recordNumber, petName) => {
+  const slug = String(petName ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]/)
+    .filter(Boolean)
+    .join("-")
+    .slice(0, 40);
+  const name = slug.endsWith("-") ? slug.slice(0, -1) : slug;
+  return `carnet-${recordNumber}-${name || "mascota"}.pdf`;
+};
+
+/** Dosis de la desparasitación: la indicada o, si no hay, la cantidad del inventario con su unidad. */
+const dewormingDose = (deworming) => {
+  if (deworming.dwm_dose) return deworming.dwm_dose;
+  if (deworming.dwm_quantity === null || deworming.dwm_quantity === undefined) return null;
+  const unit = deworming.tbl_product_lots?.tbl_products?.prd_unit;
+  return [toDecimal(deworming.dwm_quantity).toString(), UNIT_PLURALS[unit] ?? null].filter(Boolean).join(" ");
+};
+
+const cardRow = (record) => ({
+  attendedAt: record.clr_attended_at,
+  correctedAt: record.tbl_clinical_record_history[0]?.crh_create_at ?? null,
+  vetName: userFullName(record.vet_user),
+  professionalCard: record.vet_user?.use_professional_card ?? null,
+});
+
+/**
+ * Carnet de vacunas y desparasitación en PDF (ADR-0011, decisión 6; propuesta del carnet): las vacunas y
+ * las desparasitaciones CERRADAS de la mascota (sin abiertas, que no están firmadas, ni anuladas), de la
+ * más reciente a la más antigua, con "corregida el …". De lectura, fuera de toda transacción; no se guarda.
+ * Una mascota de otra clínica, o eliminada, responde 404.
+ */
+export const getVaccinationCardPdf = async (petId, ctx) => {
+  const pet = await prisma.tbl_pets.findFirst({ where: { pet_id: petId, cli_id: ctx.cliId, sta_id: { not: DELETED_STATUS } }, select: CARD_PET_SELECT });
+  if (!pet) throw notFound(PET_NOT_FOUND);
+  const [clinic, user, records] = await Promise.all([
+    prisma.tbl_clinics.findUnique({ where: { cli_id: ctx.cliId }, select: { cli_name: true, cli_tax_id: true, cli_address: true, cli_city: true, cli_phone: true, cli_email: true, cli_timezone: true } }),
+    prisma.tbl_users.findUnique({ where: { use_id: ctx.useId }, select: USER_NAME_SELECT.select }),
+    prisma.tbl_clinical_records.findMany({
+      where: {
+        cli_id: ctx.cliId,
+        pet_id: petId,
+        clr_type: { in: [RECORD_TYPES.VACCINATION, RECORD_TYPES.DEWORMING] },
+        clr_state: RECORD_STATES.CLOSED,
+      },
+      select: CARD_RECORD_SELECT,
+      orderBy: [{ clr_attended_at: "desc" }, { clr_id: "desc" }],
+    }),
+  ]);
+  const vaccinations = records
+    .filter((record) => record.clr_type === RECORD_TYPES.VACCINATION && record.tbl_vaccinations)
+    .map((record) => {
+      const vaccination = record.tbl_vaccinations;
+      return {
+        ...cardRow(record),
+        vaccine: vaccination.tbl_vaccines?.vcn_name ?? vaccination.vac_vaccine_other ?? null,
+        laboratory: vaccination.vac_laboratory,
+        lot: vaccination.vac_lot,
+        nextDoseDate: toDateOnly(vaccination.vac_next_dose_date),
+      };
+    });
+  const dewormings = records
+    .filter((record) => record.clr_type === RECORD_TYPES.DEWORMING && record.tbl_dewormings)
+    .map((record) => {
+      const deworming = record.tbl_dewormings;
+      return {
+        ...cardRow(record),
+        type: deworming.dwm_type,
+        product: deworming.tbl_product_lots?.tbl_products?.prd_name ?? deworming.dwm_product_other ?? null,
+        dose: dewormingDose(deworming),
+        nextDate: toDateOnly(deworming.dwm_next_date),
+      };
+    });
+  const buffer = await renderVaccinationCardPdf({
+    clinic: { name: clinic.cli_name, taxId: clinic.cli_tax_id, address: clinic.cli_address, city: clinic.cli_city, phone: clinic.cli_phone, email: clinic.cli_email },
+    timezone: clinic.cli_timezone,
+    generatedAt: new Date(),
+    generatedBy: userFullName(user),
+    pet: {
+      name: pet.pet_name,
+      recordNumber: pet.pet_record_number,
+      species: pet.tbl_species?.spe_name ?? pet.pet_species_other ?? null,
+      breed: pet.tbl_breeds?.bre_name ?? pet.pet_breed_other ?? null,
+      sex: pet.pet_sex,
+      color: pet.pet_color,
+      birthDate: toDateOnly(pet.pet_birth_date),
+      birthDateEstimated: pet.pet_birth_date_estimated,
+      microchip: pet.pet_microchip,
+      deceasedAt: toDateOnly(pet.pet_deceased_at),
+    },
+    // Solo nombre y teléfono del propietario: el carnet sale de la clínica (sin documento ni dirección).
+    owner: { name: pet.tbl_owners.own_name, phone: pet.tbl_owners.own_mobile },
+    // La foto de la mascota llega con los adjuntos (ADR-0020, fase 12, bloque D).
+    photo: null,
+    vaccinations,
+    dewormings,
+  });
+  return { buffer, fileName: vaccinationCardFileName(pet.pet_record_number, pet.pet_name) };
 };

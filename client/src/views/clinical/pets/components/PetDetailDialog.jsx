@@ -1,6 +1,6 @@
 // Ficha de la mascota (ADR-0008): datos, propietario, edad calculada por el servidor y la historia
 // clínica (ADR-0009) con sus registros nuevos (consulta, vacuna, desparasitación, fórmula), el carnet de
-// vacunas (ADR-0011), las desparasitaciones (ADR-0021) y las próximas citas (ADR-0013). Con permiso se registra, corrige o quita el fallecimiento.
+// vacunas (ADR-0011) con su descarga en PDF, las desparasitaciones (ADR-0021) y las próximas citas (ADR-0013). Con permiso se registra, corrige o quita el fallecimiento.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -16,6 +16,7 @@ import ConsultationDialog from 'views/clinical/consultations/components/Consulta
 import WeightCurve from 'views/clinical/consultations/components/WeightCurve';
 import VaccinationCard from 'views/clinical/vaccinations/components/VaccinationCard';
 import VaccinationDialog from 'views/clinical/vaccinations/components/VaccinationDialog';
+import VaccinationCardPdfButton from 'views/clinical/vaccinations/components/VaccinationCardPdfButton';
 import DewormingCard from 'views/clinical/dewormings/components/DewormingCard';
 import DewormingDialog from 'views/clinical/dewormings/components/DewormingDialog';
 import PrescriptionDialog from 'views/clinical/prescriptions/components/PrescriptionDialog';
@@ -189,7 +190,7 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
               <ClinicalHistory petId={pet.petId} reloadKey={historyKey} onChanged={reloadHistory} />
             </SubCard>
           )}
-          {canDo('clinical.vaccinations.view') && <VaccinationCard petId={pet.petId} reloadKey={historyKey} />}
+          {canDo('clinical.vaccinations.view') && <VaccinationCard petId={pet.petId} reloadKey={historyKey} action={<VaccinationCardPdfButton pet={pet} />} />}
           {canDo('clinical.dewormings.view') && <DewormingCard petId={pet.petId} reloadKey={historyKey} />}
           {canDo('clinical.pets.deceased') && (
             <SubCard title="Fallecimiento">

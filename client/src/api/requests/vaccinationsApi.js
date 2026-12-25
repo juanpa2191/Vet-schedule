@@ -18,3 +18,6 @@ export const getPetVaccinationsAPI = (petId) => httpCliente.get(`${BASE}/get_pet
 /** Lotes del inventario para una vacuna del catálogo (ADR-0016): { required, lots }. */
 export const getVaccinationLotsAPI = (vaccineId, attendedAt) =>
   httpCliente.get(`${BASE}/get_vaccination_lots`, { params: { vaccineId, ...(attendedAt ? { attendedAt } : {}) } });
+/** Carnet de vacunas y desparasitación en PDF (ADR-0011, decisión 6): llega como Blob para descargar. */
+export const getVaccinationCardPdfAPI = (petId) =>
+  httpCliente.get(`${BASE}/get_vaccination_card_pdf`, { params: { petId }, responseType: 'blob' });

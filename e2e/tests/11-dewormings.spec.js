@@ -121,3 +121,22 @@ test('la revisión de recordatorios crea el aviso de la próxima desparasitació
   }
   await shot(page, '115-a-admin-recordatorios-desparasitacion');
 });
+
+test('la administradora descarga el carnet de vacunas y desparasitación en PDF desde la ficha', async () => {
+  await openPage(page, '/clinical/pets', 'Mascotas');
+  await rowAction(page, row(page, state.petA.name), 'Ver ficha');
+  const pet = dialog(page, new RegExp(`^${state.petA.name} · historia \\d+$`));
+  await expect(pet.getByText('Carnet de vacunas', { exact: true })).toBeVisible();
+  await shot(page, '116-a-admin-ficha-con-carnet-en-pdf');
+  const pdfResponse = page.waitForResponse((response) => response.url().includes('/get_vaccination_card_pdf'));
+  const download = page.waitForEvent('download');
+  await pet.getByRole('button', { name: 'Carnet en PDF' }).click();
+  const response = await pdfResponse;
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toContain('application/pdf');
+  expect(response.headers()['content-disposition']).toMatch(/^attachment; filename="carnet-\d+-[a-z0-9-]+\.pdf"$/);
+  expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^carnet-\d+-[a-z0-9-]+\.pdf$/);
+  await page.keyboard.press('Escape');
+});

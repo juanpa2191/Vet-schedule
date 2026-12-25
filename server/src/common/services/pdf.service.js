@@ -193,3 +193,176 @@ export const renderCashClosePdf = ({ clinic, timezone, session }) => {
   }
   return toBuffer(doc);
 };
+
+const DEWORMING_TYPE_NAMES = Object.freeze({ INTERNAL: "Interna", EXTERNAL: "Externa", BOTH: "Interna y externa" });
+const TABLE_FONT_SIZE = 8;
+const CELL_PADDING = 3;
+/** Espacio reservado al pie de cada página ("Generado el … por …" y el número de página). */
+const FOOTER_SPACE = 30;
+
+/** Fecha sin hora ("AAAA-MM-DD", como la entrega el módulo) en "19/12/2026": sin zona, no se corre de día. */
+const formatDateOnly = (value) => {
+  if (!value) return "";
+  const [year, month, day] = String(value).slice(0, 10).split("-");
+  return `${day}/${month}/${year}`;
+};
+
+const bottomLimit = (doc) => doc.page.height - MARGIN - FOOTER_SPACE;
+
+/** Alto de una fila: la celda más alta con su ancho. */
+const rowHeight = (doc, columns, cells) =>
+  Math.max(...columns.map((column, index) => doc.heightOfString(cells[index] || " ", { width: column.width - CELL_PADDING * 2 }))) + CELL_PADDING * 2;
+
+const drawRow = (doc, columns, cells, { bold = false, shaded = false } = {}) => {
+  doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(TABLE_FONT_SIZE);
+  const height = rowHeight(doc, columns, cells);
+  const top = doc.y;
+  const totalWidth = columns.reduce((sum, column) => sum + column.width, 0);
+  if (shaded) doc.rect(MARGIN, top, totalWidth, height).fillColor("#EEEEEE").fill().fillColor("black");
+  let x = MARGIN;
+  columns.forEach((column, index) => {
+    doc.text(cells[index] || "", x + CELL_PADDING, top + CELL_PADDING, { width: column.width - CELL_PADDING * 2 });
+    x += column.width;
+  });
+  doc.moveTo(MARGIN, top + height).lineTo(MARGIN + totalWidth, top + height).lineWidth(0.5).strokeColor("#BBBBBB").stroke();
+  doc.x = MARGIN;
+  doc.y = top + height;
+};
+
+/**
+ * Tabla con encabezado que se repite en cada página: antes de cada fila se mide su alto y, si no cabe
+ * sobre el pie, pasa a una página nueva con el título y el encabezado otra vez. Sin filas, "Sin registros".
+ * `columns`: [{ header, width }]; `rows`: listas de textos en el orden de las columnas.
+ */
+const drawTable = (doc, { title, columns, rows }) => {
+  const headers = columns.map((column) => column.header);
+  const heading = (continued) => {
+    label(doc, continued ? `${title} (continuación)` : title);
+    doc.moveDown(0.2);
+    drawRow(doc, columns, headers, { bold: true, shaded: true });
+  };
+  doc.font("Helvetica-Bold").fontSize(TABLE_FONT_SIZE);
+  // El título, el encabezado y la primera fila van juntos: si no caben, empiezan en la página siguiente.
+  const firstHeight = rowHeight(doc, columns, headers) + (rows[0] ? rowHeight(doc, columns, rows[0]) : 20) + 20;
+  if (doc.y + firstHeight > bottomLimit(doc)) doc.addPage();
+  heading(false);
+  if (rows.length === 0) {
+    doc.font("Helvetica").fontSize(9).fillColor(MUTED).text("Sin registros", MARGIN + CELL_PADDING, doc.y + CELL_PADDING).fillColor("black");
+    doc.x = MARGIN;
+    return;
+  }
+  for (const cells of rows) {
+    doc.font("Helvetica").fontSize(TABLE_FONT_SIZE);
+    if (doc.y + rowHeight(doc, columns, cells) > bottomLimit(doc)) {
+      doc.addPage();
+      heading(true);
+    }
+    drawRow(doc, columns, cells);
+  }
+};
+
+/** Junta en líneas las partes que existen. */
+const joinedLines = (...parts) => parts.filter(Boolean).join("\n");
+
+/** Fecha de la atención en la zona de la clínica y, si se corrigió después de cerrada, cuándo. */
+const attendedCell = (row, timezone) => joinedLines(formatDay(row.attendedAt, timezone), row.correctedAt ? `Corregida el ${formatDay(row.correctedAt, timezone)}` : null);
+
+/**
+ * Carnet de vacunas y desparasitación (ADR-0011, decisión 6; propuesta del carnet en PDF): encabezado de
+ * la clínica, datos de la mascota (con su foto si llega `photo`, un Buffer PNG o JPEG), propietario solo
+ * con nombre y teléfono, y las tablas de vacunas y de desparasitaciones cerradas en el orden en que
+ * llegan (el módulo las ordena). Sin firma escaneada: cada fila nombra a su veterinario. Pie con
+ * "Generado el … por …" en la zona de la clínica y el número de página.
+ */
+export const renderVaccinationCardPdf = (data) => {
+  const doc = new PDFDocument({ size: "LETTER", margin: MARGIN, bufferPages: true, info: { Title: `Carnet de vacunas ${data.pet.name}`, Author: data.clinic.name } });
+  const width = doc.page.width - MARGIN * 2;
+  const { pet, timezone } = data;
+
+  doc.font("Helvetica-Bold").fontSize(16).text(data.clinic.name);
+  doc.font("Helvetica").fontSize(9).fillColor(MUTED);
+  doc.text(joined(data.clinic.taxId ? `NIT ${data.clinic.taxId}` : null, data.clinic.address, data.clinic.city));
+  doc.text(joined(data.clinic.phone, data.clinic.email));
+  doc.fillColor("black").moveDown(1);
+  doc.font("Helvetica-Bold").fontSize(13).text("Carnet de vacunas y desparasitación");
+  doc.moveDown(0.8);
+
+  // Datos de la mascota; la foto, si llega, a la derecha del bloque.
+  const photoSize = 90;
+  const blockTop = doc.y;
+  const textWidth = data.photo ? width - photoSize - 12 : width;
+  label(doc, "Mascota");
+  doc.font("Helvetica-Bold").fontSize(12).text(pet.name, { width: textWidth });
+  if (pet.deceasedAt) doc.font("Helvetica").fontSize(9).fillColor(MUTED).text(`Fallecida el ${formatDateOnly(pet.deceasedAt)}`, { width: textWidth }).fillColor("black");
+  doc.font("Helvetica").fontSize(10);
+  let birth = null;
+  if (pet.birthDate) birth = `Nacimiento: ${formatDateOnly(pet.birthDate)}${pet.birthDateEstimated ? " (aprox.)" : ""}`;
+  doc.text(joined(`Historia ${pet.recordNumber}`, pet.species, pet.breed, SEX_NAMES[pet.sex] ?? null), { width: textWidth });
+  doc.text(joined(pet.color ? `Color: ${pet.color}` : null, birth, pet.microchip ? `Microchip: ${pet.microchip}` : null) || " ", { width: textWidth });
+  doc.moveDown(0.5);
+  label(doc, "Propietario");
+  doc.text(joined(data.owner.name, data.owner.phone), { width: textWidth });
+  if (data.photo) {
+    doc.image(data.photo, MARGIN + width - photoSize, blockTop, { fit: [photoSize, photoSize], align: "center", valign: "center" });
+    doc.y = Math.max(doc.y, blockTop + photoSize);
+  }
+  doc.x = MARGIN;
+  doc.moveDown(1);
+
+  drawTable(doc, {
+    title: "Vacunas",
+    columns: [
+      { header: "Fecha", width: 70 },
+      { header: "Vacuna", width: 112 },
+      { header: "Laboratorio", width: 72 },
+      { header: "Lote", width: 60 },
+      { header: "Próxima dosis", width: 62 },
+      { header: "Veterinario", width: width - 376 },
+    ],
+    rows: data.vaccinations.map((row) => [
+      attendedCell(row, timezone),
+      row.vaccine,
+      row.laboratory,
+      row.lot,
+      formatDateOnly(row.nextDoseDate),
+      joinedLines(row.vetName, row.professionalCard ? `T.P. ${row.professionalCard}` : null),
+    ]),
+  });
+  doc.moveDown(1.2);
+
+  drawTable(doc, {
+    title: "Desparasitaciones",
+    columns: [
+      { header: "Fecha", width: 70 },
+      { header: "Tipo", width: 70 },
+      { header: "Producto", width: 120 },
+      { header: "Dosis", width: 92 },
+      { header: "Próxima fecha", width: 62 },
+      { header: "Veterinario", width: width - 414 },
+    ],
+    rows: data.dewormings.map((row) => [
+      attendedCell(row, timezone),
+      DEWORMING_TYPE_NAMES[row.type] ?? row.type,
+      row.product,
+      row.dose,
+      formatDateOnly(row.nextDate),
+      joinedLines(row.vetName, row.professionalCard ? `T.P. ${row.professionalCard}` : null),
+    ]),
+  });
+
+  // Pie en cada página: se escribe al final, cuando ya se sabe cuántas páginas hay.
+  const generated = `Generado el ${formatDateTime(data.generatedAt, timezone)} por ${data.generatedBy ?? ""}`;
+  const range = doc.bufferedPageRange();
+  for (let index = range.start; index < range.start + range.count; index += 1) {
+    doc.switchToPage(index);
+    const bottom = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
+    const y = doc.page.height - MARGIN - 12;
+    doc.font("Helvetica").fontSize(8).fillColor(MUTED);
+    doc.text(generated, MARGIN, y, { width: width - 90, lineBreak: false });
+    doc.text(`Página ${index - range.start + 1} de ${range.count}`, MARGIN + width - 90, y, { width: 90, align: "right", lineBreak: false });
+    doc.fillColor("black");
+    doc.page.margins.bottom = bottom;
+  }
+  return toBuffer(doc);
+};

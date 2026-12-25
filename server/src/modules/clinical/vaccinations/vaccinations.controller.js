@@ -39,3 +39,14 @@ export const getVaccinationLotsController = handle(async (req, ctx) => ({
 }));
 
 export const getPetVaccinationsController = handle(async (req, ctx) => ({ body: await service.getPetVaccinations(req.query.petId, ctx) }));
+
+/** El carnet en PDF viaja como archivo para descargar; no se guarda ni pasa por caché. */
+export const getVaccinationCardPdfController = async (req, res, next) => {
+  try {
+    const { buffer, fileName } = await service.getVaccinationCardPdf(req.query.petId, auditContext(req));
+    res.set({ "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${fileName}"`, "Cache-Control": "no-store" });
+    return res.send(buffer);
+  } catch (err) {
+    return next(err);
+  }
+};

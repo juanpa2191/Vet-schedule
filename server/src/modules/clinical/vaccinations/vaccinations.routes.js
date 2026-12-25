@@ -10,6 +10,7 @@ import {
   correctVaccinationSchema,
   getPetVaccinationsSchema,
   getVaccinationLotsSchema,
+  getVaccinationCardPdfSchema,
   getVaccinationSchema,
   previewNextDoseSchema,
   saveVaccinationSchema,
@@ -18,6 +19,7 @@ import {
   closeVaccinationController,
   correctVaccinationController,
   getPetVaccinationsController,
+  getVaccinationCardPdfController,
   getVaccinationController,
   getVaccinationLotsController,
   previewNextDoseController,
@@ -41,5 +43,6 @@ routes.put("/correct_vaccination", verifyToken, requirePermission(P.correct), co
 routes.get("/preview_next_dose", verifyToken, requirePermission(P.view), previewNextDoseSchema, validate, previewNextDoseController);
 routes.get("/get_vaccination_lots", verifyToken, requirePermission(P.view), getVaccinationLotsSchema, validate, getVaccinationLotsController);
 routes.get("/get_pet_vaccinations", verifyToken, requirePermission(P.view), getPetVaccinationsSchema, validate, getPetVaccinationsController);
+routes.get("/get_vaccination_card_pdf", verifyToken, requirePermission(P.printCard), getVaccinationCardPdfSchema, validate, getVaccinationCardPdfController);
 
 export default routes;

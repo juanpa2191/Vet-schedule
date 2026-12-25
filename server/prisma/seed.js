@@ -127,6 +127,7 @@ export const SEED_PERMISSIONS = Object.freeze([
   { per_id: 242, pag_id: 210, per_key: "clinical.vaccinations.edit", per_name: "Editar vacunaciones abiertas" },
   { per_id: 243, pag_id: 210, per_key: "clinical.vaccinations.close", per_name: "Cerrar vacunaciones" },
   { per_id: 244, pag_id: 210, per_key: "clinical.vaccinations.correct", per_name: "Corregir vacunaciones cerradas" },
+  { per_id: 245, pag_id: 210, per_key: "clinical.vaccinations.printCard", per_name: "Imprimir el carnet de vacunas" },
   { per_id: 250, pag_id: 210, per_key: "clinical.prescriptions.view", per_name: "Ver fórmulas médicas" },
   { per_id: 251, pag_id: 210, per_key: "clinical.prescriptions.create", per_name: "Crear fórmulas médicas" },
   { per_id: 252, pag_id: 210, per_key: "clinical.prescriptions.edit", per_name: "Editar fórmulas abiertas" },

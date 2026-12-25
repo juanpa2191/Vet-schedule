@@ -64,3 +64,5 @@ export const previewNextDoseSchema = [
 export const getVaccinationLotsSchema = previewNextDoseSchema;
 
 export const getPetVaccinationsSchema = [requiredId(query, "petId", "La mascota")];
+
+export const getVaccinationCardPdfSchema = [requiredId(query, "petId", "La mascota")];
