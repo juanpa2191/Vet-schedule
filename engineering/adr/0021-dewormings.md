@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Propuesto` el 2026-12-25. Espera la aprobación de Juan de los valores de "Decisiones que se proponen". Cambia el valor por defecto de la fase 6 ("desparasitación fuera de la v1", [plan](../../docs/plan-v1.md), decisión 6).
+`Aceptado` el 2026-12-25: Juan aprobó los valores de "Decisiones tomadas con Juan" tal cual ("Aprobar así", 2026-12-25). Cambia el valor por defecto de la fase 6 ("desparasitación fuera de la v1", [plan](../../docs/plan-v1.md), decisión 6). Se implementa en la fase 12, bloque A.
 
 ## Fecha
 
@@ -58,7 +58,7 @@ Juan pidió armar la fase 12 ("Arma la fase 12", 2026-12-25), que incluye la des
 
 10. **Varias clínicas:** `tbl_dewormings` hereda la clínica del registro; el producto y el lote se validan contra la clínica de la sesión. La suite de aislamiento cubre los endpoints nuevos.
 
-### Decisiones que se proponen
+### Decisiones tomadas con Juan
 
 | # | Pregunta | Valor por defecto | Decisión |
 | --- | --- | --- | --- |

@@ -65,8 +65,8 @@ Se numeran desde `0005`. Sugerencia de orden: un ADR por catálogo o módulo, y 
 | [0017](0017-billing.md) | Caja y facturación: servicios cobrables, ventas con IVA incluido, turno de caja con arqueo, recibo interno o factura electrónica por un proveedor con API, notas crédito | Aceptado e implementado (proveedor DIAN simulado) |
 | [0018](0018-reminders.md) | Recordatorios al propietario por correo o WhatsApp (citas y próximas vacunas), con consentimiento y canal simulado | Aceptado e implementado con el canal simulado (2026-12-25); el canal real espera a Juan |
 | [0019](0019-schedules.md) | Horario de atención de la clínica y disponibilidad de cada veterinario en la agenda, con los festivos de Colombia | Aceptado e implementado (2026-12-25) |
-| [0020](0020-attachments.md) | Adjuntos de la historia clínica (fotos, exámenes, documentos) en el disco del servidor y foto de la mascota | Propuesto (2026-12-25) |
-| [0021](0021-dewormings.md) | Desparasitación interna y externa, con inventario, recordatorio, cobro y cita | Propuesto (2026-12-25) |
-| [0022](0022-waitingRoom.md) | Sala de espera: estado "En sala", llegada sin cita y "en atención" deducido del registro | Propuesto (2026-12-25) |
+| [0020](0020-attachments.md) | Adjuntos de la historia clínica (fotos, exámenes, documentos) en el disco del servidor y foto de la mascota | Aceptado (2026-12-25), por implementar en la fase 12 |
+| [0021](0021-dewormings.md) | Desparasitación interna y externa, con inventario, recordatorio, cobro y cita | Aceptado (2026-12-25), por implementar en la fase 12 |
+| [0022](0022-waitingRoom.md) | Sala de espera: estado "En sala", llegada sin cita y "en atención" deducido del registro | Aceptado (2026-12-25), por implementar en la fase 12 |
 
 Plan de construcción y orden: [`docs/plan-v1.md`](../../docs/plan-v1.md).

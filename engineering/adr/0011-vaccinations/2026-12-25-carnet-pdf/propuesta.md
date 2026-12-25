@@ -1,6 +1,6 @@
 # Propuesta de cambio: carnet de vacunas y desparasitación en PDF
 
-> Fase 12, bloque B ([`docs/plan-v1.md`](../../../../docs/plan-v1.md)). Estado: **Propuesta**, espera la aprobación de Juan. Sale de la decisión 6 de [ADR-0011](../../0011-vaccinations.md) ("El carnet en PDF queda para después de la fórmula (mismo mecanismo)").
+> Fase 12, bloque B ([`docs/plan-v1.md`](../../../../docs/plan-v1.md)). Estado: **Aceptada** por Juan el 2026-12-25 ("Aprobar así"). Sale de la decisión 6 de [ADR-0011](../../0011-vaccinations.md) ("El carnet en PDF queda para después de la fórmula (mismo mecanismo)").
 
 | | |
 | --- | --- |

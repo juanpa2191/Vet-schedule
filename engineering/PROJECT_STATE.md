@@ -2,7 +2,7 @@
 
 > Se actualiza cuando un cambio altera lo que está hecho, lo que falta o lo que está pendiente de decidir. No es un README: el detalle está en los documentos enlazados.
 
-**Última actualización:** 2026-12-25 (fase 11; fase 12 propuesta).
+**Última actualización:** 2026-12-25 (fase 11; fase 12 aprobada).
 
 ## En una línea
 
@@ -72,7 +72,7 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | --- | --- |
 | Aceptado (base de la plantilla, pendiente de confirmar al adoptar) | ADR-0001 (salvo recuperación por correo y MFA), ADR-0002, ADR-0003, ADR-0004 |
 | Aceptado e implementado | ADR-0005 (clínica y personal), ADR-0006 (catálogos), ADR-0007 (propietarios), ADR-0008 (mascotas), ADR-0009 (base de la historia clínica), ADR-0010 (consulta), ADR-0011 (vacunación), ADR-0012 (fórmula médica), ADR-0013 (agenda), ADR-0014 (UUID), ADR-0015 (varias clínicas), ADR-0016 (inventario), ADR-0017 (caja y facturación, con el proveedor DIAN simulado), ADR-0018 (recordatorios, con el canal simulado), ADR-0019 (horario de atención) |
-| Propuesto (fase 12) | ADR-0020 (adjuntos y foto de la mascota), ADR-0021 (desparasitación), ADR-0022 (sala de espera) |
+| Aceptado, por implementar (fase 12) | ADR-0020 (adjuntos y foto de la mascota), ADR-0021 (desparasitación), ADR-0022 (sala de espera) |
 
 ## Pendiente de decidir
 
@@ -80,11 +80,11 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | --- | --- |
 | Caja y facturación ([ADR-0017](adr/0017-billing.md), implementado el 2026-12-23 con el proveedor simulado): el proveedor tecnológico de factura electrónica y quién lo contrata y paga | Bloquea el adaptador real (ficha 10.25) y salir a producción con factura electrónica |
 | Recordatorios ([ADR-0018](adr/0018-reminders.md), implementado el 2026-12-25 con el canal simulado): el canal (correo, WhatsApp o los dos), el proveedor y quién paga y a nombre de quién se envía | Bloquea el adaptador real (ficha 11.27) y salir a producción con recordatorios |
-| Fase 12 ([plan](../docs/plan-v1.md), decisión 14): aprobar ADR-0020 (adjuntos), ADR-0021 (desparasitación), ADR-0022 (sala de espera) y la propuesta del carnet en PDF; dónde guardar los archivos (disco o nube), la dependencia `multer` y si se cobra el espacio por clínica | Bloquea la fase 12; `multer` bloquea la ficha 12.19 |
+| Adjuntos ([ADR-0020](adr/0020-attachments.md), pregunta C): cobrar o limitar el espacio por clínica al vender la app | La fase 12 solo lo mide |
 | Catálogos de código (estados, páginas, permisos) con ids enteros o UUID | Quedaron enteros (ADR-0014, decisión 5) |
 | Matriz de permisos por rol | Por defecto la de ADR-0005; cada fase la aplica a su módulo |
 | Uno o varios propietarios por mascota | Recomendado: uno (ADR-0008) |
-| Desparasitación en la v1 | Propuesta en la fase 12 ([ADR-0021](adr/0021-dewormings.md)) |
+| Desparasitación en la v1 | Aprobada en la fase 12 ([ADR-0021](adr/0021-dewormings.md)) |
 | Licencia de Dandelion Pro para este proyecto | DEC-038 |
 | Nombre comercial del proyecto | Se usa `veterinaria` / "Historia Clínica Veterinaria" como nombre de trabajo |
 | Pendiente legal: conservación de la historia clínica, supresión de datos (Ley 1581), firma escaneada, medicamentos de control | ADR-0007, ADR-0009, ADR-0012 |

@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Propuesto` el 2026-12-25. Espera la aprobación de Juan de los valores de "Decisiones que se proponen" y sus respuestas a "Decisiones que solo toma Juan". Requiere su sí para la dependencia nueva `multer`.
+`Aceptado` el 2026-12-25: Juan aprobó los valores de "Decisiones tomadas con Juan" tal cual ("Aprobar así", 2026-12-25), con la dependencia `multer` y los archivos en el disco del servidor (preguntas A y B). La pregunta C (cobrar o limitar el espacio por clínica) sigue abierta y no bloquea la fase. Se implementa en la fase 12, bloque D.
 
 ## Fecha
 
@@ -70,7 +70,7 @@ Juan pidió armar la fase 12 ("Arma la fase 12", 2026-12-25) sobre la propuesta 
 
 12. **Varias clínicas** ([ADR-0015](0015-multiClinic.md)): `cli_id NOT NULL`, en `CLINIC_SCOPED_MODELS` en la misma migración, índices que empiezan por `cli_id`, FK compuestas a mascota y registro; la carpeta de cada clínica es suya. La suite de aislamiento cubre subir, listar, descargar y anular con ids de otra clínica.
 
-### Decisiones que se proponen
+### Decisiones tomadas con Juan
 
 | # | Pregunta | Valor por defecto | Decisión |
 | --- | --- | --- | --- |

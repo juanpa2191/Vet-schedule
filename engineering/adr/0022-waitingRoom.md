@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Propuesto` el 2026-12-25. Espera la aprobación de Juan de los valores de "Decisiones que se proponen". Cambia la decisión 2 de [ADR-0013](0013-appointments.md) (estados de la cita): agrega el estado `ARRIVED` y las citas sin agendar ("llegó sin cita").
+`Aceptado` el 2026-12-25: Juan aprobó los valores de "Decisiones tomadas con Juan" tal cual ("Aprobar así", 2026-12-25). Cambia la decisión 2 de [ADR-0013](0013-appointments.md) (estados de la cita): agrega el estado `ARRIVED` y las citas sin agendar ("llegó sin cita"). Se implementa en la fase 12, bloque C.
 
 ## Fecha
 
@@ -70,7 +70,7 @@ Juan pidió armar la fase 12 ("Arma la fase 12", 2026-12-25), que incluye la sal
 
 8. **Varias clínicas:** sin tablas nuevas; las columnas nuevas viven en `tbl_appointments`, que ya tiene `cli_id`. La suite de aislamiento cubre las acciones nuevas y el listado de la sala.
 
-### Decisiones que se proponen
+### Decisiones tomadas con Juan
 
 | # | Pregunta | Valor por defecto | Decisión |
 | --- | --- | --- | --- |
