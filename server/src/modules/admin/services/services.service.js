@@ -5,7 +5,7 @@ import { defineMaster, createMasterService } from "../../../common/services/mast
 import { PERMISSIONS } from "../../../common/constants/permissions.constants.js";
 import { VAT_TREATMENTS } from "../../../common/utils/money.utils.js";
 
-export const SERVICE_ATTENTIONS = Object.freeze(["CONSULTATION", "VACCINATION"]);
+export const SERVICE_ATTENTIONS = Object.freeze(["CONSULTATION", "VACCINATION", "DEWORMING"]);
 
 export const SERVICES_MASTER = defineMaster({
   model: "tbl_services",

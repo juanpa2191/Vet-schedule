@@ -29,7 +29,7 @@ export const QUANTITY_CONCEPTS = Object.freeze([CREDIT_CONCEPTS.RETURN, CREDIT_C
 export const MAX_LINES = 50;
 
 /** Atenciones que se cobran y cuántos días atrás se sugieren (decisión 6). */
-export const CHARGEABLE_RECORD_TYPES = Object.freeze(["CONSULTATION", "VACCINATION"]);
+export const CHARGEABLE_RECORD_TYPES = Object.freeze(["CONSULTATION", "VACCINATION", "DEWORMING"]);
 export const SUGGESTION_DAYS = 30;
 
 /**

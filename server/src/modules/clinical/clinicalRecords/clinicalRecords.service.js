@@ -7,7 +7,7 @@
 import { prisma } from "../../../common/configs/prismaClient.js";
 import { ACTIVE_STATUS, DELETED_STATUS } from "../../../common/constants/status.constants.js";
 import { withLockedTransaction } from "../../../common/services/transaction.service.js";
-import { reverseVaccinationExits } from "../../inventory/stockMovements/stockMovements.service.js";
+import { reverseDewormingExits, reverseVaccinationExits } from "../../inventory/stockMovements/stockMovements.service.js";
 import { runIdempotent } from "../../../common/services/idempotency.service.js";
 import { AUDIT_ENTITIES, AUDIT_OPERATIONS, writeAudit } from "../../../common/services/audit.service.js";
 import { describeChanges } from "../../../common/services/auditDisplay.service.js";
@@ -44,21 +44,32 @@ const RECORD_SELECT = Object.freeze({
   tbl_consultations: { select: { con_reason: true, con_presumptive_diagnosis: true, con_final_diagnosis: true } },
   tbl_vaccinations: { select: { vac_vaccine_other: true, vac_next_dose_date: true, tbl_vaccines: { select: { vcn_name: true } } } },
   tbl_prescriptions: { select: { prs_number: true, prs_diagnosis: true } },
+  tbl_dewormings: {
+    select: { dwm_type: true, dwm_product_other: true, dwm_next_date: true, tbl_product_lots: { select: { tbl_products: { select: { prd_name: true } } } } },
+  },
 });
+
+const DEWORMING_TYPE_NAMES = Object.freeze({ INTERNAL: "Interna", EXTERNAL: "Externa", BOTH: "Interna y externa" });
 
 /**
  * Una línea que dice de qué fue el registro: motivo y diagnóstico de la consulta; vacuna y próxima
- * dosis de la vacunación; número y diagnóstico de la fórmula.
+ * dosis de la vacunación; número y diagnóstico de la fórmula; tipo, producto y próxima fecha de la
+ * desparasitación.
  */
 const summaryOf = (row) => {
   const line = (...parts) => parts.filter(Boolean).join(" · ") || null;
-  const { tbl_consultations: consultation, tbl_vaccinations: vaccination, tbl_prescriptions: prescription } = row;
+  const { tbl_consultations: consultation, tbl_vaccinations: vaccination, tbl_prescriptions: prescription, tbl_dewormings: deworming } = row;
   if (consultation) return line(consultation.con_reason, consultation.con_final_diagnosis || consultation.con_presumptive_diagnosis);
   if (vaccination) {
     const nextDose = toDateOnly(vaccination.vac_next_dose_date);
     return line(vaccination.tbl_vaccines?.vcn_name ?? vaccination.vac_vaccine_other, nextDose ? `próxima dosis ${nextDose}` : null);
   }
   if (prescription) return line(`Fórmula N.º ${prescription.prs_number}`, prescription.prs_diagnosis);
+  if (deworming) {
+    const next = toDateOnly(deworming.dwm_next_date);
+    const product = deworming.tbl_product_lots?.tbl_products?.prd_name ?? deworming.dwm_product_other;
+    return line(DEWORMING_TYPE_NAMES[deworming.dwm_type], product, next ? `próxima ${next}` : null);
+  }
   return null;
 };
 
@@ -312,8 +323,9 @@ const VOID_IDEMPOTENCY = Object.freeze({
 
 /**
  * Anula un registro abierto o cerrado, con motivo (ADR-0009, decisión 2). VOIDED es terminal. Una
- * vacunación cerrada con lote del inventario devuelve la dosis (ADR-0016, decisión 8): el reverso solo
- * suma, así que no necesita el bloqueo del producto.
+ * vacunación cerrada con lote del inventario devuelve la dosis (ADR-0016, decisión 8) y una
+ * desparasitación cerrada, la cantidad usada (ADR-0021, decisión 5): el reverso solo suma, así que no
+ * necesita el bloqueo del producto.
  */
 export const voidClinicalRecord = ({ clrId, reason, ctx, idempotencyKey }) =>
   runIdempotent({
@@ -326,6 +338,7 @@ export const voidClinicalRecord = ({ clrId, reason, ctx, idempotencyKey }) =>
         const record = await findLockedRecord(tx, clrId, ctx);
         await transitionClinicalRecord(tx, record, "void", ctx, { reason, historyIdempotency });
         if (record.clr_type === RECORD_TYPES.VACCINATION) await reverseVaccinationExits(tx, { clrId, reason: String(reason).trim() }, ctx);
+        if (record.clr_type === RECORD_TYPES.DEWORMING) await reverseDewormingExits(tx, { clrId, reason: String(reason).trim() }, ctx);
         return { message: "Registro anulado." };
       }),
   });

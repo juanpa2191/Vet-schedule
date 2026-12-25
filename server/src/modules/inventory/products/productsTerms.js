@@ -11,6 +11,21 @@ export const PRODUCT_TYPES = Object.freeze({
 /** Unidades (ck_products_unit): todo entra y sale en la unidad del producto, sin conversión. */
 export const PRODUCT_UNITS = Object.freeze(["UNIT", "TABLET", "CAPSULE", "ML", "BOTTLE", "AMPOULE", "DOSE", "SACHET", "BOX", "G", "KG"]);
 
+/** Unidad en plural para los mensajes ("El lote L-1 tiene 0,5 tabletas"). */
+export const UNIT_PLURALS = Object.freeze({
+  UNIT: "unidades",
+  TABLET: "tabletas",
+  CAPSULE: "cápsulas",
+  ML: "ml",
+  BOTTLE: "frascos",
+  AMPOULE: "ampollas",
+  DOSE: "dosis",
+  SACHET: "sobres",
+  BOX: "cajas",
+  G: "g",
+  KG: "kg",
+});
+
 /** Por defecto manejan lotes los medicamentos, las vacunas y los insumos; los de venta no (decisión aprobada 5). */
 export const defaultTracksLots = (type) => type !== PRODUCT_TYPES.RETAIL;
 

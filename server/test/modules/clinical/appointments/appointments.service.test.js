@@ -180,6 +180,16 @@ describe("appointments.service (ADR-0013)", () => {
     expect(result.recordType).toBe("VACCINATION");
   });
 
+  it("atender con desparasitación la crea ligada a la cita (ADR-0021, decisión 8)", async () => {
+    prismaMock.tbl_appointments.findFirst.mockResolvedValueOnce({ pet_id: PET, use_id_vet: VET });
+    prismaMock.tbl_appointments.findUnique.mockResolvedValueOnce(appointment({ apt_type: "DEWORMING" }));
+    const result = await service.attendAppointment({ aptId: APT, deworming: { type: "EXTERNAL", productOther: "Bravecto", route: "ORAL" }, ctx });
+    expect(prismaMock.tbl_clinical_records.create.mock.calls[0][0].data).toMatchObject({ clr_type: "DEWORMING", use_id_vet: VET });
+    expect(prismaMock.tbl_dewormings.create.mock.calls[0][0].data).toMatchObject({ clr_type: "DEWORMING", dwm_type: "EXTERNAL", dwm_product_other: "Bravecto" });
+    expect(prismaMock.tbl_appointments.update.mock.calls[0][0].data).toMatchObject({ apt_state: "ATTENDED", clr_id_attention: result.clrId });
+    expect(result.recordType).toBe("DEWORMING");
+  });
+
   it("una cita cancelada no se atiende", async () => {
     prismaMock.tbl_appointments.findFirst.mockResolvedValueOnce({ pet_id: PET, use_id_vet: VET });
     prismaMock.tbl_appointments.findUnique.mockResolvedValueOnce(appointment({ apt_state: "CANCELLED" }));

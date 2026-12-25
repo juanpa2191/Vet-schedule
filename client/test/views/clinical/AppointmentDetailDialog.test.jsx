@@ -30,6 +30,15 @@ vi.mock('api/requests/appointmentsApi', () => appointments);
 vi.mock('api/requests/schedulesApi', () => ({ listFreeSlotsAPI: vi.fn().mockResolvedValue({ data: [] }) }));
 vi.mock('api/requests/clinicalRecordsApi', () => records);
 vi.mock('api/requests/consultationsApi', () => consultations);
+const dewormings = vi.hoisted(() => ({
+  getDewormingLotsAPI: vi.fn(),
+  previewDewormingNextDateAPI: vi.fn(),
+  getDewormingAPI: vi.fn(),
+  closeDewormingAPI: vi.fn(),
+  saveDewormingAPI: vi.fn(),
+  correctDewormingAPI: vi.fn()
+}));
+vi.mock('api/requests/dewormingsApi', () => dewormings);
 vi.mock('api/requests/vaccinesApi', () => ({ vaccinesApi: { select: vi.fn().mockResolvedValue({ data: [] }) } }));
 vi.mock('hooks/useAuth', () => ({ default: () => ({ user: { useId: 'u-1' } }) }));
 vi.mock('hooks/useCanDo', () => ({ default: () => (path) => permissions.allowed.has(path) }));
@@ -106,5 +115,33 @@ describe('AppointmentDetailDialog (ADR-0013)', () => {
     expect(await within(detail).findByText('Atendida')).toBeInTheDocument();
     expect(await screen.findByRole('dialog', { name: /^Consulta · / })).toBeInTheDocument();
     expect(screen.getByText('En elaboración')).toBeInTheDocument();
+  });
+
+  it('atender: desparasitación la registra con la cita y abre el registro (ADR-0021)', async () => {
+    permissions.allowed.add('clinical.dewormings.create');
+    dewormings.getDewormingLotsAPI.mockResolvedValue({ data: [] });
+    dewormings.previewDewormingNextDateAPI.mockResolvedValue({ data: { nextDate: '2027-01-23' } });
+    dewormings.getDewormingAPI.mockResolvedValue({ data: { ...CONSULTATION, clrId: 'r-10', type: 'DEWORMING', consultation: undefined, deworming: { type: 'EXTERNAL', productName: 'Bravecto', productOther: 'Bravecto' } } });
+    appointments.attendAppointmentAPI.mockResolvedValue({ data: { message: 'Cita atendida.', clrId: 'r-10', recordType: 'DEWORMING' } });
+    const ref = createRef();
+    render(
+      <AppProviders>
+        <ConfirmProvider>
+          <AppointmentDetailDialog ref={ref} />
+        </ConfirmProvider>
+      </AppProviders>
+    );
+    act(() => ref.current.open('a-1'));
+    const detail = await screen.findByRole('dialog');
+    await userEvent.click(await within(detail).findByRole('button', { name: 'Atender: desparasitación' }));
+    await userEvent.click(within(detail).getByRole('radio', { name: 'Externa' }));
+    await userEvent.click(within(detail).getByRole('radio', { name: 'Otro (escribir)' }));
+    await userEvent.type(within(detail).getByRole('textbox', { name: 'Nombre del producto' }), 'Bravecto');
+    await userEvent.click(within(detail).getByRole('button', { name: 'Atender y registrar' }));
+    await waitFor(() => expect(appointments.attendAppointmentAPI).toHaveBeenCalled());
+    const [aptId, vaccination, key, deworming] = appointments.attendAppointmentAPI.mock.calls[0];
+    expect([aptId, vaccination, key]).toEqual(['a-1', null, expect.any(String)]);
+    expect(deworming).toMatchObject({ type: 'EXTERNAL', productOther: 'Bravecto', lotId: null, quantity: null, nextDate: '2027-01-23' });
+    await waitFor(() => expect(dewormings.getDewormingAPI).toHaveBeenCalledWith('r-10'));
   });
 });

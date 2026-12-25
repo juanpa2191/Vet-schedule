@@ -35,5 +35,5 @@ export const cancelAppointmentController = handle(async (req, ctx) => ({
 }));
 
 export const attendAppointmentController = handle(async (req, ctx) => ({
-  body: await service.attendAppointment({ aptId: req.body.aptId, vaccination: req.body.vaccination ?? null, ctx, idempotencyKey: key(req) }),
+  body: await service.attendAppointment({ aptId: req.body.aptId, vaccination: req.body.vaccination ?? null, deworming: req.body.deworming ?? null, ctx, idempotencyKey: key(req) }),
 }));

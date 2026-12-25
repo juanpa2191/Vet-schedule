@@ -24,4 +24,11 @@ export const saveClinicSettingsSchema = [
     .isInt({ min: 1, max: 365 })
     .withMessage('Los días para "por vencer" van de 1 a 365.')
     .toInt(),
+  ...["dewormInternalDays", "dewormExternalDays"].map((field) =>
+    body(field)
+      .optional({ values: "null" })
+      .isInt({ min: 7, max: 365 })
+      .withMessage(field === "dewormInternalDays" ? "Los días de la desparasitación interna van de 7 a 365." : "Los días de la desparasitación externa van de 7 a 365.")
+      .toInt()
+  ),
 ];

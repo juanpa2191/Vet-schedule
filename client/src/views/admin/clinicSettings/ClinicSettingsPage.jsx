@@ -16,8 +16,13 @@ import ReminderSettingsCard from 'views/clinical/reminders/components/ReminderSe
 import { CLINIC_EMPTY, CLINIC_FIELDS } from './clinicFields';
 
 // Solo de "Datos de la clínica" (ADR-0016, decisión 10): con cuántos días de anticipación un lote del
-// inventario aparece "por vencer". La plataforma no lo edita.
-const EMPTY = { ...CLINIC_EMPTY, inventoryExpiryDays: '60' };
+// inventario aparece "por vencer"; y (ADR-0021, decisión 3) los días que suma la próxima desparasitación
+// sugerida. La plataforma no los edita.
+const EMPTY = { ...CLINIC_EMPTY, inventoryExpiryDays: '60', dewormInternalDays: '90', dewormExternalDays: '30' };
+const daysRule = (min) => ({
+  required: 'Faltan los días.',
+  validate: (value) => (/^\d{1,3}$/.test(String(value).trim()) && Number(value) >= min && Number(value) <= 365) || `Escribe un número de ${min} a 365.`
+});
 const FIELDS = [
   ...CLINIC_FIELDS,
   {
@@ -25,11 +30,21 @@ const FIELDS = [
     label: 'Días de aviso de vencimiento',
     grid: { xs: 12, sm: 6 },
     helperText: 'Un lote del inventario aparece "por vencer" esta cantidad de días antes.',
-    rules: {
-      required: 'Faltan los días.',
-      validate: (value) =>
-        (/^\d{1,3}$/.test(String(value).trim()) && Number(value) >= 1 && Number(value) <= 365) || 'Escribe un número de 1 a 365.'
-    }
+    rules: daysRule(1)
+  },
+  {
+    name: 'dewormInternalDays',
+    label: 'Días de desparasitación interna',
+    grid: { xs: 12, sm: 6 },
+    helperText: 'La próxima interna se sugiere esta cantidad de días después (7 a 365).',
+    rules: daysRule(7)
+  },
+  {
+    name: 'dewormExternalDays',
+    label: 'Días de desparasitación externa',
+    grid: { xs: 12, sm: 6 },
+    helperText: 'La próxima externa se sugiere esta cantidad de días después (7 a 365).',
+    rules: daysRule(7)
   }
 ];
 
@@ -45,7 +60,14 @@ export default function ClinicSettingsPage() {
     setStatus('loading');
     try {
       const { data } = await getClinicSettingsAPI();
-      methods.reset({ ...EMPTY, ...data, email: data.email ?? '', inventoryExpiryDays: String(data.inventoryExpiryDays ?? 60) });
+      methods.reset({
+        ...EMPTY,
+        ...data,
+        email: data.email ?? '',
+        inventoryExpiryDays: String(data.inventoryExpiryDays ?? 60),
+        dewormInternalDays: String(data.dewormInternalDays ?? 90),
+        dewormExternalDays: String(data.dewormExternalDays ?? 30)
+      });
       setLastChange(data.updatedByName ? { by: data.updatedByName, at: data.updatedAt } : null);
       setStatus('ready');
     } catch (err) {
@@ -60,7 +82,12 @@ export default function ClinicSettingsPage() {
 
   const onSubmit = methods.handleSubmit(async (values) => {
     try {
-      const { data } = await saveClinicSettingsAPI({ ...values, inventoryExpiryDays: Number(values.inventoryExpiryDays) });
+      const { data } = await saveClinicSettingsAPI({
+        ...values,
+        inventoryExpiryDays: Number(values.inventoryExpiryDays),
+        dewormInternalDays: Number(values.dewormInternalDays),
+        dewormExternalDays: Number(values.dewormExternalDays)
+      });
       showSuccess(data.message);
       await load();
     } catch (err) {

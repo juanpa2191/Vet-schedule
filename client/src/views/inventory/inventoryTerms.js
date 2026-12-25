@@ -32,6 +32,8 @@ export const MOVEMENT_TYPE_LABELS = {
   ENTRY_VOID: 'Entrada anulada',
   VACCINATION: 'Vacuna aplicada',
   VACCINATION_VOID: 'Vacuna devuelta',
+  DEWORMING: 'Desparasitación aplicada',
+  DEWORMING_VOID: 'Desparasitación devuelta',
   PATIENT_USE: 'Uso en paciente',
   INTERNAL_USE: 'Consumo interno',
   DISPENSE: 'Entrega al propietario',

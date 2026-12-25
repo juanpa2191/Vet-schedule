@@ -89,4 +89,12 @@ describe("textos", () => {
     expect(clockLabel(0)).toBe("12:00 a. m.");
     expect(clockLabel(12 * 60 + 5)).toBe("12:05 p. m.");
   });
+
+  it("el aviso de desparasitación dice la mascota y la fecha, sin el producto (ADR-0021)", () => {
+    const { subject, text } = buildMessage("DEWORMING_DUE", { clinicName: "Clínica Norte", clinicPhone: "604", ownerName: "Ana", petName: "Luna", date: "2027-01-04" });
+    expect(subject).toBe("Recordatorio: desparasitación de Luna en Clínica Norte");
+    expect(text).toBe(
+      "Hola, Ana. Clínica Norte te recuerda que a Luna le toca la desparasitación el lunes 4 de enero. Para agendarla, llama al 604. Si no quieres recibir estos mensajes, avísale a la clínica."
+    );
+  });
 });

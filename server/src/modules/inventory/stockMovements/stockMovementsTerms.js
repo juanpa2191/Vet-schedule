@@ -20,10 +20,13 @@ export const MOVEMENT_TYPES = Object.freeze({
   // Caja y facturación (ADR-0017, decisión 8): la venta resta y la devolución de una nota crédito suma.
   SALE: "SALE",
   SALE_RETURN: "SALE_RETURN",
+  // Desparasitación (ADR-0021, decisión 5): cerrar resta la cantidad usada y anular la devuelve.
+  DEWORMING: "DEWORMING",
+  DEWORMING_VOID: "DEWORMING_VOID",
 });
 
 /** Los que suman al stock (ck_stock_movements_sign); el resto resta. */
-const INBOUND = new Set([MOVEMENT_TYPES.ENTRY, MOVEMENT_TYPES.VACCINATION_VOID, MOVEMENT_TYPES.ADJUST_IN, MOVEMENT_TYPES.SALE_RETURN]);
+const INBOUND = new Set([MOVEMENT_TYPES.ENTRY, MOVEMENT_TYPES.VACCINATION_VOID, MOVEMENT_TYPES.ADJUST_IN, MOVEMENT_TYPES.SALE_RETURN, MOVEMENT_TYPES.DEWORMING_VOID]);
 
 /** Salidas que registra quien tiene `inventory.exits.create` (ADR-0016, decisión 7). */
 export const EXIT_TYPES = Object.freeze([MOVEMENT_TYPES.PATIENT_USE, MOVEMENT_TYPES.INTERNAL_USE, MOVEMENT_TYPES.DISPENSE]);

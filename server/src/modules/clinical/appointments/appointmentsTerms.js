@@ -3,7 +3,7 @@
 // cambia el estado de una cita.
 import { todayInTimezone } from "../../../common/utils/date.utils.js";
 
-export const APPOINTMENT_TYPES = Object.freeze(["CONSULTATION", "CONTROL", "VACCINATION"]);
+export const APPOINTMENT_TYPES = Object.freeze(["CONSULTATION", "CONTROL", "VACCINATION", "DEWORMING"]);
 
 export const APPOINTMENT_STATES = Object.freeze({
   SCHEDULED: "SCHEDULED",

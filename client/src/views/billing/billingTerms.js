@@ -13,7 +13,8 @@ export const vatLabel = (value) => VAT_OPTIONS.find((option) => option.value ===
 
 export const ATTENTION_OPTIONS = [
   { value: 'CONSULTATION', label: 'Consulta' },
-  { value: 'VACCINATION', label: 'Vacunación' }
+  { value: 'VACCINATION', label: 'Vacunación' },
+  { value: 'DEWORMING', label: 'Desparasitación' }
 ];
 export const attentionLabel = (value) => ATTENTION_OPTIONS.find((option) => option.value === value)?.label ?? null;
 

@@ -13,6 +13,7 @@ import petsUniques from "./clinical/pets/pets.uniques.js";
 import clinicalRecordsUniques from "./clinical/clinicalRecords/clinicalRecords.uniques.js";
 import consultationsUniques from "./clinical/consultations/consultations.uniques.js";
 import vaccinationsUniques from "./clinical/vaccinations/vaccinations.uniques.js";
+import dewormingsUniques from "./clinical/dewormings/dewormings.uniques.js";
 import prescriptionsUniques from "./clinical/prescriptions/prescriptions.uniques.js";
 import appointmentsUniques from "./clinical/appointments/appointments.uniques.js";
 import schedulesUniques from "./clinical/schedules/schedules.uniques.js";
@@ -42,6 +43,7 @@ export const UNIQUES = mergeUniques(
   clinicalRecordsUniques,
   consultationsUniques,
   vaccinationsUniques,
+  dewormingsUniques,
   prescriptionsUniques,
   appointmentsUniques,
   schedulesUniques,

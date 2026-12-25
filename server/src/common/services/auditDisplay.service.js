@@ -21,6 +21,7 @@ export const AUDIT_FIELD_KINDS = Object.freeze({
   vac_next_dose_date: "date",
   vac_lot_expiry: "date",
   con_next_control_date: "date",
+  dwm_next_date: "date",
 });
 
 const isEmpty = (value) => value === null || value === undefined || value === "";

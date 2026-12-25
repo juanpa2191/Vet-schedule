@@ -269,7 +269,7 @@ Orden: A → B → C → D. 11.27 entra cuando Juan elija canal y proveedor; has
 
 Juan pidió armarla ("Arma la fase 12", 2026-12-25) sobre la propuesta de lo que una clínica usa todos los días. Juan la aprobó tal cual el 2026-12-25 ("Aprobar así", decisión 14). Cuatro bloques en este orden; cada bloque termina con lint, tests, aislamiento y e2e en verde. El carnet va después de la desparasitación porque la incluye; la foto de la mascota llega al carnet y a la sala en el bloque D.
 
-**Bloque A: desparasitación** ([ADR-0021](../engineering/adr/0021-dewormings.md)).
+**Bloque A: desparasitación** ([ADR-0021](../engineering/adr/0021-dewormings.md)) — terminado el 2026-12-25. Reporte en [`engineering/adr/0021-dewormings/2026-12-25-alta/`](../engineering/adr/0021-dewormings/2026-12-25-alta/01-implementacion.md).
 
 | # | Ficha | Capa |
 | --- | --- | --- |

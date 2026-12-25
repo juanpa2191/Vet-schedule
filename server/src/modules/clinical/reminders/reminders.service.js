@@ -247,10 +247,71 @@ const dueVaccines = async (tx, settings, now, ctx) => {
     );
 };
 
+const DEWORMING_SELECT = Object.freeze({
+  clr_id: true,
+  pet_id: true,
+  clr_attended_at: true,
+  tbl_pets: { select: { own_id: true, sta_id: true, pet_deceased_at: true, tbl_owners: { select: { sta_id: true } } } },
+  tbl_dewormings: { select: { dwm_type: true, dwm_next_date: true } },
+});
+
+/** Clases que cubre una desparasitación: la de ambos tipos, la interna y la externa. */
+const dewormingKinds = (type) => (type === "BOTH" ? ["INTERNAL", "EXTERNAL"] : [type]);
+
+/**
+ * Próximas desparasitaciones cerradas que vencen en los mismos días que las vacunas (ADR-0021, decisión 6),
+ * si ninguna posterior cerrada de la mascota ya cubrió cada tipo que tocaba.
+ */
+const dueDewormings = async (tx, settings, now, ctx) => {
+  const today = await clinicToday(ctx.cliId, tx);
+  const rows = await tx.tbl_clinical_records.findMany({
+    where: {
+      cli_id: ctx.cliId,
+      clr_type: "DEWORMING",
+      clr_state: "CLOSED",
+      tbl_dewormings: { is: { dwm_next_date: { gte: dateOnlyToDate(today), lte: dateOnlyToDate(addDaysToDateOnly(today, settings.vaccineDays)) } } },
+    },
+    select: DEWORMING_SELECT,
+    take: 1000,
+  });
+  if (!rows?.length) return [];
+  const later = await tx.tbl_clinical_records.findMany({
+    where: { cli_id: ctx.cliId, clr_type: "DEWORMING", clr_state: "CLOSED", pet_id: { in: [...new Set(rows.map((row) => row.pet_id))] } },
+    select: DEWORMING_SELECT,
+  });
+  const coveredLater = (row) =>
+    dewormingKinds(row.tbl_dewormings.dwm_type).every((kind) =>
+      later.some(
+        (other) => other.pet_id === row.pet_id && other.clr_id !== row.clr_id && other.clr_attended_at > row.clr_attended_at && dewormingKinds(other.tbl_dewormings?.dwm_type).includes(kind)
+      )
+    );
+  return rows
+    .filter((row) => row.tbl_pets.sta_id === ACTIVE_STATUS && !row.tbl_pets.pet_deceased_at && row.tbl_pets.tbl_owners?.sta_id === ACTIVE_STATUS)
+    .filter((row) => !coveredLater(row))
+    .map((row) =>
+      reminderRow(
+        {
+          rem_type: REMINDER_TYPES.DEWORMING_DUE,
+          clr_id: row.clr_id,
+          rem_source_id: row.clr_id,
+          rem_target_at: row.tbl_dewormings.dwm_next_date,
+          own_id: row.tbl_pets.own_id,
+          pet_id: row.pet_id,
+          rem_scheduled_at: now,
+        },
+        ctx
+      )
+    );
+};
+
 /** Crea en una transacción los avisos vencidos que no existen; el UNIQUE descarta los repetidos (DOM-28). */
 export const createDueReminders = (settings, now, ctx) =>
   withTransaction(async (tx) => {
-    const rows = [...(await dueAppointments(tx, settings, now, ctx)), ...(await dueVaccines(tx, settings, now, ctx))];
+    const rows = [
+      ...(await dueAppointments(tx, settings, now, ctx)),
+      ...(await dueVaccines(tx, settings, now, ctx)),
+      ...(await dueDewormings(tx, settings, now, ctx)),
+    ];
     if (rows.length === 0) return 0;
     const { count } = await tx.tbl_reminders.createMany({ data: rows, skipDuplicates: true });
     return count;
@@ -267,7 +328,13 @@ const SEND_SELECT = Object.freeze({
   tbl_owners: { select: { own_name: true, own_email: true, own_mobile: true, sta_id: true } },
   tbl_pets: { select: { pet_name: true, sta_id: true, pet_deceased_at: true } },
   tbl_appointments: { select: { apt_state: true, apt_start: true, apt_type: true, vet_user: USER_NAME_SELECT } },
-  tbl_clinical_records: { select: { clr_state: true, tbl_vaccinations: { select: { vac_vaccine_other: true, vac_next_dose_date: true, tbl_vaccines: { select: { vcn_name: true } } } } } },
+  tbl_clinical_records: {
+    select: {
+      clr_state: true,
+      tbl_vaccinations: { select: { vac_vaccine_other: true, vac_next_dose_date: true, tbl_vaccines: { select: { vcn_name: true } } } },
+      tbl_dewormings: { select: { dwm_next_date: true } },
+    },
+  },
 });
 
 /** Motivo por el que un aviso ya no aplica (la cita cambió, la vacuna se anuló, la mascota falleció), o null. */
@@ -282,7 +349,9 @@ const stalenessOf = (reminder, now) => {
     if (!appointmentStillUseful(apt.apt_start, now)) return { state: SKIPPED, reason: "La cita empieza en menos de 2 horas." };
     return null;
   }
-  if (reminder.tbl_clinical_records?.clr_state !== "CLOSED") return { state: SKIPPED, reason: "La vacunación ya no está cerrada." };
+  if (reminder.tbl_clinical_records?.clr_state !== "CLOSED") {
+    return { state: SKIPPED, reason: reminder.rem_type === REMINDER_TYPES.DEWORMING_DUE ? "La desparasitación ya no está cerrada." : "La vacunación ya no está cerrada." };
+  }
   return null;
 };
 
@@ -300,6 +369,9 @@ const messageFor = (reminder, clinic, timezone) => {
   if (reminder.rem_type === REMINDER_TYPES.APPOINTMENT) {
     const { date, minutes } = zonedParts(new Date(reminder.tbl_appointments.apt_start), timezone);
     return buildMessage(reminder.rem_type, { ...base, date, minutes, kind: reminder.tbl_appointments.apt_type, vetName: userFullName(reminder.tbl_appointments.vet_user) });
+  }
+  if (reminder.rem_type === REMINDER_TYPES.DEWORMING_DUE) {
+    return buildMessage(reminder.rem_type, { ...base, date: toDateOnly(reminder.tbl_clinical_records.tbl_dewormings.dwm_next_date) });
   }
   const vaccination = reminder.tbl_clinical_records.tbl_vaccinations;
   return buildMessage(reminder.rem_type, { ...base, date: toDateOnly(vaccination.vac_next_dose_date), vaccine: vaccination.tbl_vaccines?.vcn_name ?? vaccination.vac_vaccine_other ?? "la vacuna" });

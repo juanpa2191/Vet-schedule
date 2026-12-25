@@ -327,6 +327,8 @@ model tbl_clinics {
   cli_email                 String?                    @db.VarChar(150)
   cli_timezone              String                     @default("America/Bogota") @db.VarChar(64)
   cli_inventory_expiry_days Int                        @default(60) @db.SmallInt
+  cli_deworm_internal_days  Int                        @default(90) @db.SmallInt
+  cli_deworm_external_days  Int                        @default(30) @db.SmallInt
   cli_hours_reviewed_at     DateTime?                  @db.Timestamp(0)
   sta_id                    Int                        @default(1)
   cli_create_by             String?                    @db.Char(36)
@@ -665,6 +667,7 @@ model tbl_clinical_records {
   vet_user                    tbl_users                     @relation("ClinicalRecordVet", fields: [use_id_vet], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_vet")
   voided_by_user              tbl_users?                    @relation("ClinicalRecordVoidedBy", fields: [clr_voided_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_voided_by")
   tbl_consultations           tbl_consultations?
+  tbl_dewormings              tbl_dewormings?
   tbl_prescriptions           tbl_prescriptions?
   tbl_reminders               tbl_reminders[]
   tbl_sale_lines              tbl_sale_lines[]
@@ -860,6 +863,7 @@ model tbl_product_lots {
   plt_default_key     String?               @unique(map: "uq_product_lots_default") @db.Char(36)
   plt_create_by       String?               @db.Char(36)
   plt_create_at       DateTime?             @default(now()) @db.Timestamp(0)
+  tbl_dewormings      tbl_dewormings[]
   created_by_user     tbl_users?            @relation("ProductLotCreatedBy", fields: [plt_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_product_lots_create_by")
   tbl_products        tbl_products          @relation(fields: [prd_id], references: [prd_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_product_lots_prd_id")
   tbl_sale_lines      tbl_sale_lines[]
@@ -1541,4 +1545,25 @@ model tbl_reminders {
   @@index([cli_id, own_id], map: "tbl_reminders_owner")
   @@index([cli_id, clr_id], map: "tbl_reminders_record")
   @@index([rem_update_by], map: "tbl_reminders_update_by")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_dewormings {
+  clr_id               String               @id @db.Char(36)
+  clr_type             String               @default("DEWORMING") @db.VarChar(20)
+  dwm_type             String               @db.VarChar(10)
+  plt_id               String?              @db.Char(36)
+  dwm_quantity         Decimal?             @db.Decimal(12, 2)
+  dwm_product_other    String?              @db.VarChar(150)
+  dwm_dose             String?              @db.VarChar(120)
+  dwm_route            String?              @db.VarChar(12)
+  dwm_weight_kg        Decimal?             @db.Decimal(7, 3)
+  dwm_next_date        DateTime?            @db.Date
+  dwm_observations     String?              @db.VarChar(1000)
+  tbl_product_lots     tbl_product_lots?    @relation(fields: [plt_id], references: [plt_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_dewormings_plt_id")
+  tbl_clinical_records tbl_clinical_records @relation(fields: [clr_id, clr_type], references: [clr_id, clr_type], onDelete: NoAction, onUpdate: NoAction, map: "tbl_dewormings_record")
+
+  @@unique([clr_id, clr_type], map: "uq_dewormings_record")
+  @@index([dwm_next_date], map: "idx_dewormings_next_date")
+  @@index([plt_id], map: "tbl_dewormings_plt_id")
 }

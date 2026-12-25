@@ -1,10 +1,11 @@
 // Textos de la historia clínica (ADR-0009). Los códigos los define el servidor.
 import { CONSULTATION_FIELD_LABELS, examChangeText } from 'views/clinical/consultations/consultationTerms';
 import { VACCINATION_FIELD_LABELS } from 'views/clinical/vaccinations/vaccinationTerms';
+import { DEWORMING_FIELD_LABELS, ROUTE_LABELS, TYPE_LABELS as DEWORMING_TYPE_LABELS } from 'views/clinical/dewormings/dewormingTerms';
 import { itemFieldLabel, PRESCRIPTION_FIELD_LABELS } from 'views/clinical/prescriptions/prescriptionTerms';
 import { fDateOnly, fDateTime } from 'utils/formatDate';
 
-export const TYPE_LABELS = { CONSULTATION: 'Consulta', VACCINATION: 'Vacunación', PRESCRIPTION: 'Fórmula médica' };
+export const TYPE_LABELS = { CONSULTATION: 'Consulta', VACCINATION: 'Vacunación', PRESCRIPTION: 'Fórmula médica', DEWORMING: 'Desparasitación' };
 
 export const STATE_LABELS = { OPEN: 'En elaboración', CLOSED: 'Cerrado', VOIDED: 'Anulado' };
 
@@ -25,6 +26,7 @@ const FIELD_LABELS = {
   motivo: 'Motivo del cambio',
   ...CONSULTATION_FIELD_LABELS,
   ...VACCINATION_FIELD_LABELS,
+  ...DEWORMING_FIELD_LABELS,
   ...PRESCRIPTION_FIELD_LABELS
 };
 
@@ -41,6 +43,8 @@ export const changeValue = (field, value, { kind, text } = {}) => {
   if (kind === 'date') return fDateOnly(value) || value;
   if (field === 'clr_state') return STATE_LABELS[value] ?? value;
   if (field === 'clr_type') return TYPE_LABELS[value] ?? value;
+  if (field === 'dwm_type') return DEWORMING_TYPE_LABELS[value] ?? value;
+  if (field === 'dwm_route') return ROUTE_LABELS[value] ?? value;
   if (String(field).startsWith('examen.')) return examChangeText(value);
   return value;
 };

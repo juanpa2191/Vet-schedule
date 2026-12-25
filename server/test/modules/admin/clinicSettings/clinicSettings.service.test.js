@@ -63,6 +63,14 @@ describe("clinicSettings.service (ADR-0005)", () => {
     await expect(service.saveClinicSettings({ ...input, ctx })).resolves.toEqual({ message: "No había cambios." });
   });
 
+  it("cambia los días de la próxima desparasitación y sin ellos conserva los que tenía (ADR-0021)", async () => {
+    prismaMock.tbl_clinics.findUnique.mockResolvedValue({ ...clinic(), cli_deworm_internal_days: 90, cli_deworm_external_days: 30 });
+    prismaMock.tbl_clinics.update.mockResolvedValue({});
+    await service.saveClinicSettings({ ...input, dewormInternalDays: 120, ctx });
+    expect(prismaMock.tbl_clinics.update.mock.calls[0][0].data).toMatchObject({ cli_deworm_internal_days: 120, cli_deworm_external_days: 30 });
+    expect(prismaMock.tbl_audit_log.createMany.mock.calls[0][0].data.map((row) => row.aud_field)).toEqual(["cli_deworm_internal_days"]);
+  });
+
   it("clínica inexistente: 404", async () => {
     prismaMock.tbl_clinics.findUnique.mockResolvedValue(null);
     await expect(service.saveClinicSettings({ ...input, ctx })).rejects.toMatchObject({ statusCode: 404 });

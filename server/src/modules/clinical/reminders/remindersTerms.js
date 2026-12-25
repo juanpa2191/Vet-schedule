@@ -1,7 +1,7 @@
 // Reglas puras de los recordatorios al propietario (ADR-0018), sin BD: tipos y estados, validación de la
 // configuración, ventana de envío, canal según el consentimiento (Ley 1581) y textos fijos con variables.
 
-export const REMINDER_TYPES = Object.freeze({ APPOINTMENT: "APPOINTMENT", VACCINE_DUE: "VACCINE_DUE" });
+export const REMINDER_TYPES = Object.freeze({ APPOINTMENT: "APPOINTMENT", VACCINE_DUE: "VACCINE_DUE", DEWORMING_DUE: "DEWORMING_DUE" });
 export const REMINDER_STATES = Object.freeze({ PENDING: "PENDING", SENT: "SENT", FAILED: "FAILED", SKIPPED: "SKIPPED", CANCELLED: "CANCELLED" });
 export const CHANNELS = Object.freeze({ EMAIL: "EMAIL", WHATSAPP: "WHATSAPP" });
 export const CHANNEL_LABELS = Object.freeze({ EMAIL: "correo", WHATSAPP: "WhatsApp" });
@@ -103,11 +103,12 @@ export const clockLabel = (minutes) => {
 };
 
 const CLOSING = "Si no quieres recibir estos mensajes, avísale a la clínica.";
-const APPOINTMENT_KIND = Object.freeze({ CONSULTATION: "consulta", CONTROL: "control", VACCINATION: "vacunación" });
+const APPOINTMENT_KIND = Object.freeze({ CONSULTATION: "consulta", CONTROL: "control", VACCINATION: "vacunación", DEWORMING: "desparasitación" });
 
 /**
  * Texto del aviso (decisión 5): fijo, con variables, sin datos clínicos. `vars`: clinicName, clinicPhone,
- * ownerName, petName y, según el tipo, date ("AAAA-MM-DD"), minutes (hora local), vetName, kind o vaccine.
+ * ownerName, petName y, según el tipo, date ("AAAA-MM-DD"), minutes (hora local), vetName, kind o vaccine
+ * (la desparasitación solo lleva la fecha).
  */
 export const buildMessage = (type, vars) => {
   const greeting = vars.ownerName ? `Hola, ${vars.ownerName}.` : "Hola.";
@@ -123,6 +124,13 @@ export const buildMessage = (type, vars) => {
     return {
       subject: `Recordatorio: vacuna de ${vars.petName} en ${vars.clinicName}`,
       text: `${greeting} ${vars.clinicName} te recuerda que la próxima dosis de ${vars.vaccine} de ${vars.petName} es el ${longDate(vars.date)}. Para agendarla, llama al ${vars.clinicPhone}. ${CLOSING}`,
+    };
+  }
+  if (type === REMINDER_TYPES.DEWORMING_DUE) {
+    // Sin el producto ni el tipo (ADR-0021, "Seguridad"): solo la mascota y la fecha.
+    return {
+      subject: `Recordatorio: desparasitación de ${vars.petName} en ${vars.clinicName}`,
+      text: `${greeting} ${vars.clinicName} te recuerda que a ${vars.petName} le toca la desparasitación el ${longDate(vars.date)}. Para agendarla, llama al ${vars.clinicPhone}. ${CLOSING}`,
     };
   }
   return {

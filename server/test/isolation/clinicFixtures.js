@@ -241,6 +241,18 @@ export const seedClinicData = async (client, label) => {
     `salida de ${label}`
   );
 
+  // Desparasitación (ADR-0021): interna, con el lote del medicamento, cerrada (descuenta 1) y con próxima
+  // fecha en 5 días, para que la revisión de recordatorios cree su aviso.
+  const deworming = created(
+    await client.post(
+      "/clinical/dewormings/save_deworming",
+      { petId: pet.petId, type: "INTERNAL", lotId: pltId, quantity: "1", route: "ORAL", nextDate: dateOnlyDaysAhead(5) },
+      { idempotencyKey: key("deworming") }
+    ),
+    `desparasitación de ${label}`
+  );
+  created(await client.put("/clinical/dewormings/close_deworming", { clrId: deworming.clrId }), `cerrar la desparasitación de ${label}`);
+
   // Caja (ADR-0017): un servicio, un turno abierto, una venta pagada con la consulta cerrada y el
   // producto, su nota crédito de devolución y un borrador abierto.
   const service = created(
@@ -295,6 +307,9 @@ export const seedClinicData = async (client, label) => {
   const reminders = expectStatus(await client.post("/clinical/reminders/pagination_reminders", { type: "VACCINE_DUE" }), 200, `recordatorios de ${label}`);
   if (!reminders.results.length) throw new Error(`La revisión de recordatorios de ${label} no creó el aviso de la vacuna.`);
 
+  const dewormingReminders = expectStatus(await client.post("/clinical/reminders/pagination_reminders", { type: "DEWORMING_DUE" }), 200, `recordatorios de desparasitación de ${label}`);
+  if (!dewormingReminders.results.length) throw new Error(`La revisión de recordatorios de ${label} no creó el aviso de la desparasitación.`);
+
   const vaccines = expectStatus(await client.get("/admin/vaccines/get_vaccines_select"), 200, `vacunas de ${label}`);
   const adminProfile = profiles.find((item) => item.value === session.proId);
 
@@ -313,6 +328,7 @@ export const seedClinicData = async (client, label) => {
     consultationId: openConsultation.clrId,
     closedConsultationId: closedConsultation.clrId,
     vaccinationId: vaccination.clrId,
+    dewormingId: deworming.clrId,
     prescriptionId: prescription.clrId,
     prescriptionNumber: prescription.number,
     aptId: appointment.aptId,
@@ -331,6 +347,7 @@ export const seedClinicData = async (client, label) => {
     cntId: creditNote.cntId,
     draftSalId: draftSale.salId,
     remId: reminders.results[0].remId,
+    dewormingRemId: dewormingReminders.results[0].remId,
     // Lo que la clínica trae de base al crearse (perfiles y vacunas), también suyo.
     baseProfileIds: profiles.map((item) => item.value),
     baseVaccineIds: vaccines.map((item) => item.value),
@@ -353,6 +370,7 @@ export const allIdsOf = (clinic) => [
       clinic.consultationId,
       clinic.closedConsultationId,
       clinic.vaccinationId,
+      clinic.dewormingId,
       clinic.prescriptionId,
       clinic.aptId,
       clinic.cclId,
@@ -369,6 +387,7 @@ export const allIdsOf = (clinic) => [
       clinic.cntId,
       clinic.draftSalId,
       clinic.remId,
+      clinic.dewormingRemId,
       ...clinic.baseProfileIds,
       ...clinic.baseVaccineIds,
     ].filter(Boolean)

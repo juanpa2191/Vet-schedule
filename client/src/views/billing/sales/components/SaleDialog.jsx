@@ -34,7 +34,7 @@ const KIND_OPTIONS = [
   { value: 'SERVICE', label: 'Servicio' },
   { value: 'PRODUCT', label: 'Producto' }
 ];
-const ATTENTION_LABELS = { CONSULTATION: 'Consulta', VACCINATION: 'Vacunación' };
+const ATTENTION_LABELS = { CONSULTATION: 'Consulta', VACCINATION: 'Vacunación', DEWORMING: 'Desparasitación' };
 const EMPTY_LINE = () => ({ kind: 'SERVICE', itemId: null, quantity: '1', unitPrice: '', discount: '', clrId: null, pltId: null, lotNumber: null });
 const emptySale = () => ({ salId: null, buyerType: 'FINAL_CONSUMER', ownId: null, petId: null, notes: '', lines: [EMPTY_LINE()] });
 

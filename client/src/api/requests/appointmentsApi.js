@@ -15,5 +15,10 @@ export const markNoShowAppointmentAPI = (aptId, idempotencyKey) =>
   httpCliente.put(`${BASE}/mark_no_show_appointment`, { aptId }, idempotencyConfig(idempotencyKey));
 export const cancelAppointmentAPI = (aptId, reason, idempotencyKey) =>
   httpCliente.put(`${BASE}/cancel_appointment`, { aptId, reason }, idempotencyConfig(idempotencyKey));
-export const attendAppointmentAPI = (aptId, vaccination, idempotencyKey) =>
-  httpCliente.put(`${BASE}/attend_appointment`, { aptId, ...(vaccination ? { vaccination } : {}) }, idempotencyConfig(idempotencyKey));
+/** Atender: con `vaccination` crea la vacunación, con `deworming` la desparasitación; sin ninguna, una consulta. */
+export const attendAppointmentAPI = (aptId, vaccination, idempotencyKey, deworming = null) =>
+  httpCliente.put(
+    `${BASE}/attend_appointment`,
+    { aptId, ...(vaccination ? { vaccination } : {}), ...(deworming ? { deworming } : {}) },
+    idempotencyConfig(idempotencyKey)
+  );

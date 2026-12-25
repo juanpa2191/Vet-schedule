@@ -258,7 +258,8 @@ export const getReceiptPdf = async (salId, ctx) => {
 /**
  * Atenciones cerradas sin cobrar de los últimos SUGGESTION_DAYS días (decisión 6), de la mascota o de
  * las mascotas del propietario, con las líneas que se sugieren: el servicio de ese tipo de atención y,
- * en la vacunación con lote del inventario, la vacuna (sin volver a descontarla).
+ * en la vacunación con lote del inventario, la vacuna, y en la desparasitación con lote, el producto con la
+ * cantidad usada (sin volver a descontarlos).
  */
 export const pendingCharges = async ({ ownId, petId }, ctx) => {
   if (!ownId && !petId) return [];
@@ -278,7 +279,7 @@ export const pendingCharges = async ({ ownId, petId }, ctx) => {
   });
   if (!records.length) return [];
   const clrIds = records.map((r) => r.clr_id);
-  const [charged, services, vaccinations] = await Promise.all([
+  const [charged, services, vaccinations, dewormings] = await Promise.all([
     prisma.tbl_sale_lines.findMany({ where: { cli_id: ctx.cliId, sln_charged_clr: { in: clrIds } }, select: { sln_charged_clr: true } }),
     prisma.tbl_services.findMany({
       where: { cli_id: ctx.cliId, sta_id: ACTIVE_STATUS, svc_attention: { in: CHARGEABLE_RECORD_TYPES } },
@@ -289,14 +290,23 @@ export const pendingCharges = async ({ ownId, petId }, ctx) => {
       where: { clr_id: { in: clrIds }, plt_id: { not: null } },
       select: { clr_id: true, plt_id: true, tbl_product_lots: { select: { plt_number: true, tbl_products: { select: { prd_id: true, prd_name: true, prd_sale_price: true, prd_vat: true } } } } },
     }),
+    prisma.tbl_dewormings.findMany({
+      where: { clr_id: { in: clrIds }, plt_id: { not: null } },
+      select: {
+        clr_id: true,
+        plt_id: true,
+        dwm_quantity: true,
+        tbl_product_lots: { select: { plt_number: true, tbl_products: { select: { prd_id: true, prd_name: true, prd_sale_price: true, prd_vat: true } } } },
+      },
+    }),
   ]);
   const chargedIds = new Set(charged.map((c) => c.sln_charged_clr));
   return records
     .filter((r) => !chargedIds.has(r.clr_id))
     .map((record) => {
       const service = services.find((s) => s.svc_attention === record.clr_type);
-      const vaccination = vaccinations.find((v) => v.clr_id === record.clr_id);
-      const product = vaccination?.tbl_product_lots?.tbl_products;
+      const used = [...(vaccinations ?? []), ...(dewormings ?? [])].find((v) => v.clr_id === record.clr_id);
+      const product = used?.tbl_product_lots?.tbl_products;
       const lines = [];
       if (service) {
         lines.push({ kind: LINE_KINDS.SERVICE, svcId: service.svc_id, description: service.svc_name, quantity: "1", unitPrice: moneyText(service.svc_price), vat: service.svc_vat, clrId: record.clr_id });
@@ -305,10 +315,10 @@ export const pendingCharges = async ({ ownId, petId }, ctx) => {
         lines.push({
           kind: LINE_KINDS.PRODUCT,
           prdId: product.prd_id,
-          pltId: vaccination.plt_id,
-          lotNumber: vaccination.tbl_product_lots.plt_number,
+          pltId: used.plt_id,
+          lotNumber: used.tbl_product_lots.plt_number,
           description: product.prd_name,
-          quantity: "1",
+          quantity: used.dwm_quantity ? used.dwm_quantity.toString() : "1",
           unitPrice: optionalMoneyText(product.prd_sale_price) ?? "0.00",
           vat: product.prd_vat,
           clrId: record.clr_id,
@@ -389,7 +399,7 @@ const resolveLines = async (tx, lines, { ownId, petId, canDiscount, vatResponsib
     if (line.clrId) {
       const record = records.find((r) => r.clr_id === line.clrId);
       if (!record) throw notFound(`${label}: no se encontró la atención.`);
-      if (record.clr_state !== "CLOSED" || !CHARGEABLE_RECORD_TYPES.includes(record.clr_type)) throw httpError(400, `${label}: solo se cobran consultas y vacunaciones cerradas.`);
+      if (record.clr_state !== "CLOSED" || !CHARGEABLE_RECORD_TYPES.includes(record.clr_type)) throw httpError(400, `${label}: solo se cobran consultas, vacunaciones y desparasitaciones cerradas.`);
       if (!ownId || record.tbl_pets?.own_id !== ownId || (petId && record.pet_id !== petId)) throw httpError(400, `${label}: la atención no es de la mascota del comprador.`);
     }
     const unitPrice = line.unitPrice === undefined || line.unitPrice === null || line.unitPrice === "" ? roundMoney(catalog.price) : roundMoney(line.unitPrice);
@@ -536,12 +546,13 @@ const pickLot = async (tx, line, today, ctx) => {
   throw httpError(409, `${line.sln_description}: solo hay ${available.toFixed(2)} unidades disponibles.`);
 };
 
-/** Productos de una vacunación ya descontados al cerrarla (no se descuentan otra vez al cobrar). */
+/** Productos de una vacunación o una desparasitación ya descontados al cerrarla (no se descuentan otra vez al cobrar). */
 const vaccinationLots = async (tx, lines) => {
   const clrIds = [...new Set(lines.filter((l) => l.sln_kind === LINE_KINDS.PRODUCT && l.clr_id).map((l) => l.clr_id))];
   if (!clrIds.length) return new Map();
-  const rows = await tx.tbl_vaccinations.findMany({ where: { clr_id: { in: clrIds }, plt_id: { not: null } }, select: { clr_id: true, plt_id: true, tbl_product_lots: { select: { prd_id: true } } } });
-  return new Map(rows.map((row) => [row.clr_id, { pltId: row.plt_id, prdId: row.tbl_product_lots?.prd_id }]));
+  const query = { where: { clr_id: { in: clrIds }, plt_id: { not: null } }, select: { clr_id: true, plt_id: true, tbl_product_lots: { select: { prd_id: true } } } };
+  const [vaccinations, dewormings] = await Promise.all([tx.tbl_vaccinations.findMany(query), tx.tbl_dewormings.findMany(query)]);
+  return new Map([...(vaccinations ?? []), ...(dewormings ?? [])].map((row) => [row.clr_id, { pltId: row.plt_id, prdId: row.tbl_product_lots?.prd_id }]));
 };
 
 export const confirmSale = async ({ salId, payments, ctx, idempotencyKey }) => {

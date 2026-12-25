@@ -1,6 +1,7 @@
 // Detalle de una cita (ADR-0013): datos, estado, historial y las acciones que el servidor permite
 // (`allowedActions`) cruzadas con los permisos (STATE_MACHINE). Atender crea en la misma operación la
-// consulta (abierta, para llenarla) o la vacunación, y abre el registro clínico que resultó.
+// consulta (abierta, para llenarla), la vacunación o la desparasitación, y abre el registro clínico que
+// resultó.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { Button, Chip, Grid, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
@@ -27,6 +28,8 @@ import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import ClinicalRecordDialog from 'views/clinical/clinicalRecords/components/ClinicalRecordDialog';
 import VaccineLotFields from 'views/clinical/vaccinations/components/VaccineLotFields';
 import { EMPTY_VACCINATION, formToVaccination } from 'views/clinical/vaccinations/vaccinationTerms';
+import DewormingFields from 'views/clinical/dewormings/components/DewormingFields';
+import { EMPTY_DEWORMING, formToDeworming } from 'views/clinical/dewormings/dewormingTerms';
 import AppointmentDialog from './AppointmentDialog';
 import ReminderStatusList from 'views/clinical/reminders/components/ReminderStatusList';
 import { ACTION_LABELS, CANCEL_REASON_MAX, CANCEL_REASON_MIN, OUTSIDE_HOURS_LABEL, STATE_CHIP_COLORS, STATE_LABELS, TYPE_LABELS } from '../appointmentTerms';
@@ -57,7 +60,7 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [apt, setApt] = useState(null);
-  const [panel, setPanel] = useState(null); // null | 'cancel' | 'vaccination'
+  const [panel, setPanel] = useState(null); // null | 'cancel' | 'vaccination' | 'deworming'
   const [vaccines, setVaccines] = useState([]);
   const onChanged = useRef(null);
   const key = useRef(null);
@@ -66,6 +69,7 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
   const cancelForm = useForm({ defaultValues: { reason: '' } });
   const vaccinationForm = useForm({ defaultValues: EMPTY_VACCINATION });
   const vaccineMode = useWatch({ control: vaccinationForm.control, name: 'vaccineMode' });
+  const dewormingForm = useForm({ defaultValues: EMPTY_DEWORMING });
 
   const load = async (aptId) => {
     setLoading(true);
@@ -122,6 +126,7 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
   const openPanel = async (name) => {
     key.current = newIdempotencyKey();
     if (name === 'cancel') cancelForm.reset({ reason: '' });
+    if (name === 'deworming') dewormingForm.reset(EMPTY_DEWORMING);
     if (name === 'vaccination') {
       vaccinationForm.reset(EMPTY_VACCINATION);
       try {
@@ -139,8 +144,9 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
   );
 
   // Atender: el registro que resultó se abre para seguir con él (llenar y cerrar la consulta).
-  const attend = async (vaccination) => {
-    const data = await run(() => attendAppointmentAPI(apt.aptId, vaccination, key.current), 'No se pudo atender la cita.');
+  const attend = async (vaccination, deworming = null) => {
+    const call = deworming ? () => attendAppointmentAPI(apt.aptId, null, key.current, deworming) : () => attendAppointmentAPI(apt.aptId, vaccination, key.current);
+    const data = await run(call, 'No se pudo atender la cita.');
     if (data?.clrId) recordDialog.current.open({ clrId: data.clrId, type: data.recordType });
   };
 
@@ -157,6 +163,7 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
   };
 
   const submitVaccination = vaccinationForm.handleSubmit((values) => attend(formToVaccination(values)));
+  const submitDeworming = dewormingForm.handleSubmit((values) => attend(null, formToDeworming(values)));
 
   const allows = (action) => Boolean(apt?.allowedActions?.includes(action));
   const can = (permission) => canDo(`clinical.appointments.${permission}`);
@@ -170,6 +177,9 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
         allows('attend') &&
           can('attend') &&
           canDo('clinical.vaccinations.create') && { label: 'Atender: vacuna', onClick: () => openPanel('vaccination') },
+        allows('attend') &&
+          can('attend') &&
+          canDo('clinical.dewormings.create') && { label: 'Atender: desparasitación', onClick: () => openPanel('deworming') },
         allows('noShow') && can('noShow') && { label: 'No asistió', onClick: markNoShow },
         allows('cancel') && can('cancel') && { label: 'Cancelar cita', onClick: () => openPanel('cancel'), danger: true }
       ].filter(Boolean)
@@ -293,6 +303,22 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
                     <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
                       <Button onClick={() => setPanel(null)}>Volver</Button>
                       <Button variant="contained" onClick={submitVaccination} disabled={vaccinationForm.formState.isSubmitting}>
+                        Atender y registrar
+                      </Button>
+                    </Stack>
+                  </Stack>
+                </FormProvider>
+              </SubCard>
+            )}
+
+            {panel === 'deworming' && (
+              <SubCard title="Atender: registrar la desparasitación">
+                <FormProvider {...dewormingForm}>
+                  <Stack spacing={1.5}>
+                    <DewormingFields suggest showNotes={false} />
+                    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                      <Button onClick={() => setPanel(null)}>Volver</Button>
+                      <Button variant="contained" onClick={submitDeworming} disabled={dewormingForm.formState.isSubmitting}>
                         Atender y registrar
                       </Button>
                     </Stack>

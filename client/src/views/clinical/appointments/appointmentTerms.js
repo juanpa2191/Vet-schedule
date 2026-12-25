@@ -4,7 +4,8 @@ import { paginationPetsAPI } from 'api/requests/petsApi';
 export const TYPE_OPTIONS = [
   { value: 'CONSULTATION', label: 'Consulta' },
   { value: 'CONTROL', label: 'Control' },
-  { value: 'VACCINATION', label: 'Vacunación' }
+  { value: 'VACCINATION', label: 'Vacunación' },
+  { value: 'DEWORMING', label: 'Desparasitación' }
 ];
 
 export const TYPE_LABELS = Object.fromEntries(TYPE_OPTIONS.map((option) => [option.value, option.label]));

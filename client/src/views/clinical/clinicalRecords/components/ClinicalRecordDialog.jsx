@@ -1,7 +1,7 @@
 // Detalle de un registro clínico (ADR-0009): estado, contenido del tipo, historial con quién, cuándo,
 // por qué y qué cambió en cada paso, y la anulación con motivo. Las acciones salen de `allowedActions`
 // del servidor cruzadas con los permisos (STATE_MACHINE). Cada tipo (consulta ADR-0010, vacunación
-// ADR-0011, fórmula ADR-0012) trae su contenido, su diálogo para editar y corregir, y su cierre; la
+// ADR-0011, desparasitación ADR-0021, fórmula ADR-0012) trae su contenido, su diálogo para editar y corregir, y su cierre; la
 // fórmula cerrada además se imprime en PDF.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
@@ -9,6 +9,7 @@ import { Alert, Button, Chip, Grid, List, ListItem, ListItemText, Stack, Typogra
 import { getClinicalRecordAPI, getVetsSelectAPI, voidClinicalRecordAPI } from 'api/requests/clinicalRecordsApi';
 import { closeConsultationAPI, getConsultationAPI } from 'api/requests/consultationsApi';
 import { closeVaccinationAPI, getVaccinationAPI } from 'api/requests/vaccinationsApi';
+import { closeDewormingAPI, getDewormingAPI } from 'api/requests/dewormingsApi';
 import { closePrescriptionAPI, getPrescriptionAPI, getPrescriptionPdfAPI } from 'api/requests/prescriptionsApi';
 import useConfirm from 'hooks/useConfirm';
 import useCanDo from 'hooks/useCanDo';
@@ -29,6 +30,8 @@ import ConsultationDialog from 'views/clinical/consultations/components/Consulta
 import ConsultationSummary from 'views/clinical/consultations/components/ConsultationSummary';
 import VaccinationDialog from 'views/clinical/vaccinations/components/VaccinationDialog';
 import VaccinationSummary from 'views/clinical/vaccinations/components/VaccinationSummary';
+import DewormingDialog from 'views/clinical/dewormings/components/DewormingDialog';
+import DewormingSummary from 'views/clinical/dewormings/components/DewormingSummary';
 import PrescriptionDialog from 'views/clinical/prescriptions/components/PrescriptionDialog';
 import PrescriptionSummary from 'views/clinical/prescriptions/components/PrescriptionSummary';
 import { blobErrorMessage } from 'views/clinical/prescriptions/prescriptionTerms';
@@ -65,6 +68,15 @@ const SUBTYPES = {
     close: closeVaccinationAPI,
     Summary: VaccinationSummary
   },
+  DEWORMING: {
+    content: 'deworming',
+    permission: 'clinical.dewormings',
+    title: 'Desparasitación',
+    noun: 'la desparasitación',
+    load: getDewormingAPI,
+    close: closeDewormingAPI,
+    Summary: DewormingSummary
+  },
   PRESCRIPTION: {
     content: 'prescription',
     permission: 'clinical.prescriptions',
@@ -94,7 +106,7 @@ const REASON_FIELDS = [
 const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, ref) {
   const canDo = useCanDo();
   const confirm = useConfirm();
-  const dialogs = { CONSULTATION: useRef(null), VACCINATION: useRef(null), PRESCRIPTION: useRef(null) };
+  const dialogs = { CONSULTATION: useRef(null), VACCINATION: useRef(null), PRESCRIPTION: useRef(null), DEWORMING: useRef(null) };
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [record, setRecord] = useState(null);
@@ -367,6 +379,7 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
       )}
       <ConsultationDialog ref={dialogs.CONSULTATION} onSaved={refresh} />
       <VaccinationDialog ref={dialogs.VACCINATION} onSaved={refresh} />
+      <DewormingDialog ref={dialogs.DEWORMING} onSaved={refresh} />
       <PrescriptionDialog ref={dialogs.PRESCRIPTION} onSaved={refresh} />
     </BaseDialog>
   );

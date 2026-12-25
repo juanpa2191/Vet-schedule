@@ -1,7 +1,7 @@
 // Movimientos del inventario (ADR-0016): entradas de compra, salidas, ajustes y bajas, y su historial.
 // Los movimientos son solo de inserción; el stock de un lote es su suma y nunca queda negativo: toda
 // salida bloquea el PRODUCTO, recalcula bajo el bloqueo y rechaza la que lo deje negativo (decisión 5).
-// Las funciones que reciben `tx` las usa la vacunación dentro de su propia transacción
+// Las funciones que reciben `tx` las usan la vacunación y la desparasitación dentro de su propia transacción
 // (CROSS_MODULE_OPERATION, regla 2).
 import { prisma } from "../../../common/configs/prismaClient.js";
 import { ACTIVE_STATUS } from "../../../common/constants/status.constants.js";
@@ -15,7 +15,7 @@ import { dateOnlyToDate, toDateOnly } from "../../../common/utils/date.utils.js"
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
 import { newId } from "../../../common/utils/id.utils.js";
 import { lotStocks } from "../products/products.service.js";
-import { productLabel } from "../products/productsTerms.js";
+import { productLabel, UNIT_PLURALS } from "../products/productsTerms.js";
 import {
   ADJUSTMENT_TYPES,
   decimalText,
@@ -29,6 +29,9 @@ import {
   sumQuantities,
   toDecimal,
 } from "./stockMovementsTerms.js";
+
+/** "0,5": cantidad para leer en un mensaje, sin ceros de más y con coma decimal. */
+const readable = (value) => toDecimal(value).toString().replace(".", ",");
 
 const ENTRY_NOT_FOUND = "No se encontró la entrada.";
 const PRODUCT_NOT_FOUND = "No se encontró el producto.";
@@ -96,12 +99,12 @@ export const registerVaccinationExit = async (tx, { prdId, pltId, clrId }, ctx) 
 };
 
 /**
- * Devuelve lo que una vacunación descontó (anulación o corrección del lote): por cada lote con salida
- * neta, un VACCINATION_VOID por esa cantidad. Solo suma, así que no necesita el bloqueo del producto.
+ * Devuelve lo que un registro clínico descontó (`exitType`) con movimientos `voidType`: por cada lote con
+ * salida neta, uno por esa cantidad. Solo suma, así que no necesita el bloqueo del producto.
  */
-export const reverseVaccinationExits = async (tx, { clrId, reason }, ctx) => {
+const reverseRecordExits = async (tx, { clrId, reason, exitType, voidType }, ctx) => {
   const movements = await tx.tbl_stock_movements.findMany({
-    where: { cli_id: ctx.cliId, clr_id: clrId, smv_type: { in: [MOVEMENT_TYPES.VACCINATION, MOVEMENT_TYPES.VACCINATION_VOID] } },
+    where: { cli_id: ctx.cliId, clr_id: clrId, smv_type: { in: [exitType, voidType] } },
     select: { prd_id: true, plt_id: true, smv_quantity: true },
   });
   const byLot = new Map();
@@ -113,10 +116,38 @@ export const reverseVaccinationExits = async (tx, { clrId, reason }, ctx) => {
   for (const [pltId, { prdId, values }] of byLot) {
     const net = sumQuantities(values);
     if (net.lessThan(0)) {
-      await insertMovement(tx, { prdId, pltId, type: MOVEMENT_TYPES.VACCINATION_VOID, quantity: net.abs().toFixed(2), reason, clrId }, ctx);
+      await insertMovement(tx, { prdId, pltId, type: voidType, quantity: net.abs().toFixed(2), reason, clrId }, ctx);
     }
   }
 };
+
+/** Devuelve lo que una vacunación descontó (anulación o corrección del lote). */
+export const reverseVaccinationExits = (tx, { clrId, reason }, ctx) =>
+  reverseRecordExits(tx, { clrId, reason, exitType: MOVEMENT_TYPES.VACCINATION, voidType: MOVEMENT_TYPES.VACCINATION_VOID }, ctx);
+
+// ---------------------------------------------------------------------------------------------
+// 1a. Para la desparasitación (ADR-0021, decisión 5), dentro de su withLockedTransaction.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Descuenta la cantidad usada al cerrar la desparasitación. El `tx` ya bloqueó el PRODUCTO del lote; sin
+ * existencias suficientes, 409 con lo que hay y lo registrado ("El lote L-1 tiene 0,5 tabletas; registraste 1.").
+ */
+export const registerDewormingExit = async (tx, { prdId, pltId, clrId, quantity }, ctx) => {
+  const product = await loadProduct(tx, prdId, ctx);
+  const lot = await loadLot(tx, pltId, prdId);
+  const available = await lotStock(tx, lot.plt_id, ctx);
+  if (available.lessThan(toDecimal(quantity))) {
+    const unit = UNIT_PLURALS[product.prd_unit] ?? "unidades";
+    const name = lot.plt_is_default ? product.prd_name : `El lote ${lotLabel(lot)}`;
+    throw httpError(409, `${name} tiene ${readable(available)} ${unit}; registraste ${readable(quantity)}.`);
+  }
+  await insertMovement(tx, { prdId, pltId, type: MOVEMENT_TYPES.DEWORMING, quantity, clrId }, ctx);
+};
+
+/** Devuelve lo que una desparasitación descontó (anulación o corrección del lote o de la cantidad). */
+export const reverseDewormingExits = (tx, { clrId, reason }, ctx) =>
+  reverseRecordExits(tx, { clrId, reason, exitType: MOVEMENT_TYPES.DEWORMING, voidType: MOVEMENT_TYPES.DEWORMING_VOID }, ctx);
 
 // ---------------------------------------------------------------------------------------------
 // 1b. Para la caja (ADR-0017, decisión 8), dentro de la transacción del cobro o de la nota crédito.

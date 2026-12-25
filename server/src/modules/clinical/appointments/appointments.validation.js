@@ -5,6 +5,7 @@ import { body, header, query } from "express-validator";
 import { idempotencyKeyRule, isNewRecord, optionalIdRule, requiredId } from "../../../common/utils/validation.utils.js";
 import { IDEMPOTENCY_HEADER } from "../../../common/services/idempotency.service.js";
 import { vaccinationContentRules } from "../vaccinations/vaccinations.validation.js";
+import { dewormingContentRules } from "../dewormings/dewormings.validation.js";
 import { APPOINTMENT_STATES, APPOINTMENT_TYPES, CANCEL_REASON_MAX, CANCEL_REASON_MIN, isValidCancelReason } from "./appointmentsTerms.js";
 
 const isCreate = (req) => isNewRecord(req.body.aptId);
@@ -63,11 +64,28 @@ const whenVaccination = async (req, _res, next) => {
   }
 };
 
-/** Atender: con `vaccination` crea la vacunación (sus mismas reglas); sin ella, una consulta abierta. */
+/** Corre las reglas de la desparasitación solo cuando viene una. */
+const dewormingRules = dewormingContentRules("deworming.");
+const whenDeworming = async (req, _res, next) => {
+  try {
+    if (req.body.deworming) for (const rule of dewormingRules) await rule.run(req);
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+};
+
+/**
+ * Atender: con `vaccination` crea la vacunación y con `deworming` la desparasitación (sus mismas reglas);
+ * sin ninguna, una consulta abierta. Las dos a la vez no.
+ */
 export const attendAppointmentSchema = [
   requiredId(body, "aptId", "La cita"),
   body("vaccination").optional({ values: "null" }).isObject().withMessage("La vacunación no es válida."),
+  body("deworming").optional({ values: "null" }).isObject().withMessage("La desparasitación no es válida."),
+  body("deworming").custom((value, { req }) => !(value && req.body.vaccination)).withMessage("Atiende con una vacunación o con una desparasitación, no con las dos."),
   whenVaccination,
+  whenDeworming,
   transitionKeyRule,
 ];
 

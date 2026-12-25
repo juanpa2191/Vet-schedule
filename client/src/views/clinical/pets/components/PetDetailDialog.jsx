@@ -1,6 +1,6 @@
 // Ficha de la mascota (ADR-0008): datos, propietario, edad calculada por el servidor y la historia
-// clínica (ADR-0009) con sus registros nuevos (consulta, vacuna, fórmula) y el carnet de vacunas
-// (ADR-0011) y las próximas citas (ADR-0013). Con permiso se registra, corrige o quita el fallecimiento.
+// clínica (ADR-0009) con sus registros nuevos (consulta, vacuna, desparasitación, fórmula), el carnet de
+// vacunas (ADR-0011), las desparasitaciones (ADR-0021) y las próximas citas (ADR-0013). Con permiso se registra, corrige o quita el fallecimiento.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -16,6 +16,8 @@ import ConsultationDialog from 'views/clinical/consultations/components/Consulta
 import WeightCurve from 'views/clinical/consultations/components/WeightCurve';
 import VaccinationCard from 'views/clinical/vaccinations/components/VaccinationCard';
 import VaccinationDialog from 'views/clinical/vaccinations/components/VaccinationDialog';
+import DewormingCard from 'views/clinical/dewormings/components/DewormingCard';
+import DewormingDialog from 'views/clinical/dewormings/components/DewormingDialog';
 import PrescriptionDialog from 'views/clinical/prescriptions/components/PrescriptionDialog';
 import UpcomingAppointments from 'views/clinical/appointments/components/UpcomingAppointments';
 import ReminderStatusList from 'views/clinical/reminders/components/ReminderStatusList';
@@ -39,6 +41,7 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
   const onChanged = useRef(null);
   const consultationDialog = useRef(null);
   const vaccinationDialog = useRef(null);
+  const dewormingDialog = useRef(null);
   const prescriptionDialog = useRef(null);
   const [historyKey, setHistoryKey] = useState(0);
   const reloadHistory = () => setHistoryKey((key) => key + 1);
@@ -93,6 +96,10 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
         canDo('clinical.vaccinations.create') && {
           label: 'Registrar vacuna',
           onClick: () => vaccinationDialog.current.open({ mode: 'create', petId: pet.petId, speciesId: pet.speId })
+        },
+        canDo('clinical.dewormings.create') && {
+          label: 'Registrar desparasitación',
+          onClick: () => dewormingDialog.current.open({ mode: 'create', petId: pet.petId })
         },
         canDo('clinical.prescriptions.create') && {
           label: 'Nueva fórmula',
@@ -183,6 +190,7 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
             </SubCard>
           )}
           {canDo('clinical.vaccinations.view') && <VaccinationCard petId={pet.petId} reloadKey={historyKey} />}
+          {canDo('clinical.dewormings.view') && <DewormingCard petId={pet.petId} reloadKey={historyKey} />}
           {canDo('clinical.pets.deceased') && (
             <SubCard title="Fallecimiento">
               {editingDeath ? (
@@ -213,6 +221,7 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
       )}
       <ConsultationDialog ref={consultationDialog} onSaved={reloadHistory} />
       <VaccinationDialog ref={vaccinationDialog} onSaved={reloadHistory} />
+      <DewormingDialog ref={dewormingDialog} onSaved={reloadHistory} />
       <PrescriptionDialog ref={prescriptionDialog} onSaved={reloadHistory} />
     </BaseDialog>
   );

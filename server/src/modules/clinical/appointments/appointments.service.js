@@ -17,6 +17,7 @@ import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
 import { newId } from "../../../common/utils/id.utils.js";
 import { closeLockedConsultation, emptyConsultationContent, insertConsultation } from "../consultations/consultations.service.js";
 import { insertVaccination, vaccinationColumns } from "../vaccinations/vaccinations.service.js";
+import { dewormingColumns, insertDeworming } from "../dewormings/dewormings.service.js";
 import { historyIdempotencyTarget } from "../clinicalRecords/clinicalRecordsTerms.js";
 import { assertWithinSchedule } from "../schedules/schedules.service.js";
 import { cancelAppointmentReminders } from "../reminders/reminders.service.js";
@@ -346,25 +347,34 @@ export const cancelAppointment = simpleTransition("cancel", "Cita cancelada.");
 
 /**
  * Atiende una cita (ADR-0013, nivel 4): en la misma transacción crea el registro clínico ligado
- * (la vacunación si llega `vaccination`, si no una consulta abierta), con el veterinario de la cita, y
+ * (la vacunación si llega `vaccination`, la desparasitación si llega `deworming`, si no una consulta
+ * abierta), con el veterinario de la cita, y
  * la deja ATTENDED con el registro que resultó. Bloquea la MASCOTA y la CITA.
  */
-export const attendAppointment = async ({ aptId, vaccination = null, ctx, idempotencyKey }) => {
+export const attendAppointment = async ({ aptId, vaccination = null, deworming = null, ctx, idempotencyKey }) => {
   const { pet_id: petId } = await peekAppointment(aptId, ctx);
   return runIdempotent({
     target: historyTarget("Cita atendida."),
     key: idempotencyKey,
     ownerId: ctx.useId,
-    payload: { aptId, action: "attend", vaccination },
+    payload: { aptId, action: "attend", vaccination, ...(deworming ? { deworming } : {}) },
     execute: (historyIdempotency) =>
       withLockedTransaction({ MASCOTA: petId, CITA: aptId }, async (tx) => {
         const before = await findLockedAppointment(tx, aptId, ctx);
         const rule = assertTransition("attend", before.apt_state);
         const attendedAt = new Date().toISOString();
         const record = { petId, vetId: before.use_id_vet, attendedAt };
-        const clrId = vaccination
-          ? await insertVaccination(tx, { ...record, columns: vaccinationColumns(vaccination) }, ctx)
-          : await insertConsultation(tx, { ...record, ...emptyConsultationContent() }, ctx);
+        let clrId;
+        let recordType = "CONSULTATION";
+        if (vaccination) {
+          clrId = await insertVaccination(tx, { ...record, columns: vaccinationColumns(vaccination) }, ctx);
+          recordType = "VACCINATION";
+        } else if (deworming) {
+          clrId = await insertDeworming(tx, { ...record, columns: dewormingColumns(deworming) }, ctx);
+          recordType = "DEWORMING";
+        } else {
+          clrId = await insertConsultation(tx, { ...record, ...emptyConsultationContent() }, ctx);
+        }
         await tx.tbl_appointments.update({ where: { apt_id: aptId }, data: { apt_state: rule.to, clr_id_attention: clrId, apt_update_by: ctx.useId } });
         await cancelAppointmentReminders(tx, aptId, REMINDER_CANCEL_REASONS.attend, ctx);
         await writeHistory(tx, aptId, "attend", before.apt_state, ctx, { historyIdempotency });
@@ -372,7 +382,7 @@ export const attendAppointment = async ({ aptId, vaccination = null, ctx, idempo
           { field: "apt_state", oldValue: before.apt_state, newValue: rule.to },
           { field: "clr_id_attention", oldValue: null, newValue: clrId },
         ]);
-        return { message: "Cita atendida.", clrId, recordType: vaccination ? "VACCINATION" : "CONSULTATION" };
+        return { message: "Cita atendida.", clrId, recordType };
       }),
   });
 };

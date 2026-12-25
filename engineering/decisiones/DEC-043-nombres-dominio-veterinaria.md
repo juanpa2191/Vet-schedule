@@ -29,6 +29,7 @@ Todas con clave primaria `<pre>_id char(36)`, UUID versión 7 generado por `newI
 | `clinical/consultations` | `tbl_consultations` | `con` | `clrId` | (la del registro) | 0010 |
 | `clinical/consultations` | `tbl_consultation_exams` | `cex` | — | (la del registro) | 0010 |
 | `clinical/vaccinations` | `tbl_vaccinations` | `vac` | `clrId` | (la del registro) | 0011 |
+| `clinical/dewormings` | `tbl_dewormings` | `dwm` | `clrId` | (la del registro) | 0021 |
 | `clinical/prescriptions` | `tbl_prescriptions` | `prs` | `clrId` | (la del registro) | 0012 |
 | `clinical/prescriptions` | `tbl_prescription_items` | `pri` | — | (la del registro) | 0012 |
 | `clinical/appointments` | `tbl_appointments` | `apt` | `aptId` | `CITA` | 0013 |
@@ -62,7 +63,7 @@ Todas con clave primaria `<pre>_id char(36)`, UUID versión 7 generado por `newI
 CLINICA → PROPIETARIO → MASCOTA → CITA → REGISTRO_CLINICO → TURNO_CAJA → VENTA → PRODUCTO → ENTRADA_INVENTARIO → RESOLUCION_FACTURACION → PERFIL → USUARIO → ESPECIE → RAZA → VACUNA → SERVICIO → MUNICIPIO
 ```
 
-Del contenedor a lo contenido ([ADR-0004](../adr/0004-integridad-transaccional.md), decisión 3); los catálogos al final ([DEC-019](DEC-019-catalogos-orden-bloqueo.md)). Atender una cita bloquea `MASCOTA` y `CITA` y luego crea el registro; cerrar una consulta con próximo control bloquea `REGISTRO_CLINICO` y después el `USUARIO` veterinario. *2026-12-23 (ADR-0016):* cerrar una vacunación con lote del inventario bloquea `REGISTRO_CLINICO` y después el `PRODUCTO`; anular una entrada bloquea los `PRODUCTO` de sus líneas y después la `ENTRADA_INVENTARIO`. *2026-12-23 (ADR-0017):* cobrar bloquea `TURNO_CAJA` → `VENTA` → los `PRODUCTO` de sus líneas → `RESOLUCION_FACTURACION`; una nota crédito, `TURNO_CAJA` (si devuelve en efectivo) → `VENTA` → `RESOLUCION_FACTURACION`; enviar o reenviar un documento electrónico, la `VENTA`.
+Del contenedor a lo contenido ([ADR-0004](../adr/0004-integridad-transaccional.md), decisión 3); los catálogos al final ([DEC-019](DEC-019-catalogos-orden-bloqueo.md)). Atender una cita bloquea `MASCOTA` y `CITA` y luego crea el registro; cerrar una consulta con próximo control bloquea `REGISTRO_CLINICO` y después el `USUARIO` veterinario. *2026-12-23 (ADR-0016):* cerrar una vacunación con lote del inventario bloquea `REGISTRO_CLINICO` y después el `PRODUCTO`; anular una entrada bloquea los `PRODUCTO` de sus líneas y después la `ENTRADA_INVENTARIO`. *2026-12-23 (ADR-0017):* cobrar bloquea `TURNO_CAJA` → `VENTA` → los `PRODUCTO` de sus líneas → `RESOLUCION_FACTURACION`; una nota crédito, `TURNO_CAJA` (si devuelve en efectivo) → `VENTA` → `RESOLUCION_FACTURACION`; enviar o reenviar un documento electrónico, la `VENTA`. *2026-12-25 (ADR-0021):* cerrar, corregir o anular una desparasitación con lote del inventario sigue el mismo orden que la vacuna: `REGISTRO_CLINICO` y después el `PRODUCTO` del lote (anular solo suma y no bloquea el producto); sin raíz nueva en `LOCK_ORDER`.
 
 ### Rangos de `per_id` y `pag_id`
 
@@ -80,6 +81,7 @@ Los módulos del dominio empiezan en 100 (`0002_seed_pages_permissions.sql`).
 | 230–239 | `clinical/consultations` |
 | 240–249 | `clinical/vaccinations` |
 | 250–259 | `clinical/prescriptions` |
+| 260–269 | `clinical/dewormings` (en la página Mascotas, 210; ADR-0021) |
 | 300–309 | `clinical/appointments` (307: agendar fuera de horario, ADR-0019) |
 | 310–319 | `clinical/reminders` (página 310) |
 | 320–329 | `clinical/schedules` (página 320) |

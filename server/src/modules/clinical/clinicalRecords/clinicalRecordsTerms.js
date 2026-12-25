@@ -2,7 +2,7 @@
 // admite cada estado y las guardas que comparten consulta, vacunación y fórmula. Nada fuera de esta
 // tabla cambia el estado de un registro clínico.
 
-export const RECORD_TYPES = Object.freeze({ CONSULTATION: "CONSULTATION", VACCINATION: "VACCINATION", PRESCRIPTION: "PRESCRIPTION" });
+export const RECORD_TYPES = Object.freeze({ CONSULTATION: "CONSULTATION", VACCINATION: "VACCINATION", PRESCRIPTION: "PRESCRIPTION", DEWORMING: "DEWORMING" });
 
 export const RECORD_STATES = Object.freeze({ OPEN: "OPEN", CLOSED: "CLOSED", VOIDED: "VOIDED" });
 

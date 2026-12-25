@@ -29,6 +29,7 @@ const MODELS = [
   "tbl_consultations",
   "tbl_consultation_exams",
   "tbl_vaccinations",
+  "tbl_dewormings",
   "tbl_prescriptions",
   "tbl_prescription_items",
   "tbl_appointments",

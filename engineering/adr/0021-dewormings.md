@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Aceptado` el 2026-12-25: Juan aprobó los valores de "Decisiones tomadas con Juan" tal cual ("Aprobar así", 2026-12-25). Cambia el valor por defecto de la fase 6 ("desparasitación fuera de la v1", [plan](../../docs/plan-v1.md), decisión 6). Se implementa en la fase 12, bloque A.
+`Aceptado` el 2026-12-25: Juan aprobó los valores de "Decisiones tomadas con Juan" tal cual ("Aprobar así", 2026-12-25). Cambia el valor por defecto de la fase 6 ("desparasitación fuera de la v1", [plan](../../docs/plan-v1.md), decisión 6). Implementado en la fase 12, bloque A, el 2026-12-25.
 
 ## Fecha
 
@@ -194,6 +194,7 @@ Fase 12, bloque A, en [`docs/plan-v1.md`](../../docs/plan-v1.md).
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
+| 2026-12-25 | Alta: subtipo desparasitación con inventario, recordatorio, cobro, cita y días por clínica (fase 12, bloque A) | [`0021-dewormings/2026-12-25-alta/`](0021-dewormings/2026-12-25-alta/01-implementacion.md) | Terminado |
 
 ## ADR relacionados
 

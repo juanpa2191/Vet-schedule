@@ -120,6 +120,36 @@ describe("corrida", () => {
     expect(sent.data.rem_message).toContain("Clínica Norte te recuerda la cita de consulta de Toby el martes 12 de enero a las 9:00 a. m. con Vera Vet");
   });
 
+  it("crea el aviso de una desparasitación cerrada que vence, salvo que una posterior cubra su tipo (ADR-0021)", async () => {
+    const PET = testId(63);
+    const pet = { own_id: OWNER, sta_id: 1, pet_deceased_at: null, tbl_owners: { sta_id: 1 } };
+    const due = (clrId, type, attended) => ({ clr_id: clrId, pet_id: PET, clr_attended_at: new Date(attended), tbl_pets: pet, tbl_dewormings: { dwm_type: type, dwm_next_date: new Date("2027-01-15T00:00:00Z") } });
+    const internal = due(testId(80), "INTERNAL", "2026-10-15T15:00:00Z");
+    const both = due(testId(81), "BOTH", "2026-12-15T15:00:00Z");
+    const coveredByBoth = due(testId(82), "EXTERNAL", "2026-12-01T15:00:00Z");
+    prismaMock.tbl_clinical_records.findMany.mockImplementation(async ({ where }) => {
+      if (where.clr_type !== "DEWORMING") return [];
+      return [internal, coveredByBoth, both];
+    });
+    prismaMock.tbl_reminders.createMany.mockResolvedValue({ count: 0 });
+    await service.runClinicReminders(ctx, NOW);
+    const rows = prismaMock.tbl_reminders.createMany.mock.calls[0][0].data;
+    // La interna y la externa ya las cubre la de ambos tipos, más reciente; solo esa avisa.
+    expect(rows.map((row) => [row.rem_type, row.clr_id])).toEqual([["DEWORMING_DUE", testId(81)]]);
+    expect(rows[0]).toMatchObject({ rem_source_id: testId(81), own_id: OWNER, pet_id: PET, rem_target_at: new Date("2027-01-15T00:00:00Z") });
+    prismaMock.tbl_clinical_records.findMany.mockReset();
+  });
+
+  it("el aviso de desparasitación sale con su texto; si se anuló, no sale", async () => {
+    const reminder = pending({ rem_type: "DEWORMING_DUE", apt_id: null, clr_id: testId(81), tbl_appointments: null, tbl_clinical_records: { clr_state: "CLOSED", tbl_vaccinations: null, tbl_dewormings: { dwm_next_date: new Date("2027-01-15T00:00:00Z") } } });
+    prismaMock.tbl_reminders.findMany.mockResolvedValue([reminder]);
+    await service.runClinicReminders(ctx, NOW);
+    expect(prismaMock.tbl_reminders.updateMany.mock.calls[0][0].data.rem_message).toContain("a Toby le toca la desparasitación el viernes 15 de enero");
+    prismaMock.tbl_reminders.findMany.mockResolvedValue([{ ...reminder, tbl_clinical_records: { ...reminder.tbl_clinical_records, clr_state: "VOIDED" } }]);
+    await service.runClinicReminders(ctx, NOW);
+    expect(prismaMock.tbl_reminders.updateMany.mock.calls.at(-1)[0].data).toMatchObject({ rem_state: "SKIPPED", rem_reason: "La desparasitación ya no está cerrada." });
+  });
+
   it("fuera de la ventana de la clínica no envía", async () => {
     prismaMock.tbl_reminders.findMany.mockResolvedValue([pending()]);
     await service.runClinicReminders(ctx, new Date("2027-01-11T03:00:00Z"));

@@ -101,7 +101,7 @@ const LISTS = [
   {
     name: "historia clínica",
     call: (c) => c.post("/clinical/clinicalRecords/pagination_clinical_records", {}),
-    own: ["consultationId", "closedConsultationId", "vaccinationId", "prescriptionId"],
+    own: ["consultationId", "closedConsultationId", "vaccinationId", "prescriptionId", "dewormingId"],
   },
   { name: "mis registros abiertos", call: (c) => c.get("/clinical/clinicalRecords/get_my_open_clinical_records"), own: ["consultationId", "prescriptionId"] },
   { name: "selector de veterinarios", call: (c) => c.get("/clinical/clinicalRecords/get_vets_select"), own: ["vetUseId", "adminUseId"] },
@@ -131,15 +131,18 @@ const LISTS = [
   { name: "avisos de facturación electrónica", call: (c) => c.get("/billing/electronicDocuments/get_document_alerts"), own: [] },
   // Con los ids de X en los filtros: a la otra clínica no le deben abrir nada.
   { name: "ventas filtradas por propietario", call: (c, X) => c.post("/billing/sales/pagination_sales", { ownId: X.ownId }), own: ["salId"] },
-  { name: "atenciones por cobrar del propietario", call: (c, X) => c.get("/billing/sales/pending_charges", { ownId: X.ownId }), own: ["vaccinationId"] },
+  { name: "atenciones por cobrar del propietario", call: (c, X) => c.get("/billing/sales/pending_charges", { ownId: X.ownId }), own: ["vaccinationId", "dewormingId"] },
   { name: "curva de peso de la mascota", call: (c, X) => c.get("/clinical/consultations/get_pet_weight_history", { petId: X.petId }), own: ["closedConsultationId"] },
   { name: "carnet de vacunas de la mascota", call: (c, X) => c.get("/clinical/vaccinations/get_pet_vaccinations", { petId: X.petId }), own: ["vaccinationId"] },
+  { name: "desparasitaciones de la mascota", call: (c, X) => c.get("/clinical/dewormings/get_pet_dewormings", { petId: X.petId }), own: ["dewormingId"] },
+  { name: "lotes para desparasitar", call: (c) => c.get("/clinical/dewormings/get_deworming_lots"), own: ["pltId"] },
+  { name: "recordatorios de desparasitación", call: (c) => c.post("/clinical/reminders/pagination_reminders", { type: "DEWORMING_DUE" }), own: ["dewormingRemId"] },
   { name: "próximas citas de la mascota", call: (c, X) => c.get("/clinical/appointments/get_pet_upcoming_appointments", { petId: X.petId }), own: ["aptId"] },
   { name: "consultas de origen de una fórmula", call: (c, X) => c.get("/clinical/prescriptions/get_prescription_origins", { petId: X.petId }), own: ["consultationId"] },
   {
     name: "historia clínica filtrada por mascota",
     call: (c, X) => c.post("/clinical/clinicalRecords/pagination_clinical_records", { petId: X.petId }),
-    own: ["consultationId", "vaccinationId", "prescriptionId"],
+    own: ["consultationId", "vaccinationId", "prescriptionId", "dewormingId"],
   },
   { name: "mascotas filtradas por propietario", call: (c, X) => c.post("/clinical/pets/pagination_pets", { ownId: X.ownId }), own: ["petId"] },
   { name: "agenda filtrada por veterinario", call: (c, X) => c.get("/clinical/appointments/get_appointments", { ...agendaRange(), vetId: X.vetUseId }), own: ["aptId"] },
@@ -198,6 +201,8 @@ const DETAILS = [
   { name: "registro clínico (consulta)", call: (c, X) => c.get("/clinical/clinicalRecords/get_clinical_record", { clrId: X.consultationId }) },
   { name: "registro clínico (vacunación)", call: (c, X) => c.get("/clinical/clinicalRecords/get_clinical_record", { clrId: X.vaccinationId }) },
   { name: "registro clínico (fórmula)", call: (c, X) => c.get("/clinical/clinicalRecords/get_clinical_record", { clrId: X.prescriptionId }) },
+  { name: "registro clínico (desparasitación)", call: (c, X) => c.get("/clinical/clinicalRecords/get_clinical_record", { clrId: X.dewormingId }) },
+  { name: "desparasitación", call: (c, X) => c.get("/clinical/dewormings/get_deworming", { clrId: X.dewormingId }) },
   { name: "consulta abierta", call: (c, X) => c.get("/clinical/consultations/get_consultation", { clrId: X.consultationId }) },
   { name: "consulta cerrada", call: (c, X) => c.get("/clinical/consultations/get_consultation", { clrId: X.closedConsultationId }) },
   { name: "vacunación", call: (c, X) => c.get("/clinical/vaccinations/get_vaccination", { clrId: X.vaccinationId }) },
@@ -262,7 +267,7 @@ const MUTATIONS = [
   { name: "desactivar la mascota", call: (c, own, t) => c.put("/clinical/pets/change_status_pet", { petId: t.petId, staId: 2 }) },
   { name: "eliminar la mascota", call: (c, own, t) => c.put("/clinical/pets/delete_pet", { petId: t.petId }) },
   // Historia clínica
-  ...["consultationId", "closedConsultationId", "vaccinationId", "prescriptionId"].map((key) => ({
+  ...["consultationId", "closedConsultationId", "vaccinationId", "prescriptionId", "dewormingId"].map((key) => ({
     name: `anular el registro clínico (${key})`,
     call: (c, own, t) => c.put("/clinical/clinicalRecords/void_clinical_record", { clrId: t[key], reason: "Anulación desde otra clínica" }),
   })),
@@ -291,6 +296,17 @@ const MUTATIONS = [
     name: "corregir la vacunación",
     call: (c, own, t) =>
       c.put("/clinical/vaccinations/correct_vaccination", { clrId: t.vaccinationId, correctionReason: "Corrección desde otra clínica", vaccineOther: "Otra", lot: "X-2" }),
+  },
+  // Desparasitación (ADR-0021)
+  {
+    name: "editar la desparasitación",
+    call: (c, own, t) => c.post("/clinical/dewormings/save_deworming", { clrId: t.dewormingId, type: "EXTERNAL", productOther: "Otro producto" }),
+  },
+  { name: "cerrar la desparasitación", call: (c, own, t) => c.put("/clinical/dewormings/close_deworming", { clrId: t.dewormingId }) },
+  {
+    name: "corregir la desparasitación",
+    call: (c, own, t) =>
+      c.put("/clinical/dewormings/correct_deworming", { clrId: t.dewormingId, correctionReason: "Corrección desde otra clínica", type: "EXTERNAL", productOther: "Otro producto" }),
   },
   // Fórmula
   {
@@ -341,6 +357,10 @@ const MUTATIONS = [
   {
     name: "atender la cita (vacunación)",
     call: (c, own, t) => c.put("/clinical/appointments/attend_appointment", { aptId: t.aptId, vaccination: { vaccineOther: "Rabia" } }),
+  },
+  {
+    name: "atender la cita (desparasitación)",
+    call: (c, own, t) => c.put("/clinical/appointments/attend_appointment", { aptId: t.aptId, deworming: { type: "INTERNAL", productOther: "Drontal" } }),
   },
   // Catálogo de vacunas de la clínica
   { name: "editar la vacuna", call: (c, own, t) => c.post("/admin/vaccines/save_vaccine", { vcnId: t.vcnId, name: "Cambiada por A", boosterDays: 30 }) },
@@ -498,6 +518,18 @@ const CROSS_REFERENCES = [
     call: (c, own, t) => c.post("/clinical/vaccinations/save_vaccination", { petId: own.petId, vaccineId: own.vcnId, lotId: t.vaccineLotId }, { idempotencyKey: true }),
   },
   {
+    name: "desparasitación para una mascota de B",
+    call: (c, own, t) => c.post("/clinical/dewormings/save_deworming", { petId: t.petId, type: "INTERNAL", productOther: "Drontal" }, { idempotencyKey: true }),
+  },
+  {
+    name: "desparasitación con un lote del inventario de B",
+    call: (c, own, t) => c.post("/clinical/dewormings/save_deworming", { petId: own.petId, type: "INTERNAL", lotId: t.pltId, quantity: "1" }, { idempotencyKey: true }),
+  },
+  {
+    name: "desparasitación con un veterinario de B",
+    call: (c, own, t) => c.post("/clinical/dewormings/save_deworming", { petId: own.petId, type: "INTERNAL", productOther: "Drontal", vetId: t.vetUseId }, { idempotencyKey: true }),
+  },
+  {
     name: "venta a un propietario de B",
     call: (c, own, t) => c.post("/billing/sales/save_sale", { buyerType: "OWNER", ownId: t.ownId, lines: [{ kind: "SERVICE", svcId: own.svcId, quantity: "1" }] }, { idempotencyKey: true }),
   },
@@ -548,6 +580,7 @@ const SNAPSHOTS = [
   ...DETAILS.filter((detail) => !detail.ownStatus),
   ...LISTS.filter((list) => list.own.length > 0),
   { name: "carnet de vacunas", call: (c, X) => c.get("/clinical/vaccinations/get_pet_vaccinations", { petId: X.petId }) },
+  { name: "desparasitaciones", call: (c, X) => c.get("/clinical/dewormings/get_pet_dewormings", { petId: X.petId }) },
 ];
 
 const readAll = (client, clinic) =>

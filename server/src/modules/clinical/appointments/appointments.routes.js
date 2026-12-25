@@ -50,7 +50,10 @@ routes.put(
   "/attend_appointment",
   verifyToken,
   requirePermission(P.attend),
-  requirePermission((req) => (req.body.vaccination ? CLINICAL.vaccinations.create : CLINICAL.consultations.create)),
+  requirePermission((req) => {
+    if (req.body.vaccination) return CLINICAL.vaccinations.create;
+    return req.body.deworming ? CLINICAL.dewormings.create : CLINICAL.consultations.create;
+  }),
   attendAppointmentSchema,
   validate,
   attendAppointmentController
