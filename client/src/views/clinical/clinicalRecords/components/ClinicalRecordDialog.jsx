@@ -4,7 +4,7 @@
 // ADR-0011, fórmula ADR-0012) trae su contenido, su diálogo para editar y corregir, y su cierre; la
 // fórmula cerrada además se imprime en PDF.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { Alert, Button, Chip, Grid, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
 import { getClinicalRecordAPI, getVetsSelectAPI, voidClinicalRecordAPI } from 'api/requests/clinicalRecordsApi';
 import { closeConsultationAPI, getConsultationAPI } from 'api/requests/consultationsApi';
@@ -14,6 +14,7 @@ import useConfirm from 'hooks/useConfirm';
 import useCanDo from 'hooks/useCanDo';
 import BaseDialog from 'ui-component/extended/BaseDialog';
 import GenericFormSection from 'ui-component/extended/GenericFormSection';
+import CheckboxField from 'ui-component/forms/CheckboxField';
 import DateTimeField from 'ui-component/forms/DateTimeField';
 import SearchSelect from 'ui-component/forms/SearchSelect';
 import LabelValue from 'ui-component/display/LabelValue';
@@ -22,6 +23,8 @@ import { fDateOnly, fDateTime } from 'utils/formatDate';
 import { newIdempotencyKey } from 'utils/idempotency';
 import { downloadBlob } from 'utils/download';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
+import FreeSlots from 'views/clinical/appointments/components/FreeSlots';
+import { DEFAULT_MINUTES, OUTSIDE_HOURS_LABEL } from 'views/clinical/appointments/appointmentTerms';
 import ConsultationDialog from 'views/clinical/consultations/components/ConsultationDialog';
 import ConsultationSummary from 'views/clinical/consultations/components/ConsultationSummary';
 import VaccinationDialog from 'views/clinical/vaccinations/components/VaccinationDialog';
@@ -102,7 +105,8 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
   // Cerrar una consulta con próximo control ofrece agendar la cita en la misma operación (ADR-0010, decisión 5).
   const [scheduling, setScheduling] = useState(false);
   const [vets, setVets] = useState([]);
-  const controlForm = useForm({ defaultValues: { start: null, vetId: null } });
+  const controlForm = useForm({ defaultValues: { start: null, vetId: null, outsideHours: false } });
+  const [controlVetId, controlStart] = useWatch({ control: controlForm.control, name: ['vetId', 'start'] });
 
   // Cada tipo trae la base y su contenido en una sola llamada.
   const load = async (clrId, type) => {
@@ -142,7 +146,7 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
     if (nextControl && canDo('clinical.appointments.create')) {
       // Propone el día del control a las 9:00 (hora del navegador) con el veterinario responsable.
       const [year, month, day] = nextControl.split('-').map(Number);
-      controlForm.reset({ start: new Date(year, month - 1, day, 9, 0).toISOString(), vetId: record.vetId });
+      controlForm.reset({ start: new Date(year, month - 1, day, 9, 0).toISOString(), vetId: record.vetId, outsideHours: false });
       setScheduling(true);
       getVetsSelectAPI()
         .then(({ data }) => setVets(data))
@@ -176,7 +180,9 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
     }
   };
 
-  const submitControl = controlForm.handleSubmit(({ start, vetId }) => closeConsultation({ start, vetId }));
+  const submitControl = controlForm.handleSubmit(({ start, vetId, outsideHours }) =>
+    closeConsultation({ start, vetId, ...(outsideHours && canDo('clinical.appointments.outsideHours') ? { outsideHours: true } : {}) })
+  );
 
   const printPrescription = async () => {
     try {
@@ -287,6 +293,14 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
                   </Typography>
                   <DateTimeField name="start" label="Hora del control" rules={{ required: 'Elige la hora.' }} />
                   <SearchSelect name="vetId" label="Veterinario" options={vets} rules={{ required: 'Elige el veterinario.' }} />
+                  <FreeSlots
+                    vetId={controlVetId}
+                    date={record.consultation.nextControlDate}
+                    minutes={DEFAULT_MINUTES}
+                    selected={controlStart}
+                    onPick={(value) => controlForm.setValue('start', value, { shouldValidate: true })}
+                  />
+                  {canDo('clinical.appointments.outsideHours') && <CheckboxField name="outsideHours" label={OUTSIDE_HOURS_LABEL} />}
                   <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }} useFlexGap>
                     <Button onClick={() => setScheduling(false)}>Volver</Button>
                     <Button onClick={() => closeConsultation(null)}>Cerrar sin agendar</Button>

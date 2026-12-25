@@ -16,6 +16,7 @@ import PointOfSale from '@mui/icons-material/PointOfSale';
 import ReceiptLong from '@mui/icons-material/ReceiptLong';
 import RequestQuote from '@mui/icons-material/RequestQuote';
 import Pets from '@mui/icons-material/Pets';
+import Schedule from '@mui/icons-material/Schedule';
 import Security from '@mui/icons-material/Security';
 import Settings from '@mui/icons-material/Settings';
 import Store from '@mui/icons-material/Store';
@@ -39,6 +40,7 @@ const MENU_ICONS = {
   ReceiptLong,
   RequestQuote,
   Pets,
+  Schedule,
   Security,
   Settings,
   Store,

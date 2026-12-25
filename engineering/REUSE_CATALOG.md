@@ -187,7 +187,7 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `StatusChip` | `ui-component/extended/StatusChip.jsx` | Estado de un registro con color y texto | `<StatusChip staId={row.staId} />` |
 | `FilterButton`, `FilterPopper` | `ui-component/extended/` | Botón Filtros con contador y su panel | `<FilterButton fields={FILTER_FIELDS} filters={filters} />` |
 | `BaseDialog` | `ui-component/extended/BaseDialog.jsx` | Diálogo de edición (no se cierra con clic afuera); `closable={false}` quita cerrar y cancelar (cambio de contraseña obligatorio) | `<BaseDialog open title onClose onSubmit saving>` |
-| `GenericFormSection` | `ui-component/extended/GenericFormSection.jsx` | Campos de formulario declarados en un arreglo (react-hook-form) | `<GenericFormSection fields={[{ name, label, type, rules, grid }]} />` |
+| `GenericFormSection` | `ui-component/extended/GenericFormSection.jsx` | Campos de formulario declarados en un arreglo (react-hook-form); `type`: text, email, password, textarea, select o time (HH:MM en pasos de 5 minutos) | `<GenericFormSection fields={[{ name, label, type, rules, grid }]} />` |
 | `LastModifiedCell` | `ui-component/extended/LastModifiedCell.jsx` | Columna "Última modificación" (autor y fecha) | `<LastModifiedCell name={row.updatedByName} date={row.updatedAt} />` |
 | `PermissionsTree`, `collectPermissionIds` | `ui-component/extended/` | Árbol de permisos con selección | Ver `views/security/profiles/components/ProfilePermissionsDialog.jsx` |
 | `Loadable`, `Loader` | `ui-component/extended/` | Carga diferida de rutas e indicador de carga | `const XPage = Loadable(lazy(() => import('views/…')))` |

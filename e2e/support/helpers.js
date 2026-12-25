@@ -5,6 +5,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
+import { isColombianHoliday } from '../../server/src/common/utils/colombianHolidays.utils.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STATE_FILE = path.join(ROOT, '.state', 'run.json');
@@ -84,6 +85,34 @@ const bogotaParts = (offsetDays) => {
 export const bogotaDate = (offsetDays = 0) => {
   const { day, month, year } = bogotaParts(offsetDays);
   return `${day}/${month}/${year}`;
+};
+
+/**
+ * Días desde hoy hasta el `nth` día hábil (lunes a viernes, sin festivos de Colombia) en Bogotá: la agenda
+ * solo acepta citas dentro del horario de atención (ADR-0019), que por defecto es de lunes a viernes de
+ * 8:00 a 18:00 y el sábado de 8:00 a 12:00. Los festivos salen de la misma función del servidor.
+ */
+export const businessDayOffset = (nth = 1) => {
+  let found = 0;
+  for (let offset = 1; offset < 60; offset += 1) {
+    const { day, month, year } = bogotaParts(offset);
+    const iso = `${year}-${month}-${day}`;
+    const weekday = new Date(`${iso}T12:00:00Z`).getUTCDay();
+    if (weekday !== 0 && weekday !== 6 && !isColombianHoliday(iso)) {
+      found += 1;
+      if (found === nth) return offset;
+    }
+  }
+  throw new Error('No se encontró un día hábil en los próximos 60 días.');
+};
+
+/** Días desde hoy hasta el próximo día de la semana `weekday` (0 = domingo … 6 = sábado) en Bogotá. */
+export const nextWeekdayOffset = (weekday) => {
+  for (let offset = 1; offset <= 7; offset += 1) {
+    const { day, month, year } = bogotaParts(offset);
+    if (new Date(`${year}-${month}-${day}T12:00:00Z`).getUTCDay() === weekday) return offset;
+  }
+  throw new Error('Día de la semana no válido.');
 };
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];

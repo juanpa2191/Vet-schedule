@@ -1,24 +1,29 @@
 // Agendar o editar una cita (ADR-0013), móvil primero (DEC-040): mascota, veterinario, tipo, inicio,
 // duración (30 minutos por defecto), motivo y comentarios. Cambiar la hora o el veterinario de una cita
-// confirmada la reprograma (vuelve a agendada). Los cruces de horario los rechaza el servidor con la
-// cita que choca.
+// confirmada la reprograma (vuelve a agendada). Los cruces y lo que cae fuera del horario de atención
+// (ADR-0019) los rechaza el servidor; el diálogo sugiere las horas libres del veterinario ese día. Una
+// urgencia se agenda fuera de horario solo con el permiso y queda marcada.
 import PropTypes from 'prop-types';
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { Grid, Stack } from '@mui/material';
 import { getVetsSelectAPI } from 'api/requests/clinicalRecordsApi';
 import { saveAppointmentAPI } from 'api/requests/appointmentsApi';
 import useAuth from 'hooks/useAuth';
+import useCanDo from 'hooks/useCanDo';
 import BaseDialog from 'ui-component/extended/BaseDialog';
 import GenericFormSection from 'ui-component/extended/GenericFormSection';
+import CheckboxField from 'ui-component/forms/CheckboxField';
 import DateTimeField from 'ui-component/forms/DateTimeField';
 import FormSection from 'ui-component/forms/FormSection';
 import NumberField from 'ui-component/forms/NumberField';
 import RadioGroupField from 'ui-component/forms/RadioGroupField';
 import SearchSelect from 'ui-component/forms/SearchSelect';
+import { parseDateTime, toDateOnly } from 'utils/dateValue';
 import { newIdempotencyKey } from 'utils/idempotency';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
-import { DEFAULT_MINUTES, endFrom, minutesBetween, searchPets, TYPE_OPTIONS } from '../appointmentTerms';
+import { DEFAULT_MINUTES, endFrom, minutesBetween, OUTSIDE_HOURS_LABEL, searchPets, TYPE_OPTIONS } from '../appointmentTerms';
+import FreeSlots from './FreeSlots';
 
 const HALF = { xs: 12, sm: 6 };
 const max = (value) => ({ maxLength: { value, message: `Máximo ${value} caracteres.` } });
@@ -26,17 +31,21 @@ const TEXT_FIELDS = [
   { name: 'reason', label: 'Motivo', rules: max(300) },
   { name: 'comments', label: 'Comentarios', type: 'textarea', rules: max(1000) }
 ];
-const EMPTY = { petId: null, vetId: null, type: 'CONSULTATION', start: null, minutes: DEFAULT_MINUTES, reason: '', comments: '' };
+const EMPTY = { petId: null, vetId: null, type: 'CONSULTATION', start: null, minutes: DEFAULT_MINUTES, reason: '', comments: '', outsideHours: false };
+const today = () => toDateOnly(new Date());
 
 // open({ start?, petId?, petLabel?, vetId? }) para agendar · open({ appointment }) para editar.
 const AppointmentDialog = forwardRef(function AppointmentDialog({ onSaved }, ref) {
   const { user } = useAuth();
+  const canDo = useCanDo();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [fixedPet, setFixedPet] = useState(null);
   const [vets, setVets] = useState([]);
   const key = useRef(null);
   const methods = useForm({ defaultValues: EMPTY });
+  const [vetId, start, minutes] = useWatch({ control: methods.control, name: ['vetId', 'start', 'minutes'] });
+  const slotDate = toDateOnly(parseDateTime(start)) ?? today();
 
   useImperativeHandle(ref, () => ({
     async open(next = {}) {
@@ -56,7 +65,8 @@ const AppointmentDialog = forwardRef(function AppointmentDialog({ onSaved }, ref
               start: apt.start,
               minutes: minutesBetween(apt.start, apt.end),
               reason: apt.reason ?? '',
-              comments: apt.comments ?? ''
+              comments: apt.comments ?? '',
+              outsideHours: Boolean(apt.outsideHours)
             }
           : { ...EMPTY, petId: next.petId ?? null, vetId: next.vetId ?? null, start: next.start ?? null }
       );
@@ -72,9 +82,9 @@ const AppointmentDialog = forwardRef(function AppointmentDialog({ onSaved }, ref
     }
   }));
 
-  const submit = methods.handleSubmit(async ({ petId, vetId, type, start, minutes, reason, comments }) => {
+  const submit = methods.handleSubmit(async ({ petId, vetId: vet, type, start: from, minutes: length, reason, comments, outsideHours }) => {
     try {
-      const params = { vetId, type, start, end: endFrom(start, minutes), reason, comments };
+      const params = { vetId: vet, type, start: from, end: endFrom(from, length), reason, comments, ...(outsideHours && canDo('clinical.appointments.outsideHours') ? { outsideHours: true } : {}) };
       const { data } = await saveAppointmentAPI(editing ? { aptId: editing.aptId, ...params } : { petId, ...params }, key.current);
       showSuccess(data.message);
       setOpen(false);
@@ -135,6 +145,24 @@ const AppointmentDialog = forwardRef(function AppointmentDialog({ onSaved }, ref
                 rules={{ required: 'Falta la duración.' }}
               />
             </Grid>
+            <Grid size={{ xs: 12 }}>
+              <FreeSlots
+                vetId={vetId}
+                date={slotDate}
+                minutes={Number(minutes)}
+                selected={start}
+                onPick={(value) => methods.setValue('start', value, { shouldDirty: true, shouldValidate: true })}
+              />
+            </Grid>
+            {canDo('clinical.appointments.outsideHours') && (
+              <Grid size={{ xs: 12 }}>
+                <CheckboxField
+                  name="outsideHours"
+                  label={OUTSIDE_HOURS_LABEL}
+                  helperText="Solo para urgencias: deja agendar fuera del horario y la cita queda marcada."
+                />
+              </Grid>
+            )}
           </FormSection>
           <FormSection title="Detalles">
             <Grid size={{ xs: 12 }}>

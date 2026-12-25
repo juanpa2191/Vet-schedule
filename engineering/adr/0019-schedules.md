@@ -216,7 +216,7 @@ Fase 11, bloque B, en [`docs/plan-v1.md`](../../docs/plan-v1.md).
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
-| 2026-12-25 | Alta: horario de la clínica con festivos de Colombia, disponibilidad y ausencias, validación en la agenda y huecos libres (fase 11, bloque B) | [`0019-schedules/2026-12-25-alta/`](0019-schedules/2026-12-25-alta/01-implementacion.md) | En curso |
+| 2026-12-25 | Alta: horario de la clínica con festivos de Colombia, disponibilidad y ausencias, validación en la agenda y huecos libres (fase 11, bloque B) | [`0019-schedules/2026-12-25-alta/`](0019-schedules/2026-12-25-alta/01-implementacion.md) | Terminado |
 
 ## ADR relacionados
 

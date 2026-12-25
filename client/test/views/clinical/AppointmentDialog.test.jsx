@@ -6,6 +6,10 @@ import { renderWithProviders } from '../../helpers/render';
 
 const api = vi.hoisted(() => ({ saveAppointmentAPI: vi.fn() }));
 const records = vi.hoisted(() => ({ getVetsSelectAPI: vi.fn() }));
+const schedules = vi.hoisted(() => ({ listFreeSlotsAPI: vi.fn() }));
+const permissions = vi.hoisted(() => ({ allowed: new Set() }));
+vi.mock('api/requests/schedulesApi', () => schedules);
+vi.mock('hooks/useCanDo', () => ({ default: () => (path) => permissions.allowed.has(path) }));
 vi.mock('api/requests/appointmentsApi', () => api);
 vi.mock('api/requests/clinicalRecordsApi', () => records);
 vi.mock('api/requests/petsApi', () => ({ paginationPetsAPI: vi.fn() }));
@@ -32,7 +36,9 @@ const setup = async (target) => {
 describe('AppointmentDialog (ADR-0013)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    permissions.allowed = new Set();
     records.getVetsSelectAPI.mockResolvedValue({ data: [{ value: 'vet-1', label: 'Vera Vet' }] });
+    schedules.listFreeSlotsAPI.mockResolvedValue({ data: [] });
   });
 
   it('desde la ficha: mascota fija, el veterinario que agenda y 30 minutos por defecto, con una clave', async () => {
@@ -79,5 +85,39 @@ describe('AppointmentDialog (ADR-0013)', () => {
     expect(values).toEqual(expect.objectContaining({ aptId: 'a-1', type: 'CONTROL', end: '2027-01-10T15:45:00.000Z' }));
     expect(values.petId).toBeUndefined();
     expect(key).toBeNull();
+  });
+
+  it('sugiere las horas libres del veterinario ese día y un clic las pone en el inicio (ADR-0019)', async () => {
+    schedules.listFreeSlotsAPI.mockResolvedValue({
+      data: [
+        { start: '2027-01-10T13:00:00.000Z', end: '2027-01-10T13:30:00.000Z', label: '08:00' },
+        { start: '2027-01-10T13:15:00.000Z', end: '2027-01-10T13:45:00.000Z', label: '08:15' }
+      ]
+    });
+    api.saveAppointmentAPI.mockResolvedValue({ data: { message: 'Cita agendada.', aptId: 'a-1' } });
+    await setup({ petId: 'p-1', petLabel: 'Toby', start: START });
+    const dialog = await screen.findByRole('dialog', { name: 'Agendar cita' });
+    await waitFor(() => expect(schedules.listFreeSlotsAPI).toHaveBeenCalledWith(expect.objectContaining({ vetId: 'vet-1', minutes: 30 })));
+    await userEvent.click(await within(dialog).findByRole('button', { name: '08:15' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(api.saveAppointmentAPI).toHaveBeenCalled());
+    expect(api.saveAppointmentAPI.mock.calls[0][0]).toMatchObject({ start: '2027-01-10T13:15:00.000Z', end: '2027-01-10T13:45:00.000Z' });
+    expect(api.saveAppointmentAPI.mock.calls[0][0].outsideHours).toBeUndefined();
+  });
+
+  it('la marca de urgencia fuera de horario solo aparece con el permiso y se manda marcada', async () => {
+    api.saveAppointmentAPI.mockResolvedValue({ data: { message: 'Cita agendada.', aptId: 'a-1' } });
+    await setup({ petId: 'p-1', petLabel: 'Toby', start: START });
+    let dialog = await screen.findByRole('dialog', { name: 'Agendar cita' });
+    expect(within(dialog).queryByLabelText('Fuera de horario (urgencia)')).toBeNull();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+
+    permissions.allowed = new Set(['clinical.appointments.outsideHours']);
+    await setup({ petId: 'p-1', petLabel: 'Toby', start: START });
+    dialog = (await screen.findAllByRole('dialog', { name: 'Agendar cita' })).at(-1);
+    await userEvent.click(within(dialog).getByLabelText('Fuera de horario (urgencia)'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(api.saveAppointmentAPI).toHaveBeenCalled());
+    expect(api.saveAppointmentAPI.mock.calls[0][0]).toMatchObject({ outsideHours: true });
   });
 });

@@ -3,10 +3,12 @@
 // dice el estado; las canceladas se ocultan salvo que se pidan.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
-import { Button, Grid, Stack } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
+import { Alert, Button, Grid, Stack } from '@mui/material';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import { getVetsSelectAPI } from 'api/requests/clinicalRecordsApi';
 import { getAppointmentsAPI } from 'api/requests/appointmentsApi';
+import { getClinicHoursAPI } from 'api/requests/schedulesApi';
 import useCanDo from 'hooks/useCanDo';
 import MainCard from 'ui-component/cards/MainCard';
 import EventCalendar from 'ui-component/calendar/EventCalendar';
@@ -29,6 +31,17 @@ export default function AppointmentsPage() {
   const detailDialog = useRef(null);
   const filters = useForm({ defaultValues: { vetId: null, showCancelled: false } });
   const [vetId, showCancelled] = useWatch({ control: filters.control, name: ['vetId', 'showCancelled'] });
+
+  const [hoursPending, setHoursPending] = useState(false);
+  const canEditHours = canDo('clinical.schedules.editClinic');
+
+  useEffect(() => {
+    // ADR-0019, decisión 7: mientras el horario sea el que puso el sistema, se le recuerda al Administrador.
+    if (!canEditHours) return;
+    getClinicHoursAPI()
+      .then(({ data }) => setHoursPending(!data.reviewedAt))
+      .catch(() => setHoursPending(false));
+  }, [canEditHours]);
 
   useEffect(() => {
     getVetsSelectAPI()
@@ -80,6 +93,18 @@ export default function AppointmentsPage() {
       }
     >
       <Stack spacing={2}>
+        {hoursPending && (
+          <Alert
+            severity="warning"
+            action={
+              <Button component={RouterLink} to="/clinical/schedules" color="inherit" size="small">
+                Revisar
+              </Button>
+            }
+          >
+            La agenda usa el horario que el sistema puso por defecto. Revisa el horario de tu clínica.
+          </Alert>
+        )}
         <FormProvider {...filters}>
           <Grid container spacing={2} sx={{ alignItems: 'center' }}>
             <Grid size={{ xs: 12, sm: 6, md: 4 }}>

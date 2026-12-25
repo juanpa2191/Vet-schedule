@@ -34,6 +34,8 @@ export const ACTION_LABELS = {
 };
 
 export const DEFAULT_MINUTES = 30;
+// Marca de una cita agendada fuera del horario de atención como urgencia (ADR-0019, decisión 6).
+export const OUTSIDE_HOURS_LABEL = 'Fuera de horario (urgencia)';
 export const CANCEL_REASON_MIN = 5;
 export const CANCEL_REASON_MAX = 300;
 

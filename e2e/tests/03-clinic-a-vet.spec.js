@@ -2,9 +2,14 @@
 // próximo control que agenda la cita al cerrarse, vacunación, fórmula médica con su PDF y la agenda
 // (agendar, confirmar, reprogramar, cancelar y atender).
 import { expect, test } from '@playwright/test';
-import { bogotaDate, bogotaLabel, confirm, dialog, field, login, openPage, pickOption, readState, row, rowAction, shot, typeDate } from '../support/helpers.js';
+import { bogotaDate, bogotaLabel, businessDayOffset, confirm, dialog, field, login, openPage, pickOption, readState, row, rowAction, shot, typeDate } from '../support/helpers.js';
 
 test.describe.configure({ mode: 'serial' });
+
+// La agenda solo acepta citas en el horario de atención (ADR-0019): días hábiles, sin festivos.
+const DETAIL_DAY = businessDayOffset(1);
+const CALENDAR_DAY = businessDayOffset(2);
+const CONTROL_DAY = businessDayOffset(3);
 
 let page;
 let state;
@@ -97,7 +102,7 @@ test('consulta con próximo control: al cerrarla se agenda la cita del control',
   await field(form, 'Peso').fill('12,8');
   // Sin diagnóstico la consulta no se puede cerrar (el servidor lo exige).
   await field(form, 'Diagnóstico presuntivo').fill('Paciente sano');
-  await typeDate(page, form, 'Próximo control', bogotaDate(7));
+  await typeDate(page, form, 'Próximo control', bogotaDate(CONTROL_DAY));
   await form.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(form).toBeHidden();
 
@@ -113,7 +118,7 @@ test('consulta con próximo control: al cerrarla se agenda la cita del control',
   await record.getByRole('button', { name: 'Cerrar', exact: true }).first().click();
   await expect(record).toBeHidden();
 
-  const upcoming = detail.getByRole('button').filter({ hasText: `${bogotaLabel(7)} 09:00 · Control` });
+  const upcoming = detail.getByRole('button').filter({ hasText: `${bogotaLabel(CONTROL_DAY)} 09:00 · Control` });
   await expect(upcoming).toBeVisible();
   await shot(page, '28-a-vet-control-en-proximas-citas');
 });
@@ -165,8 +170,8 @@ test('fórmula médica: crear, cerrar y descargar el PDF', async () => {
 });
 
 test('agenda: agendar, confirmar, reprogramar y cancelar una cita desde la ficha', async () => {
-  const day = bogotaDate(2);
-  const label = bogotaLabel(2);
+  const day = bogotaDate(DETAIL_DAY);
+  const label = bogotaLabel(DETAIL_DAY);
   await detail.getByRole('button', { name: 'Agendar cita' }).click();
   const form = dialog(page, 'Agendar cita');
   await expect(form.getByRole('combobox', { name: 'Veterinario' })).toHaveValue(new RegExp(state.vetA.lastname));
@@ -204,8 +209,8 @@ test('agenda: agendar, confirmar, reprogramar y cancelar una cita desde la ficha
 });
 
 test('agenda: agendar desde el calendario y atender la cita (abre la consulta)', async () => {
-  const day = bogotaDate(3);
-  const label = bogotaLabel(3);
+  const day = bogotaDate(CALENDAR_DAY);
+  const label = bogotaLabel(CALENDAR_DAY);
   await openPage(page, '/clinical/appointments', 'Agenda');
   await page.getByRole('button', { name: 'Agendar cita' }).click();
   const form = dialog(page, 'Agendar cita');

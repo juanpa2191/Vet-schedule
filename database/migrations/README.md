@@ -48,3 +48,4 @@ Estándar completo: [`engineering/standards/DATABASE_STANDARD.md`](../../enginee
 | INV-D34 | `uq_cash_sessions_open_user`: un turno abierto por usuario; `ck_cash_movements_amount`: valor positivo con motivo | `0029_billing.sql` |
 | INV-D35 | `uq_sale_lines_charged_attention`: una atención se cobra una vez; `ck_credit_notes_cash`: la devolución en efectivo va con su turno | `0029_billing.sql` |
 | INV-D36 | `ck_billing_settings_electronic`: el modo electrónico exige datos fiscales; `ck_stock_movements_sale` y `ck_stock_movements_credit_note`: la venta y la devolución van con su documento | `0029_billing.sql` |
+| INV-D37 | `ck_clinic_hours_range`, `ck_vet_hours_range`, `ck_clinic_closures_range` y `ck_vet_absences_range`: un tramo abre antes de cerrar (un cierre sin horas es el día completo); `ck_clinic_hours_weekday`, `ck_vet_hours_weekday`: días 1 a 7 y 8 para festivos | `0031_schedules.sql` |

@@ -1,5 +1,5 @@
 // Campos de formulario declarados en un arreglo, sobre react-hook-form (FormProvider).
-// `fields`: [{ name, label, type: 'text'|'email'|'password'|'textarea'|'select', rules, options, grid, autoComplete, helperText }].
+// `fields`: [{ name, label, type: 'text'|'email'|'password'|'textarea'|'select'|'time', rules, options, grid, autoComplete, helperText }].
 import PropTypes from 'prop-types';
 import { useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
@@ -61,6 +61,10 @@ export default function GenericFormSection({ fields, disabled = false }) {
                     ))}
                   </TextField>
                 );
+              }
+              if (field.type === 'time') {
+                // Hora HH:MM en pasos de 5 minutos (horario de atención, ADR-0019).
+                return <TextField {...common} type="time" slotProps={{ htmlInput: { step: 300 }, inputLabel: { shrink: true } }} />;
               }
               return (
                 <TextField

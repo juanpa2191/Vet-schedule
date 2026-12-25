@@ -29,6 +29,7 @@ const vaccinations = vi.hoisted(() => ({
   previewNextDoseAPI: vi.fn()
 }));
 const permissions = vi.hoisted(() => ({ allowed: new Set() }));
+vi.mock('api/requests/schedulesApi', () => ({ listFreeSlotsAPI: vi.fn().mockResolvedValue({ data: [] }) }));
 vi.mock('api/requests/clinicalRecordsApi', () => api);
 vi.mock('api/requests/consultationsApi', () => consultations);
 vi.mock('api/requests/prescriptionsApi', () => prescriptions);

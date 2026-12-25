@@ -28,7 +28,7 @@ import ClinicalRecordDialog from 'views/clinical/clinicalRecords/components/Clin
 import VaccineLotFields from 'views/clinical/vaccinations/components/VaccineLotFields';
 import { EMPTY_VACCINATION, formToVaccination } from 'views/clinical/vaccinations/vaccinationTerms';
 import AppointmentDialog from './AppointmentDialog';
-import { ACTION_LABELS, CANCEL_REASON_MAX, CANCEL_REASON_MIN, STATE_CHIP_COLORS, STATE_LABELS, TYPE_LABELS } from '../appointmentTerms';
+import { ACTION_LABELS, CANCEL_REASON_MAX, CANCEL_REASON_MIN, OUTSIDE_HOURS_LABEL, STATE_CHIP_COLORS, STATE_LABELS, TYPE_LABELS } from '../appointmentTerms';
 
 const HALF = { xs: 12, sm: 6 };
 const CANCEL_FIELDS = [
@@ -191,7 +191,10 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
       >
         {apt && (
           <Stack spacing={2}>
-            <Chip color={STATE_CHIP_COLORS[apt.state]} label={STATE_LABELS[apt.state]} sx={{ alignSelf: 'flex-start' }} />
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+              <Chip color={STATE_CHIP_COLORS[apt.state]} label={STATE_LABELS[apt.state]} />
+              {apt.outsideHours && <Chip color="warning" variant="outlined" label={OUTSIDE_HOURS_LABEL} />}
+            </Stack>
             <Grid container spacing={2}>
               <Grid size={HALF}>
                 <LabelValue label="Mascota" value={`${apt.petName} · historia ${apt.petRecordNumber}`} />
