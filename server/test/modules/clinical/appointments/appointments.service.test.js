@@ -52,6 +52,13 @@ beforeEach(() => {
   prismaMock.tbl_users.findUnique.mockResolvedValue({ cli_id: CLINIC, sta_id: 1, use_professional_card: "TP-1" });
   prismaMock.tbl_appointments.findUnique.mockResolvedValue(null);
   prismaMock.tbl_appointments.findFirst.mockResolvedValue(null);
+  // Horario de la clínica abierto todo el día, también en festivos (ADR-0019): las pruebas de la agenda no dependen de él.
+  prismaMock.tbl_clinic_hours.findMany.mockResolvedValue(
+    [1, 2, 3, 4, 5, 6, 7, 8].map((weekday) => ({ chr_weekday: weekday, chr_open: new Date("1970-01-01T00:00:00Z"), chr_close: new Date("1970-01-01T23:55:00Z") }))
+  );
+  prismaMock.tbl_vet_hours.findMany.mockResolvedValue([]);
+  prismaMock.tbl_clinic_closures.findMany.mockResolvedValue([]);
+  prismaMock.tbl_vet_absences.findMany.mockResolvedValue([]);
 });
 
 describe("reglas de la agenda (ADR-0013)", () => {
@@ -211,5 +218,38 @@ describe("appointments.service (ADR-0013)", () => {
       apt_end: { gt: new Date("2027-01-01T05:00:00Z") },
     });
     await expect(service.getAppointments({ from: "2027-01-01T00:00:00Z", to: "2027-04-01T00:00:00Z" }, ctx)).rejects.toMatchObject({ statusCode: 400 });
+  });
+});
+
+describe("horario de atención en la agenda (ADR-0019, DOM-29)", () => {
+  it("rechaza una cita fuera del horario de la clínica con el motivo, sin guardar nada", async () => {
+    prismaMock.tbl_clinic_hours.findMany.mockResolvedValue([]);
+    prismaMock.tbl_users.findUnique.mockResolvedValue({ cli_id: CLINIC, sta_id: 1, use_professional_card: "TP-1", use_name: "Vera", use_lastname: "Vet" });
+    await expect(
+      service.saveAppointment({ petId: PET, vetId: VET, type: "CONSULTATION", start: START.toISOString(), ctx, idempotencyKey: KEY })
+    ).rejects.toMatchObject({ statusCode: 409, message: expect.stringMatching(/^(La clínica no atiende los|El .* es festivo)/) });
+    expect(prismaMock.tbl_appointments.create).not.toHaveBeenCalled();
+  });
+
+  it("fuera de horario (urgencia) se agenda con la marca, la nota en el historial y la bitácora", async () => {
+    prismaMock.tbl_clinic_hours.findMany.mockResolvedValue([]);
+    await service.saveAppointment({ petId: PET, vetId: VET, type: "CONSULTATION", start: START.toISOString(), outsideHours: true, ctx, idempotencyKey: KEY });
+    expect(prismaMock.tbl_appointments.create.mock.calls[0][0].data).toMatchObject({ apt_outside_hours: true });
+    expect(prismaMock.tbl_appointment_history.create.mock.calls[0][0].data).toMatchObject({ aph_action: "CREATE", aph_reason: service.OUTSIDE_HOURS_NOTE });
+    expect(prismaMock.tbl_audit_log.createMany.mock.calls[0][0].data.map((row) => row.aud_field)).toContain("apt_outside_hours");
+  });
+
+  it("una ausencia del veterinario bloquea su agenda ese día", async () => {
+    prismaMock.tbl_vet_absences.findMany.mockResolvedValue([{ vab_start: new Date(START.getTime() - 24 * HOUR), vab_end: new Date(START.getTime() + 24 * HOUR) }]);
+    prismaMock.tbl_users.findUnique.mockResolvedValue({ cli_id: CLINIC, sta_id: 1, use_professional_card: "TP-1", use_name: "Vera", use_lastname: "Vet" });
+    await expect(
+      service.saveAppointment({ petId: PET, vetId: VET, type: "CONSULTATION", start: START.toISOString(), ctx, idempotencyKey: KEY })
+    ).rejects.toMatchObject({ statusCode: 409, message: expect.stringMatching(/^Vera Vet está ausente hasta el /) });
+  });
+
+  it("la validación acepta la marca solo como booleano", async () => {
+    expect(await runSchema(saveAppointmentSchema, { petId: PET, vetId: VET, type: "CONSULTATION", start: START.toISOString(), outsideHours: "sí" })).toContain(
+      "La marca de fuera de horario no es válida."
+    );
   });
 });

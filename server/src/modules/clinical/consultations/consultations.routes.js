@@ -33,6 +33,7 @@ routes.put(
   verifyToken,
   requirePermission(P.close),
   requirePermission((req) => (req.body.control ? APPOINTMENTS.create : P.close)),
+  requirePermission((req) => (req.body.control?.outsideHours === true ? APPOINTMENTS.outsideHours : P.close)),
   closeConsultationSchema,
   validate,
   closeConsultationController

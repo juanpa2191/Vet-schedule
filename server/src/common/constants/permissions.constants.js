@@ -3,7 +3,7 @@
 //
 // Un permiso nuevo se agrega aquí, en una migración database/migrations/NNNN_*.sql y en
 // server/prisma/seed.js (y se otorga al perfil Administrador en el seed). Los ids no se renumeran
-// ni se reutilizan. Rangos: 1-9 app, 10-49 security; los módulos del dominio empiezan en 100 (DEC-043); 400-419 inventory (ADR-0016); 500-549 caja y facturación (ADR-0017); 900-999 platform (ADR-0015).
+// ni se reutilizan. Rangos: 1-9 app, 10-49 security; los módulos del dominio empiezan en 100 (DEC-043); 300-309 agenda y 320-329 horarios (ADR-0019); 400-419 inventory (ADR-0016); 500-549 caja y facturación (ADR-0017); 900-999 platform (ADR-0015).
 // La ruta del objeto (security.users.view) es el per_key de tbl_permissions.
 
 export const PERMISSIONS = Object.freeze({
@@ -25,7 +25,8 @@ export const PERMISSIONS = Object.freeze({
     consultations: Object.freeze({ view: 230, create: 231, edit: 232, close: 233, correct: 234 }),
     vaccinations: Object.freeze({ view: 240, create: 241, edit: 242, close: 243, correct: 244 }),
     prescriptions: Object.freeze({ view: 250, create: 251, edit: 252, close: 253, correct: 254, print: 255 }),
-    appointments: Object.freeze({ view: 300, create: 301, edit: 302, confirm: 303, attend: 304, noShow: 305, cancel: 306 }),
+    appointments: Object.freeze({ view: 300, create: 301, edit: 302, confirm: 303, attend: 304, noShow: 305, cancel: 306, outsideHours: 307 }),
+    schedules: Object.freeze({ view: 320, editClinic: 321, editVet: 322, editOwn: 323 }),
   }),
   inventory: Object.freeze({
     products: Object.freeze({ view: 400, create: 401, edit: 402, changeStatus: 403 }),

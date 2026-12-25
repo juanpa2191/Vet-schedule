@@ -4,6 +4,8 @@
 // Dos operaciones entre módulos tienen aquí su dueño (CROSS_MODULE_OPERATION, regla 2):
 //   - atender una cita crea la consulta o la vacunación ligada, en la misma transacción;
 //   - cerrar una consulta con próximo control agenda la cita del control (ADR-0010, decisión 5).
+// Toda cita nueva o reprogramada cabe en el horario de la clínica y del veterinario (ADR-0019, DOM-29),
+// salvo la marcada "fuera de horario" (urgencia), con el permiso que verifica la ruta.
 import { prisma } from "../../../common/configs/prismaClient.js";
 import { ACTIVE_STATUS, DELETED_STATUS } from "../../../common/constants/status.constants.js";
 import { withLockedTransaction } from "../../../common/services/transaction.service.js";
@@ -16,6 +18,7 @@ import { newId } from "../../../common/utils/id.utils.js";
 import { closeLockedConsultation, emptyConsultationContent, insertConsultation } from "../consultations/consultations.service.js";
 import { insertVaccination, vaccinationColumns } from "../vaccinations/vaccinations.service.js";
 import { historyIdempotencyTarget } from "../clinicalRecords/clinicalRecordsTerms.js";
+import { assertWithinSchedule } from "../schedules/schedules.service.js";
 import {
   ACTIVE_STATES,
   allowedActions,
@@ -54,6 +57,7 @@ const APPOINTMENT_SELECT = Object.freeze({
   apt_reason: true,
   apt_comments: true,
   apt_cancel_reason: true,
+  apt_outside_hours: true,
   clr_id_origin: true,
   clr_id_attention: true,
   apt_update_at: true,
@@ -77,6 +81,7 @@ const toDto = (row, now = new Date()) => ({
   reason: row.apt_reason,
   comments: row.apt_comments,
   cancelReason: row.apt_cancel_reason,
+  outsideHours: Boolean(row.apt_outside_hours),
   originClrId: row.clr_id_origin,
   attentionClrId: row.clr_id_attention,
   updatedAt: row.apt_update_at,
@@ -144,8 +149,13 @@ const assertSlot = async (tx, { vetId, start, end, exceptId = null }, ctx) => {
   return timezone;
 };
 
-const writeHistory = (tx, aptId, name, fromState, ctx, { reason = null, historyIdempotency = {} } = {}) =>
-  tx.tbl_appointment_history.create({ data: { aph_id: newId(), apt_id: aptId, ...historyRow(name, fromState, ctx, reason), ...historyIdempotency } });
+/** Nota del historial de una cita agendada o reprogramada fuera de horario (ADR-0019, decisión 6). */
+export const OUTSIDE_HOURS_NOTE = "Fuera de horario (urgencia)";
+
+const writeHistory = (tx, aptId, name, fromState, ctx, { reason = null, historyIdempotency = {}, note = null } = {}) =>
+  tx.tbl_appointment_history.create({
+    data: { aph_id: newId(), apt_id: aptId, ...historyRow(name, fromState, ctx, reason), ...(note ? { aph_reason: note } : {}), ...historyIdempotency },
+  });
 
 const audit = (tx, aptId, name, ctx, changes) =>
   writeAudit(tx, { entity: AUDIT_ENTITIES.APPOINTMENT, recordId: aptId, operation: OPERATIONS[name], ctx, changes });
@@ -170,10 +180,11 @@ const changesBetween = (before, after, columns) =>
  * Agenda una cita dentro de un `tx` que ya bloqueó la MASCOTA y al veterinario (USUARIO). La usan
  * agendar y cerrar una consulta con control. `origin` es la consulta que la generó. Devuelve el aptId.
  */
-const insertAppointment = async (tx, { petId, vetId, type, start, end, reason, comments, origin = null }, ctx, idempotencyData = {}) => {
+const insertAppointment = async (tx, { petId, vetId, type, start, end, reason, comments, origin = null, outsideHours = false }, ctx, idempotencyData = {}) => {
   await assertPetCanBook(tx, petId, ctx);
   await assertVet(tx, vetId, ctx);
   await assertSlot(tx, { vetId, start, end }, ctx);
+  await assertWithinSchedule(tx, { vetId, start, end, outsideHours }, ctx);
   const aptId = newId();
   const row = {
     apt_id: aptId,
@@ -186,6 +197,7 @@ const insertAppointment = async (tx, { petId, vetId, type, start, end, reason, c
     apt_end: end,
     apt_reason: reason,
     apt_comments: comments,
+    apt_outside_hours: Boolean(outsideHours),
     clr_id_origin: origin,
     sta_id: ACTIVE_STATUS,
     ...idempotencyData,
@@ -193,10 +205,11 @@ const insertAppointment = async (tx, { petId, vetId, type, start, end, reason, c
     apt_update_by: ctx.useId,
   };
   await tx.tbl_appointments.create({ data: row });
-  await writeHistory(tx, aptId, "schedule", null, ctx);
+  await writeHistory(tx, aptId, "schedule", null, ctx, { note: outsideHours ? OUTSIDE_HOURS_NOTE : null });
   await audit(tx, aptId, "schedule", ctx, [
     { field: "pet_id", oldValue: null, newValue: petId },
     ...changesBetween(null, row, [...SLOT_COLUMNS, ...CONTENT_COLUMNS, "clr_id_origin"]),
+    ...(outsideHours ? [{ field: "apt_outside_hours", oldValue: null, newValue: "1" }] : []),
   ]);
   return aptId;
 };
@@ -231,6 +244,21 @@ const createAppointment = ({ content, ctx, idempotencyKey }) =>
   });
 
 /**
+ * Validaciones de una reprogramación (mascota, veterinario, cruces y horario) y la marca "fuera de
+ * horario", que se decide de nuevo: la hora nueva puede caber en el horario. Devuelve su cambio.
+ */
+const checkReschedule = async (tx, { before, after, petId, aptId, outsideHours }, ctx) => {
+  const { use_id_vet: vetId, apt_start: start, apt_end: end } = after;
+  await assertPetCanBook(tx, petId, ctx);
+  if (vetId !== before.use_id_vet) await assertVet(tx, vetId, ctx);
+  await assertSlot(tx, { vetId, start, end, exceptId: aptId }, ctx);
+  await assertWithinSchedule(tx, { vetId, start, end, outsideHours }, ctx);
+  after.apt_outside_hours = outsideHours;
+  if (Boolean(before.apt_outside_hours) === outsideHours) return [];
+  return [{ field: "apt_outside_hours", oldValue: before.apt_outside_hours ? "1" : "0", newValue: outsideHours ? "1" : "0" }];
+};
+
+/**
  * Edita una cita activa. Si cambia la hora o el veterinario, es una reprogramación: valida el horario
  * bajo el bloqueo del veterinario nuevo y la cita vuelve a SCHEDULED. Si solo cambia tipo, motivo o
  * comentarios, conserva su estado. La mascota no cambia.
@@ -248,15 +276,12 @@ const updateAppointment = async ({ aptId, content, ctx }) => {
       if (slotChanges.length === 0 && contentChanges.length === 0) return { message: "No había cambios." };
       const name = slotChanges.length ? "reschedule" : "edit";
       const rule = assertTransition(name, before.apt_state);
-      if (name === "reschedule") {
-        await assertPetCanBook(tx, petId, ctx);
-        if (content.vetId !== before.use_id_vet) await assertVet(tx, content.vetId, ctx);
-        await assertSlot(tx, { vetId: content.vetId, start, end, exceptId: aptId }, ctx);
-      }
+      const outsideHours = Boolean(content.outsideHours);
+      const markChange = name === "reschedule" ? await checkReschedule(tx, { before, after, petId, aptId, outsideHours }, ctx) : [];
       await tx.tbl_appointments.update({ where: { apt_id: aptId }, data: { ...after, apt_state: rule.to, apt_update_by: ctx.useId } });
-      await writeHistory(tx, aptId, name, before.apt_state, ctx);
+      await writeHistory(tx, aptId, name, before.apt_state, ctx, { note: name === "reschedule" && outsideHours ? OUTSIDE_HOURS_NOTE : null });
       const stateChange = rule.to === before.apt_state ? [] : [{ field: "apt_state", oldValue: before.apt_state, newValue: rule.to }];
-      await audit(tx, aptId, name, ctx, [...stateChange, ...slotChanges, ...contentChanges]);
+      await audit(tx, aptId, name, ctx, [...stateChange, ...slotChanges, ...contentChanges, ...markChange]);
       return { message: name === "reschedule" ? "Cita reprogramada." : "Cita guardada." };
     },
     { idempotent: true }
@@ -264,8 +289,8 @@ const updateAppointment = async ({ aptId, content, ctx }) => {
 };
 
 /** Agenda (aptId ausente) o edita / reprograma una cita activa. */
-export const saveAppointment = async ({ aptId, petId, vetId, type, start, end, reason, comments, ctx, idempotencyKey }) => {
-  const content = { petId, vetId, type, start, end: end || null, reason: clean(reason), comments: clean(comments) };
+export const saveAppointment = async ({ aptId, petId, vetId, type, start, end, reason, comments, outsideHours = false, ctx, idempotencyKey }) => {
+  const content = { petId, vetId, type, start, end: end || null, reason: clean(reason), comments: clean(comments), outsideHours: Boolean(outsideHours) };
   if (aptId) return updateAppointment({ aptId, content, ctx });
   return createAppointment({ content, ctx, idempotencyKey });
 };
@@ -359,7 +384,7 @@ export const closeConsultationWithControl = async ({ clrId, control, ctx, idempo
     target: historyIdempotencyTarget("Consulta cerrada y control agendado."),
     key: idempotencyKey,
     ownerId: ctx.useId,
-    payload: { clrId, action: "close", control: { vetId, start: control.start, end: control.end || null } },
+    payload: { clrId, action: "close", control: { vetId, start: control.start, end: control.end || null, outsideHours: Boolean(control.outsideHours) } },
     execute: (historyIdempotency) =>
       withLockedTransaction({ MASCOTA: peek.pet_id, REGISTRO_CLINICO: clrId, USUARIO: vetId }, async (tx) => {
         const { consultation } = await closeLockedConsultation(tx, clrId, ctx, historyIdempotency);
@@ -369,7 +394,7 @@ export const closeConsultationWithControl = async ({ clrId, control, ctx, idempo
         if (todayInTimezone(timezone, slot.start) !== nextControl) throw httpError(400, "La cita del control debe ser el día de próximo control de la consulta.");
         const aptId = await insertAppointment(
           tx,
-          { petId: peek.pet_id, vetId, type: "CONTROL", ...slot, reason: "Control", comments: clean(control.comments), origin: clrId },
+          { petId: peek.pet_id, vetId, type: "CONTROL", ...slot, reason: "Control", comments: clean(control.comments), origin: clrId, outsideHours: Boolean(control.outsideHours) },
           ctx
         );
         return { message: "Consulta cerrada y control agendado.", aptId };

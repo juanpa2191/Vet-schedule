@@ -104,6 +104,10 @@ const LISTS = [
   { name: "mis registros abiertos", call: (c) => c.get("/clinical/clinicalRecords/get_my_open_clinical_records"), own: ["consultationId", "prescriptionId"] },
   { name: "selector de veterinarios", call: (c) => c.get("/clinical/clinicalRecords/get_vets_select"), own: ["vetUseId", "adminUseId"] },
   { name: "agenda", call: (c) => c.get("/clinical/appointments/get_appointments", agendaRange()), own: ["aptId"] },
+  { name: "horario de la clínica", call: (c) => c.get("/clinical/schedules/get_clinic_hours"), own: [] },
+  { name: "cierres de la clínica", call: (c) => c.get("/clinical/schedules/list_closures"), own: ["cclId"] },
+  { name: "citas fuera de horario", call: (c) => c.get("/clinical/schedules/list_out_of_schedule"), own: [] },
+  { name: "festivos", call: (c) => c.get("/clinical/schedules/get_holidays"), own: [] },
   { name: "usuarios", call: (c) => c.post("/security/users/pagination_users", {}), own: ["vetUseId", "adminUseId"] },
   { name: "perfiles", call: (c) => c.post("/security/profiles/pagination_profiles", {}), own: ["proId", "vetProId", "adminProId"] },
   { name: "selector de perfiles", call: (c) => c.get("/security/profiles/get_profiles_select"), own: ["proId", "vetProId"] },
@@ -137,6 +141,12 @@ const LISTS = [
   },
   { name: "mascotas filtradas por propietario", call: (c, X) => c.post("/clinical/pets/pagination_pets", { ownId: X.ownId }), own: ["petId"] },
   { name: "agenda filtrada por veterinario", call: (c, X) => c.get("/clinical/appointments/get_appointments", { ...agendaRange(), vetId: X.vetUseId }), own: ["aptId"] },
+  { name: "horario y ausencias del veterinario", call: (c, X) => c.get("/clinical/schedules/get_vet_schedule", { vetId: X.vetUseId }), own: ["vetUseId", "vabId"] },
+  {
+    name: "horas libres del veterinario",
+    call: (c, X) => c.get("/clinical/schedules/list_free_slots", { vetId: X.vetUseId, date: tomorrowAtUtc(15).slice(0, 10), minutes: 30 }),
+    own: [],
+  },
   { name: "agenda filtrada por mascota", call: (c, X) => c.get("/clinical/appointments/get_appointments", { ...agendaRange(), petId: X.petId }), own: ["aptId"] },
   { name: "usuarios filtrados por perfil", call: (c, X) => c.post("/security/users/pagination_users", { proId: X.vetProId }), own: ["vetUseId"] },
   { name: "perfiles filtrados por id", call: (c, X) => c.post("/security/profiles/pagination_profiles", { proId: X.proId }), own: ["proId"] },
@@ -188,6 +198,7 @@ const DETAILS = [
   // La fórmula está abierta: a su clínica le responde 409 (solo se imprime cerrada); a la otra, 404.
   { name: "PDF de la fórmula", call: (c, X) => c.get("/clinical/prescriptions/get_prescription_pdf", { clrId: X.prescriptionId }), ownStatus: 409 },
   { name: "cita", call: (c, X) => c.get("/clinical/appointments/get_appointment", { aptId: X.aptId }) },
+  { name: "horario del veterinario", call: (c, X) => c.get("/clinical/schedules/get_vet_schedule", { vetId: X.vetUseId }) },
   { name: "próxima dosis sugerida de una vacuna", call: (c, X) => c.get("/clinical/vaccinations/preview_next_dose", { vaccineId: X.vcnId }) },
   { name: "vacuna del catálogo", call: (c, X) => c.get("/admin/vaccines/get_vaccine", { vcnId: X.vcnId }) },
   { name: "producto del inventario", call: (c, X) => c.get("/inventory/products/get_product", { prdId: X.prdId }) },
@@ -289,6 +300,21 @@ const MUTATIONS = [
         diagnosis: "Cambiado por A",
         items: ITEMS,
       }),
+  },
+  // Horario (ADR-0019)
+  { name: "quitar el cierre", call: (c, own, t) => c.put("/clinical/schedules/delete_closure", { cclId: t.cclId }) },
+  { name: "quitar la ausencia", call: (c, own, t) => c.put("/clinical/schedules/delete_absence", { vabId: t.vabId }) },
+  { name: "cambiar el horario del veterinario", call: (c, own, t) => c.put("/clinical/schedules/save_vet_hours", { vetId: t.vetUseId, hours: [{ weekday: 1, open: "08:00", close: "09:00" }] }) },
+  {
+    name: "registrar una ausencia del veterinario",
+    call: (c, own, t) => {
+      const start = new Date(Date.now() + 200 * 86_400_000);
+      return c.post(
+        "/clinical/schedules/create_absence",
+        { vetId: t.vetUseId, start: start.toISOString(), end: new Date(start.getTime() + 86_400_000).toISOString(), reason: "Desde otra clínica" },
+        { idempotencyKey: true }
+      );
+    },
   },
   // Agenda
   {

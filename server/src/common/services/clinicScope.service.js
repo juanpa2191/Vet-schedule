@@ -35,6 +35,10 @@ export const CLINIC_SCOPED_MODELS = Object.freeze([
   "tbl_credit_notes",
   "tbl_credit_note_lines",
   "tbl_electronic_documents",
+  "tbl_clinic_hours",
+  "tbl_clinic_closures",
+  "tbl_vet_hours",
+  "tbl_vet_absences",
 ]);
 
 const SCOPED = new Set(CLINIC_SCOPED_MODELS);

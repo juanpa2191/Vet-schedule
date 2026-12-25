@@ -3,6 +3,7 @@
 // Así cada fila nace con el cli_id que pone el servidor, nunca uno escrito a mano en la BD.
 import { randomUUID } from "node:crypto";
 import { nitCheckDigit } from "../../src/common/utils/taxId.utils.js";
+import { isColombianHoliday } from "../../src/common/utils/colombianHolidays.utils.js";
 import { expectStatus } from "./httpClient.js";
 
 export const NEW_ADMIN_PASSWORD = "Clinica12345";
@@ -15,10 +16,14 @@ export const TINY_PNG =
 /** "AAAA-MM-DD" de hace `days` días (UTC). */
 export const dateOnlyDaysAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
-/** Mañana a la hora UTC dada: 15:00 UTC son las 10:00 en Bogotá, mismo día en la clínica. */
+/**
+ * El siguiente día hábil (lunes a viernes, sin festivos de Colombia) desde mañana, a la hora UTC dada:
+ * 15:00 UTC son las 10:00 en Bogotá. Cae dentro del horario inicial de toda clínica (ADR-0019).
+ */
 export const tomorrowAtUtc = (hour, minute = 0) => {
   const date = new Date();
   date.setUTCDate(date.getUTCDate() + 1);
+  while ([0, 6].includes(date.getUTCDay()) || isColombianHoliday(date.toISOString().slice(0, 10))) date.setUTCDate(date.getUTCDate() + 1);
   date.setUTCHours(hour, minute, 0, 0);
   return date.toISOString();
 };
@@ -182,6 +187,21 @@ export const seedClinicData = async (client, label) => {
     `cita de ${label}`
   );
 
+  // Horario (ADR-0019): un cierre de la clínica y una ausencia del veterinario, lejos de la cita.
+  const closure = created(
+    await client.post("/clinical/schedules/create_closure", { date: dateOnlyDaysAhead(90), reason: `Inventario de ${label}` }, { idempotencyKey: key("closure") }),
+    `cierre de ${label}`
+  );
+  const absenceStart = new Date(Date.now() + 120 * 86_400_000);
+  const absence = created(
+    await client.post(
+      "/clinical/schedules/create_absence",
+      { vetId: vet.useId, start: absenceStart.toISOString(), end: new Date(absenceStart.getTime() + 3 * 86_400_000).toISOString(), reason: `Vacaciones de ${label}` },
+      { idempotencyKey: key("absence") }
+    ),
+    `ausencia de ${label}`
+  );
+
   // Inventario (ADR-0016): un medicamento con una entrada y una salida, y una vacuna ligada al catálogo
   // de la clínica con su lote (después de la vacunación de arriba, que no usa lote del inventario).
   const product = created(
@@ -280,6 +300,8 @@ export const seedClinicData = async (client, label) => {
     prescriptionId: prescription.clrId,
     prescriptionNumber: prescription.number,
     aptId: appointment.aptId,
+    cclId: closure.cclId,
+    vabId: absence.vabId,
     prdId: product.prdId,
     pltId,
     senId: entry.senId,
@@ -316,6 +338,8 @@ export const allIdsOf = (clinic) => [
       clinic.vaccinationId,
       clinic.prescriptionId,
       clinic.aptId,
+      clinic.cclId,
+      clinic.vabId,
       clinic.prdId,
       clinic.pltId,
       clinic.senId,

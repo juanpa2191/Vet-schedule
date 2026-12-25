@@ -36,6 +36,8 @@ routes.post(
   "/save_appointment",
   verifyToken,
   requirePermission((req) => (isNewRecord(req.body.aptId) ? P.create : P.edit)),
+  // Fuera de horario (urgencia) exige además su permiso (ADR-0019, decisión 6).
+  requirePermission((req) => (req.body.outsideHours === true ? P.outsideHours : P.view)),
   saveAppointmentSchema,
   validate,
   saveAppointmentController

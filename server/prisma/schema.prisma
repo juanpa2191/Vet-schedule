@@ -161,17 +161,19 @@ model tbl_status {
   sta_name             String                 @db.VarChar(50)
   tbl_appointments     tbl_appointments[]
   tbl_breeds           tbl_breeds[]
+  tbl_clinic_closures  tbl_clinic_closures[]
   tbl_clinical_records tbl_clinical_records[]
   tbl_clinics          tbl_clinics[]
+  tbl_municipalities   tbl_municipalities[]
   tbl_owners           tbl_owners[]
   tbl_pets             tbl_pets[]
   tbl_products         tbl_products[]
   tbl_profiles         tbl_profiles[]
+  tbl_services         tbl_services[]
   tbl_species          tbl_species[]
   tbl_users            tbl_users[]
   tbl_vaccines         tbl_vaccines[]
-  tbl_municipalities   tbl_municipalities[]
-  tbl_services         tbl_services[]
+  tbl_vet_absences     tbl_vet_absences[]
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -216,9 +218,20 @@ model tbl_users {
   tbl_appointments_updated            tbl_appointments[]            @relation("AppointmentUpdatedBy")
   vet_appointments                    tbl_appointments[]            @relation("AppointmentVet")
   tbl_audit_log                       tbl_audit_log[]
+  tbl_billing_settings_created        tbl_billing_settings[]        @relation("BillingSettingCreatedBy")
+  tbl_billing_settings_updated        tbl_billing_settings[]        @relation("BillingSettingUpdatedBy")
   tbl_breeds_created                  tbl_breeds[]                  @relation("BreedCreatedBy")
   tbl_breeds_deleted                  tbl_breeds[]                  @relation("BreedDeletedBy")
   tbl_breeds_updated                  tbl_breeds[]                  @relation("BreedUpdatedBy")
+  tbl_cash_movements                  tbl_cash_movements[]
+  tbl_cash_sessions_closed            tbl_cash_sessions[]           @relation("CashSessionClosedBy")
+  tbl_cash_sessions_created           tbl_cash_sessions[]           @relation("CashSessionCreatedBy")
+  tbl_cash_sessions_updated           tbl_cash_sessions[]           @relation("CashSessionUpdatedBy")
+  tbl_cash_sessions_cashier           tbl_cash_sessions[]           @relation("CashSessionCashier")
+  tbl_clinic_closures_created         tbl_clinic_closures[]         @relation("ClinicClosuresCreatedBy")
+  tbl_clinic_closures_deleted         tbl_clinic_closures[]         @relation("ClinicClosuresDeletedBy")
+  tbl_clinic_closures_updated         tbl_clinic_closures[]         @relation("ClinicClosuresUpdatedBy")
+  tbl_clinic_hours                    tbl_clinic_hours[]
   tbl_clinical_record_history_created tbl_clinical_record_history[] @relation("ClinicalRecordHistoryCreatedBy")
   tbl_clinical_records_closed         tbl_clinical_records[]        @relation("ClinicalRecordClosedBy")
   tbl_clinical_records_created        tbl_clinical_records[]        @relation("ClinicalRecordCreatedBy")
@@ -229,9 +242,15 @@ model tbl_users {
   tbl_clinics_created                 tbl_clinics[]                 @relation("ClinicCreatedBy")
   tbl_clinics_deleted                 tbl_clinics[]                 @relation("ClinicDeletedBy")
   tbl_clinics_updated                 tbl_clinics[]                 @relation("ClinicUpdatedBy")
+  tbl_credit_notes                    tbl_credit_notes[]
   tbl_data_consents_created           tbl_data_consents[]           @relation("DataConsentCreatedBy")
   tbl_data_consents_revoked           tbl_data_consents[]           @relation("DataConsentRevokedBy")
+  tbl_invoice_resolutions_created     tbl_invoice_resolutions[]     @relation("InvoiceResolutionCreatedBy")
+  tbl_invoice_resolutions_updated     tbl_invoice_resolutions[]     @relation("InvoiceResolutionUpdatedBy")
   tbl_login_attempts                  tbl_login_attempts?
+  tbl_municipalities_created          tbl_municipalities[]          @relation("MunicipalitiesCreatedBy")
+  tbl_municipalities_deleted          tbl_municipalities[]          @relation("MunicipalitiesDeletedBy")
+  tbl_municipalities_updated          tbl_municipalities[]          @relation("MunicipalitiesUpdatedBy")
   tbl_owners_created                  tbl_owners[]                  @relation("OwnerCreatedBy")
   tbl_owners_deleted                  tbl_owners[]                  @relation("OwnerDeletedBy")
   tbl_owners_updated                  tbl_owners[]                  @relation("OwnerUpdatedBy")
@@ -245,6 +264,14 @@ model tbl_users {
   tbl_profiles_created                tbl_profiles[]                @relation("ProfileCreatedBy")
   tbl_profiles_deleted                tbl_profiles[]                @relation("ProfileDeletedBy")
   tbl_profiles_updated                tbl_profiles[]                @relation("ProfileUpdatedBy")
+  tbl_sale_payments                   tbl_sale_payments[]
+  tbl_sales_created                   tbl_sales[]                   @relation("SalesCreatedBy")
+  tbl_sales_discarded                 tbl_sales[]                   @relation("SaleDiscardedBy")
+  tbl_sales_paid                      tbl_sales[]                   @relation("SalePaidBy")
+  tbl_sales_updated                   tbl_sales[]                   @relation("SalesUpdatedBy")
+  tbl_services_created                tbl_services[]                @relation("ServicesCreatedBy")
+  tbl_services_deleted                tbl_services[]                @relation("ServicesDeletedBy")
+  tbl_services_updated                tbl_services[]                @relation("ServicesUpdatedBy")
   tbl_sessions                        tbl_sessions[]
   tbl_species_created                 tbl_species[]                 @relation("SpeciesCreatedBy")
   tbl_species_deleted                 tbl_species[]                 @relation("SpeciesDeletedBy")
@@ -269,27 +296,12 @@ model tbl_users {
   tbl_vaccines_created                tbl_vaccines[]                @relation("VaccineCreatedBy")
   tbl_vaccines_deleted                tbl_vaccines[]                @relation("VaccineDeletedBy")
   tbl_vaccines_updated                tbl_vaccines[]                @relation("VaccineUpdatedBy")
-  tbl_billing_settings_created        tbl_billing_settings[]        @relation("BillingSettingCreatedBy")
-  tbl_billing_settings_updated        tbl_billing_settings[]        @relation("BillingSettingUpdatedBy")
-  tbl_cash_movements                  tbl_cash_movements[]
-  tbl_cash_sessions_closed            tbl_cash_sessions[]           @relation("CashSessionClosedBy")
-  tbl_cash_sessions_created           tbl_cash_sessions[]           @relation("CashSessionCreatedBy")
-  tbl_cash_sessions_updated           tbl_cash_sessions[]           @relation("CashSessionUpdatedBy")
-  tbl_cash_sessions_cashier           tbl_cash_sessions[]           @relation("CashSessionCashier")
-  tbl_credit_notes                    tbl_credit_notes[]
-  tbl_invoice_resolutions_created     tbl_invoice_resolutions[]     @relation("InvoiceResolutionCreatedBy")
-  tbl_invoice_resolutions_updated     tbl_invoice_resolutions[]     @relation("InvoiceResolutionUpdatedBy")
-  tbl_municipalities_created          tbl_municipalities[]          @relation("MunicipalitiesCreatedBy")
-  tbl_municipalities_deleted          tbl_municipalities[]          @relation("MunicipalitiesDeletedBy")
-  tbl_municipalities_updated          tbl_municipalities[]          @relation("MunicipalitiesUpdatedBy")
-  tbl_sale_payments                   tbl_sale_payments[]
-  tbl_sales_created                   tbl_sales[]                   @relation("SalesCreatedBy")
-  tbl_sales_discarded                 tbl_sales[]                   @relation("SaleDiscardedBy")
-  tbl_sales_paid                      tbl_sales[]                   @relation("SalePaidBy")
-  tbl_sales_updated                   tbl_sales[]                   @relation("SalesUpdatedBy")
-  tbl_services_created                tbl_services[]                @relation("ServicesCreatedBy")
-  tbl_services_deleted                tbl_services[]                @relation("ServicesDeletedBy")
-  tbl_services_updated                tbl_services[]                @relation("ServicesUpdatedBy")
+  tbl_vet_absences_created            tbl_vet_absences[]            @relation("VetAbsencesCreatedBy")
+  tbl_vet_absences_deleted            tbl_vet_absences[]            @relation("VetAbsencesDeletedBy")
+  tbl_vet_absences_updated            tbl_vet_absences[]            @relation("VetAbsencesUpdatedBy")
+  vet_absences                        tbl_vet_absences[]            @relation("VetAbsenceVet")
+  tbl_vet_hours_created               tbl_vet_hours[]               @relation("VetHourCreatedBy")
+  vet_hours                           tbl_vet_hours[]               @relation("VetHourVet")
 
   @@index([use_email], map: "idx_users_email")
   @@index([pro_id, sta_id], map: "idx_users_profile")
@@ -311,6 +323,7 @@ model tbl_clinics {
   cli_email                 String?                    @db.VarChar(150)
   cli_timezone              String                     @default("America/Bogota") @db.VarChar(64)
   cli_inventory_expiry_days Int                        @default(60) @db.SmallInt
+  cli_hours_reviewed_at     DateTime?                  @db.Timestamp(0)
   sta_id                    Int                        @default(1)
   cli_create_by             String?                    @db.Char(36)
   cli_create_at             DateTime?                  @default(now()) @db.Timestamp(0)
@@ -321,25 +334,29 @@ model tbl_clinics {
   cli_idempotency_key       String?                    @unique(map: "uq_clinics_idempotency_key") @db.Char(36)
   cli_idempotency_hash      String?                    @db.Char(64)
   tbl_appointments          tbl_appointments[]
+  tbl_billing_settings      tbl_billing_settings?
+  tbl_cash_sessions         tbl_cash_sessions[]
+  tbl_clinic_closures       tbl_clinic_closures[]
+  tbl_clinic_hours          tbl_clinic_hours[]
   tbl_clinical_records      tbl_clinical_records[]
   created_by_user           tbl_users?                 @relation("ClinicCreatedBy", fields: [cli_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_create_by")
   deleted_by_user           tbl_users?                 @relation("ClinicDeletedBy", fields: [cli_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_delete_by")
   tbl_status                tbl_status                 @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_sta_id")
   updated_by_user           tbl_users?                 @relation("ClinicUpdatedBy", fields: [cli_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_update_by")
+  tbl_electronic_documents  tbl_electronic_documents[]
+  tbl_invoice_resolutions   tbl_invoice_resolutions[]
   tbl_owners                tbl_owners[]
   tbl_pets                  tbl_pets[]
   tbl_prescriptions         tbl_prescriptions[]
   tbl_products              tbl_products[]
   tbl_profiles              tbl_profiles[]             @relation("ProfileClinic")
+  tbl_sales                 tbl_sales[]
+  tbl_services              tbl_services[]
   tbl_stock_entries         tbl_stock_entries[]
   tbl_users                 tbl_users[]                @relation("UserClinic")
   tbl_vaccines              tbl_vaccines[]
-  tbl_billing_settings      tbl_billing_settings?
-  tbl_cash_sessions         tbl_cash_sessions[]
-  tbl_electronic_documents  tbl_electronic_documents[]
-  tbl_invoice_resolutions   tbl_invoice_resolutions[]
-  tbl_sales                 tbl_sales[]
-  tbl_services              tbl_services[]
+  tbl_vet_absences          tbl_vet_absences[]
+  tbl_vet_hours             tbl_vet_hours[]
 
   @@index([cli_create_by], map: "tbl_clinics_create_by")
   @@index([cli_delete_by], map: "tbl_clinics_delete_by")
@@ -495,6 +512,8 @@ model tbl_owners {
   own_phone                  String?             @db.VarChar(30)
   own_address                String?             @db.VarChar(200)
   own_city                   String?             @db.VarChar(100)
+  own_person_type            String?             @db.VarChar(10)
+  mun_id                     String?             @db.Char(36)
   own_contact_name           String?             @db.VarChar(150)
   own_contact_phone          String?             @db.VarChar(30)
   sta_id                     Int                 @default(1)
@@ -511,12 +530,10 @@ model tbl_owners {
   tbl_clinics                tbl_clinics         @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_owners_cli_id")
   created_by_user            tbl_users?          @relation("OwnerCreatedBy", fields: [own_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_owners_create_by")
   deleted_by_user            tbl_users?          @relation("OwnerDeletedBy", fields: [own_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_owners_delete_by")
+  tbl_municipalities         tbl_municipalities? @relation(fields: [mun_id], references: [mun_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_owners_mun_id")
   tbl_status                 tbl_status          @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_owners_sta_id")
   updated_by_user            tbl_users?          @relation("OwnerUpdatedBy", fields: [own_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_owners_update_by")
   tbl_pets                   tbl_pets[]
-  own_person_type            String?             @db.VarChar(10)
-  mun_id                     String?             @db.Char(36)
-  tbl_municipalities         tbl_municipalities? @relation(fields: [mun_id], references: [mun_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_owners_mun_id")
   tbl_sales                  tbl_sales[]
 
   @@unique([cli_id, own_document_type, own_document_number_active], map: "uq_owners_clinic_document_active")
@@ -641,9 +658,9 @@ model tbl_clinical_records {
   voided_by_user              tbl_users?                    @relation("ClinicalRecordVoidedBy", fields: [clr_voided_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_voided_by")
   tbl_consultations           tbl_consultations?
   tbl_prescriptions           tbl_prescriptions?
+  tbl_sale_lines              tbl_sale_lines[]
   tbl_stock_movements         tbl_stock_movements[]
   tbl_vaccinations            tbl_vaccinations?
-  tbl_sale_lines              tbl_sale_lines[]
 
   @@unique([clr_id, clr_type], map: "uq_clinical_records_id_type")
   @@unique([cli_id, clr_id], map: "uq_clinical_records_clinic_record")
@@ -788,6 +805,7 @@ model tbl_appointments {
   apt_reason              String?                   @db.VarChar(300)
   apt_comments            String?                   @db.VarChar(1000)
   apt_cancel_reason       String?                   @db.VarChar(300)
+  apt_outside_hours       Boolean                   @default(false)
   clr_id_origin           String?                   @db.Char(36)
   clr_id_attention        String?                   @unique(map: "uq_appointments_attention") @db.Char(36)
   sta_id                  Int                       @default(1)
@@ -833,9 +851,9 @@ model tbl_product_lots {
   plt_create_at       DateTime?             @default(now()) @db.Timestamp(0)
   created_by_user     tbl_users?            @relation("ProductLotCreatedBy", fields: [plt_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_product_lots_create_by")
   tbl_products        tbl_products          @relation(fields: [prd_id], references: [prd_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_product_lots_prd_id")
+  tbl_sale_lines      tbl_sale_lines[]
   tbl_stock_movements tbl_stock_movements[]
   tbl_vaccinations    tbl_vaccinations[]
-  tbl_sale_lines      tbl_sale_lines[]
 
   @@unique([prd_id, plt_number, plt_expiry_date], map: "uq_product_lots_number")
   @@unique([prd_id, plt_id], map: "uq_product_lots_product_lot")
@@ -856,6 +874,7 @@ model tbl_products {
   prd_tracks_lots      Boolean               @default(true)
   prd_min_stock        Decimal?              @db.Decimal(12, 2)
   prd_sale_price       Decimal?              @db.Decimal(18, 2)
+  prd_vat              String                @default("IVA_19") @db.VarChar(10)
   vcn_id               String?               @db.Char(36)
   sta_id               Int                   @default(1)
   prd_name_key         String?               @db.VarChar(202)
@@ -874,9 +893,8 @@ model tbl_products {
   tbl_status           tbl_status            @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_products_sta_id")
   updated_by_user      tbl_users?            @relation("ProductUpdatedBy", fields: [prd_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_products_update_by")
   tbl_vaccines         tbl_vaccines?         @relation(fields: [cli_id, vcn_id], references: [cli_id, vcn_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_products_vaccine")
-  tbl_stock_movements  tbl_stock_movements[]
-  prd_vat              String                @default("IVA_19") @db.VarChar(10)
   tbl_sale_lines       tbl_sale_lines[]
+  tbl_stock_movements  tbl_stock_movements[]
 
   @@unique([cli_id, prd_code], map: "uq_products_clinic_code")
   @@unique([cli_id, prd_name_key], map: "uq_products_clinic_name")
@@ -936,6 +954,8 @@ model tbl_stock_movements {
   smv_reason           String?               @db.VarChar(300)
   sen_id               String?               @db.Char(36)
   clr_id               String?               @db.Char(36)
+  sal_id               String?               @db.Char(36)
+  cnt_id               String?               @db.Char(36)
   smv_create_by        String?               @db.Char(36)
   smv_create_at        DateTime?             @default(now()) @db.Timestamp(0)
   smv_idempotency_key  String?               @unique(map: "uq_stock_movements_idempotency_key") @db.Char(36)
@@ -943,11 +963,9 @@ model tbl_stock_movements {
   created_by_user      tbl_users?            @relation("StockMovementCreatedBy", fields: [smv_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_stock_movements_create_by")
   tbl_stock_entries    tbl_stock_entries?    @relation(fields: [cli_id, sen_id], references: [cli_id, sen_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_stock_movements_entry")
   tbl_product_lots     tbl_product_lots      @relation(fields: [prd_id, plt_id], references: [prd_id, plt_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_stock_movements_lot")
+  tbl_credit_notes     tbl_credit_notes?     @relation(fields: [cli_id, cnt_id], references: [cli_id, cnt_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_stock_movements_note")
   tbl_products         tbl_products          @relation(fields: [cli_id, prd_id], references: [cli_id, prd_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_stock_movements_product")
   tbl_clinical_records tbl_clinical_records? @relation(fields: [cli_id, clr_id], references: [cli_id, clr_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_stock_movements_record")
-  sal_id               String?               @db.Char(36)
-  cnt_id               String?               @db.Char(36)
-  tbl_credit_notes     tbl_credit_notes?     @relation(fields: [cli_id, cnt_id], references: [cli_id, cnt_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_stock_movements_note")
   tbl_sales            tbl_sales?            @relation(fields: [cli_id, sal_id], references: [cli_id, sal_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_stock_movements_sale")
 
   @@index([cli_id, smv_create_at], map: "idx_stock_movements_clinic_date")
@@ -1339,4 +1357,101 @@ model tbl_services {
   @@index([svc_delete_by], map: "tbl_services_delete_by")
   @@index([sta_id], map: "tbl_services_sta_id")
   @@index([svc_update_by], map: "tbl_services_update_by")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_clinic_closures {
+  ccl_id               String      @id @db.Char(36)
+  cli_id               String      @db.Char(36)
+  ccl_date             DateTime    @db.Date
+  ccl_open             DateTime?   @db.Time(0)
+  ccl_close            DateTime?   @db.Time(0)
+  ccl_reason           String      @db.VarChar(120)
+  sta_id               Int         @default(1)
+  ccl_create_by        String?     @db.Char(36)
+  ccl_create_at        DateTime?   @default(now()) @db.Timestamp(0)
+  ccl_update_by        String?     @db.Char(36)
+  ccl_update_at        DateTime?   @default(now()) @db.Timestamp(0)
+  ccl_delete_by        String?     @db.Char(36)
+  ccl_delete_at        DateTime?   @db.Timestamp(0)
+  ccl_idempotency_key  String?     @unique(map: "uq_clinic_closures_idempotency_key") @db.Char(36)
+  ccl_idempotency_hash String?     @db.Char(64)
+  tbl_clinics          tbl_clinics @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinic_closures_cli_id")
+  created_by_user      tbl_users?  @relation("ClinicClosuresCreatedBy", fields: [ccl_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinic_closures_create_by")
+  deleted_by_user      tbl_users?  @relation("ClinicClosuresDeletedBy", fields: [ccl_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinic_closures_delete_by")
+  tbl_status           tbl_status  @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinic_closures_sta_id")
+  updated_by_user      tbl_users?  @relation("ClinicClosuresUpdatedBy", fields: [ccl_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinic_closures_update_by")
+
+  @@index([cli_id, sta_id, ccl_date], map: "idx_clinic_closures_clinic_date")
+  @@index([ccl_create_by], map: "tbl_clinic_closures_create_by")
+  @@index([ccl_delete_by], map: "tbl_clinic_closures_delete_by")
+  @@index([sta_id], map: "tbl_clinic_closures_sta_id")
+  @@index([ccl_update_by], map: "tbl_clinic_closures_update_by")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_clinic_hours {
+  chr_id        String      @id @db.Char(36)
+  cli_id        String      @db.Char(36)
+  chr_weekday   Int         @db.TinyInt
+  chr_open      DateTime    @db.Time(0)
+  chr_close     DateTime    @db.Time(0)
+  chr_create_by String?     @db.Char(36)
+  chr_create_at DateTime?   @default(now()) @db.Timestamp(0)
+  tbl_clinics   tbl_clinics @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinic_hours_cli_id")
+  tbl_users     tbl_users?  @relation(fields: [chr_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinic_hours_create_by")
+
+  @@index([cli_id, chr_weekday, chr_open], map: "idx_clinic_hours_clinic_weekday")
+  @@index([chr_create_by], map: "tbl_clinic_hours_create_by")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_vet_absences {
+  vab_id               String      @id @db.Char(36)
+  cli_id               String      @db.Char(36)
+  use_id_vet           String      @db.Char(36)
+  vab_start            DateTime    @db.Timestamp(0)
+  vab_end              DateTime    @db.Timestamp(0)
+  vab_reason           String      @db.VarChar(120)
+  sta_id               Int         @default(1)
+  vab_create_by        String?     @db.Char(36)
+  vab_create_at        DateTime?   @default(now()) @db.Timestamp(0)
+  vab_update_by        String?     @db.Char(36)
+  vab_update_at        DateTime?   @default(now()) @db.Timestamp(0)
+  vab_delete_by        String?     @db.Char(36)
+  vab_delete_at        DateTime?   @db.Timestamp(0)
+  vab_idempotency_key  String?     @unique(map: "uq_vet_absences_idempotency_key") @db.Char(36)
+  vab_idempotency_hash String?     @db.Char(64)
+  tbl_clinics          tbl_clinics @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vet_absences_cli_id")
+  created_by_user      tbl_users?  @relation("VetAbsencesCreatedBy", fields: [vab_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vet_absences_create_by")
+  deleted_by_user      tbl_users?  @relation("VetAbsencesDeletedBy", fields: [vab_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vet_absences_delete_by")
+  tbl_status           tbl_status  @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vet_absences_sta_id")
+  updated_by_user      tbl_users?  @relation("VetAbsencesUpdatedBy", fields: [vab_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vet_absences_update_by")
+  vet_user             tbl_users   @relation("VetAbsenceVet", fields: [use_id_vet], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vet_absences_vet")
+
+  @@index([cli_id, use_id_vet, sta_id, vab_start], map: "idx_vet_absences_clinic_vet_start")
+  @@index([vab_create_by], map: "tbl_vet_absences_create_by")
+  @@index([vab_delete_by], map: "tbl_vet_absences_delete_by")
+  @@index([sta_id], map: "tbl_vet_absences_sta_id")
+  @@index([vab_update_by], map: "tbl_vet_absences_update_by")
+  @@index([use_id_vet], map: "tbl_vet_absences_vet")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_vet_hours {
+  vhr_id          String      @id @db.Char(36)
+  cli_id          String      @db.Char(36)
+  use_id_vet      String      @db.Char(36)
+  vhr_weekday     Int         @db.TinyInt
+  vhr_open        DateTime    @db.Time(0)
+  vhr_close       DateTime    @db.Time(0)
+  vhr_create_by   String?     @db.Char(36)
+  vhr_create_at   DateTime?   @default(now()) @db.Timestamp(0)
+  tbl_clinics     tbl_clinics @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vet_hours_cli_id")
+  created_by_user tbl_users?  @relation("VetHourCreatedBy", fields: [vhr_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vet_hours_create_by")
+  vet_user        tbl_users   @relation("VetHourVet", fields: [use_id_vet], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_vet_hours_vet")
+
+  @@index([cli_id, use_id_vet, vhr_weekday, vhr_open], map: "idx_vet_hours_clinic_vet_weekday")
+  @@index([vhr_create_by], map: "tbl_vet_hours_create_by")
+  @@index([use_id_vet], map: "tbl_vet_hours_vet")
 }

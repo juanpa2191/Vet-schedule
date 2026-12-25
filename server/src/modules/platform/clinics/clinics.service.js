@@ -23,6 +23,7 @@ import { containsFilter, countByStatus, filtersWhere, paginate, resolveOrderBy }
 import { USER_NAME_SELECT, userFullName } from "../../../common/utils/user.utils.js";
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
 import { newId } from "../../../common/utils/id.utils.js";
+import { insertDefaultClinicHours } from "../../clinical/schedules/schedules.service.js";
 
 const AUDITED_FIELDS = ["cli_name", "cli_tax_id", "cli_address", "cli_city", "cli_phone", "cli_email", "cli_timezone", "sta_id"];
 const NOT_FOUND = "No se encontró la clínica.";
@@ -134,7 +135,7 @@ const createProfile = async (tx, { cliId, baseKey, name, description, perIds, ct
 
 /**
  * Alta de una clínica en una transacción (ADR-0015, decisión 4): la clínica, sus perfiles base con sus
- * permisos, sus vacunas base y su primer usuario Administrador con contraseña temporal.
+ * permisos, sus vacunas base, su horario inicial y su primer usuario Administrador con contraseña temporal.
  */
 export const createClinic = ({ adminName, adminLastname, adminEmail, ctx, idempotencyKey, ...fields }) =>
   runWithoutClinicScope(async () => {
@@ -176,6 +177,8 @@ export const createClinic = ({ adminName, adminLastname, adminEmail, ctx, idempo
               vcn_update_by: ctx.useId,
             })),
           });
+          // Toda clínica tiene horario laboral desde el alta (ADR-0019, decisión 7); el Administrador lo ajusta.
+          await insertDefaultClinicHours(tx, cliId, ctx.useId);
           const useId = newId();
           await tx.tbl_users.create({
             data: {

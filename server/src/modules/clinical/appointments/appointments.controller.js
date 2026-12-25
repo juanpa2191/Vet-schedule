@@ -21,8 +21,8 @@ export const getAppointmentController = handle(async (req, ctx) => ({ body: awai
 export const getPetUpcomingAppointmentsController = handle(async (req, ctx) => ({ body: await service.getPetUpcomingAppointments(req.query.petId, ctx) }));
 
 export const saveAppointmentController = handle(async (req, ctx) => {
-  const { aptId, petId, vetId, type, start, end, reason, comments } = req.body;
-  const body = await service.saveAppointment({ aptId: aptId || null, petId, vetId, type, start, end, reason, comments, ctx, idempotencyKey: key(req) });
+  const { aptId, petId, vetId, type, start, end, reason, comments, outsideHours } = req.body;
+  const body = await service.saveAppointment({ aptId: aptId || null, petId, vetId, type, start, end, reason, comments, outsideHours: outsideHours === true, ctx, idempotencyKey: key(req) });
   return { status: aptId ? 200 : 201, body };
 });
 

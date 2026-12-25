@@ -40,6 +40,7 @@ export const saveAppointmentSchema = [
   isoRule(body, "end", "La hora de fin", { optional: true }),
   body("reason").optional({ values: "null" }).isString().trim().isLength({ max: 300 }).withMessage("El motivo admite hasta 300 caracteres."),
   body("comments").optional({ values: "null" }).isString().trim().isLength({ max: 1000 }).withMessage("Los comentarios admiten hasta 1000 caracteres."),
+  body("outsideHours").optional({ values: "null" }).isBoolean({ strict: true }).withMessage("La marca de fuera de horario no es válida."),
   idempotencyKeyRule(isCreate),
 ];
 
@@ -77,4 +78,5 @@ export const consultationControlRules = [
   body("control.end").if(body("control").exists({ values: "null" })).optional({ values: "falsy" }).isISO8601({ strict: true }).withMessage("La hora de fin del control no es válida."),
   optionalIdRule(body, "control.vetId", "El veterinario del control"),
   body("control.comments").optional({ values: "null" }).isString().trim().isLength({ max: 1000 }).withMessage("Los comentarios admiten hasta 1000 caracteres."),
+  body("control.outsideHours").optional({ values: "null" }).isBoolean({ strict: true }).withMessage("La marca de fuera de horario no es válida."),
 ];

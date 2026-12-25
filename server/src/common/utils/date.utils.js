@@ -28,3 +28,39 @@ export const addDaysToDateOnly = (value, days) => {
   date.setUTCDate(date.getUTCDate() + days);
   return toDateOnly(date);
 };
+
+const ZONED_FORMATTERS = new Map();
+const zonedFormatter = (timezone) => {
+  const key = timezone || "UTC";
+  if (!ZONED_FORMATTERS.has(key)) {
+    ZONED_FORMATTERS.set(
+      key,
+      new Intl.DateTimeFormat("en-CA", { timeZone: key, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    );
+  }
+  return ZONED_FORMATTERS.get(key);
+};
+
+/**
+ * Un instante visto en la hora local de una zona IANA: fecha ("AAAA-MM-DD"), minutos desde la medianoche
+ * local y día de la semana ISO (1 = lunes … 7 = domingo). Lo usa el horario de atención (ADR-0019).
+ */
+export const zonedParts = (instant, timezone) => {
+  const parts = Object.fromEntries(zonedFormatter(timezone).formatToParts(new Date(instant)).map((part) => [part.type, part.value]));
+  const date = `${parts.year}-${parts.month}-${parts.day}`;
+  const weekday = dateOnlyToDate(date).getUTCDay() || 7;
+  return { date, minutes: Number(parts.hour) * 60 + Number(parts.minute), weekday };
+};
+
+/** Fecha local ("AAAA-MM-DD") y minutos desde la medianoche local en una zona IANA → instante UTC (Date). */
+export const zonedToUtc = (dateOnly, minutes, timezone) => {
+  const guess = dateOnlyToDate(dateOnly).getTime() + minutes * 60 * 1000;
+  // El desfase de la zona en ese momento; una segunda pasada corrige un cambio de hora entre los dos.
+  let result = guess;
+  for (let i = 0; i < 2; i += 1) {
+    const seen = zonedParts(result, timezone);
+    const seenAsUtc = dateOnlyToDate(seen.date).getTime() + seen.minutes * 60 * 1000;
+    result -= seenAsUtc - guess;
+  }
+  return new Date(result);
+};

@@ -52,6 +52,11 @@ describe("createClinic", () => {
     expect(vaccines).toHaveLength(BASE_VACCINES.length);
     expect(vaccines.every((v) => v.cli_id === result.cliId)).toBe(true);
 
+    // Horario inicial (ADR-0019, decisión 7): lunes a viernes 8–18 y sábado 8–12.
+    const hours = prismaMock.tbl_clinic_hours.createMany.mock.calls[0][0].data;
+    expect(hours.map((h) => h.chr_weekday)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(hours.every((h) => h.cli_id === result.cliId)).toBe(true);
+
     const user = prismaMock.tbl_users.create.mock.calls[0][0].data;
     expect(user).toMatchObject({ use_email: "ana@norte.co", cli_id: result.cliId, pro_id: profiles[0].pro_id, use_must_change_password: true });
     expect(await bcrypt.compare(result.temporaryPassword, user.use_password)).toBe(true);
