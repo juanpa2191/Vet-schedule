@@ -4,9 +4,11 @@
 import cron from "node-cron";
 import { logger } from "../common/configs/logger.config.js";
 import { billingRetryJob } from "./jobs/billingRetry.job.js";
+import { remindersDispatchJob } from "./jobs/remindersDispatch.job.js";
 
 export const CRON_JOBS = Object.freeze([
   { name: "billing-retry", schedule: process.env.CRON_BILLING_RETRY || "*/10 * * * *", handler: billingRetryJob },
+  { name: "reminders-dispatch", schedule: process.env.CRON_REMINDERS || "*/15 * * * *", handler: remindersDispatchJob },
 ]);
 
 export const startCronJobs = () =>

@@ -94,7 +94,7 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `isMoneyText`, `isOptionalMoneyText` | `common/utils/money.utils.js` | Validar un importe en texto (no negativo, hasta 2 decimales; acepta coma decimal) | `body("amount").custom(isMoneyText)` |
 | `sumMoney`, `multiplyMoney`, `percentOf`, `proportionalMoney`, `moneyGte`, `moneyGt`, `moneyLt` | `common/utils/money.utils.js` | Sumar, cantidad × precio, porcentaje, parte proporcional y comparar, siempre con Decimal | `sumMoney(lines.map((l) => l.total))` |
 | `VAT_RATES`, `VAT_TREATMENTS`, `VAT_DEFAULT`, `vatRateOf`, `splitGross` | `common/utils/money.utils.js` | Tratamientos de IVA (19 %, 5 %, exento, excluido), la tarifa según si la clínica es responsable, y separar base e IVA de un precio con IVA incluido | `splitGross("11900", vatRateOf("IVA_19", true))` → base 10000, IVA 1900 |
-| `encryptSecret`, `decryptSecret`, `hasSecretsKey`, `SecretsKeyError` | `common/utils/secrets.utils.js` | Cifrar en la BD un secreto de una integración (AES-256-GCM con `BILLING_SECRETS_KEY`); nunca sale descifrado al cliente | `bst_credentials_enc: encryptSecret(JSON.stringify(credentials))` |
+| `encryptSecret`, `decryptSecret`, `hasSecretsKey`, `SecretsKeyError`, `BILLING_KEY`, `MESSAGING_KEY` | `common/utils/secrets.utils.js` | Cifrar en la BD un secreto de una integración (AES-256-GCM); la llave por defecto es `BILLING_SECRETS_KEY` y los recordatorios usan `MESSAGING_SECRETS_KEY`; nunca sale descifrado al cliente | `bst_credentials_enc: encryptSecret(JSON.stringify(credentials))` · `encryptSecret(text, MESSAGING_KEY)` |
 
 ### Varias clínicas (ADR-0015)
 

@@ -158,7 +158,12 @@ export const seedClinicData = async (client, label) => {
 
   // Vacunación cerrada: alimenta el carnet (get_pet_vaccinations).
   const vaccination = created(
-    await client.post("/clinical/vaccinations/save_vaccination", { petId: pet.petId, vaccineId: vaccine.vcnId, lot: `L-${label}-1` }, { idempotencyKey: key("vaccination") }),
+    await client.post(
+      "/clinical/vaccinations/save_vaccination",
+      // Próxima dosis en 5 días: la revisión de recordatorios de abajo crea su aviso (ADR-0018).
+      { petId: pet.petId, vaccineId: vaccine.vcnId, lot: `L-${label}-1`, nextDoseDate: dateOnlyDaysAhead(5) },
+      { idempotencyKey: key("vaccination") }
+    ),
     `vacunación de ${label}`
   );
   created(await client.put("/clinical/vaccinations/close_vaccination", { clrId: vaccination.clrId }), `cerrar la vacunación de ${label}`);
@@ -279,6 +284,17 @@ export const seedClinicData = async (client, label) => {
     `borrador de venta de ${label}`
   );
 
+  // Recordatorios (ADR-0018): configuración, prueba de envío, activar y una revisión que crea el aviso
+  // de la próxima dosis de la vacunación de arriba.
+  const reminderSettings = { enabled: false, emailEnabled: false, whatsappEnabled: true, preferredChannel: "WHATSAPP", appointmentHours: 24, vaccineDays: 7, windowStart: "06:00", windowEnd: "22:00" };
+  created(await client.put("/clinical/reminders/save_settings", reminderSettings), `configuración de recordatorios de ${label}`);
+  const reminderTest = created(await client.post("/clinical/reminders/send_test", { channel: "WHATSAPP" }), `prueba de recordatorios de ${label}`);
+  if (!reminderTest.ok) throw new Error(`La prueba de recordatorios de ${label} no salió: ${reminderTest.message}`);
+  created(await client.put("/clinical/reminders/save_settings", { ...reminderSettings, enabled: true }), `activar recordatorios de ${label}`);
+  created(await client.post("/clinical/reminders/run_now", {}), `revisar recordatorios de ${label}`);
+  const reminders = expectStatus(await client.post("/clinical/reminders/pagination_reminders", { type: "VACCINE_DUE" }), 200, `recordatorios de ${label}`);
+  if (!reminders.results.length) throw new Error(`La revisión de recordatorios de ${label} no creó el aviso de la vacuna.`);
+
   const vaccines = expectStatus(await client.get("/admin/vaccines/get_vaccines_select"), 200, `vacunas de ${label}`);
   const adminProfile = profiles.find((item) => item.value === session.proId);
 
@@ -314,6 +330,7 @@ export const seedClinicData = async (client, label) => {
     slnId: productLine.slnId,
     cntId: creditNote.cntId,
     draftSalId: draftSale.salId,
+    remId: reminders.results[0].remId,
     // Lo que la clínica trae de base al crearse (perfiles y vacunas), también suyo.
     baseProfileIds: profiles.map((item) => item.value),
     baseVaccineIds: vaccines.map((item) => item.value),
@@ -351,6 +368,7 @@ export const allIdsOf = (clinic) => [
       clinic.slnId,
       clinic.cntId,
       clinic.draftSalId,
+      clinic.remId,
       ...clinic.baseProfileIds,
       ...clinic.baseVaccineIds,
     ].filter(Boolean)

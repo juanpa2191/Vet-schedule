@@ -264,6 +264,10 @@ model tbl_users {
   tbl_profiles_created                tbl_profiles[]                @relation("ProfileCreatedBy")
   tbl_profiles_deleted                tbl_profiles[]                @relation("ProfileDeletedBy")
   tbl_profiles_updated                tbl_profiles[]                @relation("ProfileUpdatedBy")
+  tbl_reminder_settings_created       tbl_reminder_settings[]       @relation("ReminderSettingCreatedBy")
+  tbl_reminder_settings_updated       tbl_reminder_settings[]       @relation("ReminderSettingUpdatedBy")
+  tbl_reminders_created               tbl_reminders[]               @relation("ReminderCreatedBy")
+  tbl_reminders_updated               tbl_reminders[]               @relation("ReminderUpdatedBy")
   tbl_sale_payments                   tbl_sale_payments[]
   tbl_sales_created                   tbl_sales[]                   @relation("SalesCreatedBy")
   tbl_sales_discarded                 tbl_sales[]                   @relation("SaleDiscardedBy")
@@ -350,6 +354,8 @@ model tbl_clinics {
   tbl_prescriptions         tbl_prescriptions[]
   tbl_products              tbl_products[]
   tbl_profiles              tbl_profiles[]             @relation("ProfileClinic")
+  tbl_reminder_settings     tbl_reminder_settings?
+  tbl_reminders             tbl_reminders[]
   tbl_sales                 tbl_sales[]
   tbl_services              tbl_services[]
   tbl_stock_entries         tbl_stock_entries[]
@@ -534,6 +540,7 @@ model tbl_owners {
   tbl_status                 tbl_status          @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_owners_sta_id")
   updated_by_user            tbl_users?          @relation("OwnerUpdatedBy", fields: [own_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_owners_update_by")
   tbl_pets                   tbl_pets[]
+  tbl_reminders              tbl_reminders[]
   tbl_sales                  tbl_sales[]
 
   @@unique([cli_id, own_document_type, own_document_number_active], map: "uq_owners_clinic_document_active")
@@ -587,6 +594,7 @@ model tbl_pets {
   tbl_species              tbl_species?           @relation(fields: [spe_id], references: [spe_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_spe_id")
   tbl_status               tbl_status             @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_sta_id")
   updated_by_user          tbl_users?             @relation("PetUpdatedBy", fields: [pet_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_update_by")
+  tbl_reminders            tbl_reminders[]
   tbl_sales                tbl_sales[]
 
   @@unique([cli_id, pet_microchip_active], map: "uq_pets_clinic_microchip_active")
@@ -658,6 +666,7 @@ model tbl_clinical_records {
   voided_by_user              tbl_users?                    @relation("ClinicalRecordVoidedBy", fields: [clr_voided_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_voided_by")
   tbl_consultations           tbl_consultations?
   tbl_prescriptions           tbl_prescriptions?
+  tbl_reminders               tbl_reminders[]
   tbl_sale_lines              tbl_sale_lines[]
   tbl_stock_movements         tbl_stock_movements[]
   tbl_vaccinations            tbl_vaccinations?
@@ -827,7 +836,9 @@ model tbl_appointments {
   tbl_status              tbl_status                @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointments_sta_id")
   updated_by_user         tbl_users?                @relation("AppointmentUpdatedBy", fields: [apt_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointments_update_by")
   vet_user                tbl_users                 @relation("AppointmentVet", fields: [use_id_vet], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_appointments_vet")
+  tbl_reminders           tbl_reminders[]
 
+  @@unique([cli_id, apt_id], map: "uq_appointments_clinic_appointment")
   @@index([cli_id, apt_start], map: "idx_appointments_clinic_start")
   @@index([cli_id, pet_id, apt_start], map: "idx_appointments_pet_start")
   @@index([cli_id, use_id_vet, apt_start], map: "idx_appointments_vet_start")
@@ -1454,4 +1465,80 @@ model tbl_vet_hours {
   @@index([cli_id, use_id_vet, vhr_weekday, vhr_open], map: "idx_vet_hours_clinic_vet_weekday")
   @@index([vhr_create_by], map: "tbl_vet_hours_create_by")
   @@index([use_id_vet], map: "tbl_vet_hours_vet")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_reminder_settings {
+  rst_id                String      @id @db.Char(36)
+  cli_id                String      @unique(map: "uq_reminder_settings_clinic") @db.Char(36)
+  rst_enabled           Boolean     @default(false)
+  rst_email_enabled     Boolean     @default(false)
+  rst_whatsapp_enabled  Boolean     @default(false)
+  rst_preferred_channel String?     @db.VarChar(10)
+  rst_appointment_hours Int         @default(24) @db.SmallInt
+  rst_vaccine_days      Int         @default(7) @db.SmallInt
+  rst_window_start      DateTime    @default(dbgenerated("'08:00:00'")) @db.Time(0)
+  rst_window_end        DateTime    @default(dbgenerated("'20:00:00'")) @db.Time(0)
+  rst_provider          String      @default("SIMULATED") @db.VarChar(20)
+  rst_credentials_enc   String?     @db.VarChar(4000)
+  rst_credentials_at    DateTime?   @db.Timestamp(0)
+  rst_tested_at         DateTime?   @db.Timestamp(0)
+  rst_create_by         String?     @db.Char(36)
+  rst_create_at         DateTime?   @default(now()) @db.Timestamp(0)
+  rst_update_by         String?     @db.Char(36)
+  rst_update_at         DateTime?   @default(now()) @db.Timestamp(0)
+  tbl_clinics           tbl_clinics @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminder_settings_cli_id")
+  created_by_user       tbl_users?  @relation("ReminderSettingCreatedBy", fields: [rst_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminder_settings_create_by")
+  updated_by_user       tbl_users?  @relation("ReminderSettingUpdatedBy", fields: [rst_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminder_settings_update_by")
+
+  @@index([rst_create_by], map: "tbl_reminder_settings_create_by")
+  @@index([rst_update_by], map: "tbl_reminder_settings_update_by")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_reminders {
+  rem_id               String                @id @db.Char(36)
+  cli_id               String                @db.Char(36)
+  rem_type             String                @db.VarChar(20)
+  apt_id               String?               @db.Char(36)
+  clr_id               String?               @db.Char(36)
+  rem_source_id        String                @db.Char(36)
+  rem_target_at        DateTime              @db.Timestamp(0)
+  rem_resend_seq       Int                   @default(0) @db.TinyInt
+  rem_resent_from      String?               @unique(map: "uq_reminders_resent_from") @db.Char(36)
+  own_id               String                @db.Char(36)
+  pet_id               String                @db.Char(36)
+  rem_scheduled_at     DateTime              @db.Timestamp(0)
+  rem_state            String                @default("PENDING") @db.VarChar(10)
+  rem_channel          String?               @db.VarChar(10)
+  rem_destination      String?               @db.VarChar(160)
+  rem_message          String?               @db.VarChar(2000)
+  rem_attempts         Int                   @default(0) @db.TinyInt
+  rem_last_error       String?               @db.VarChar(300)
+  rem_reason           String?               @db.VarChar(300)
+  rem_provider_ref     String?               @db.VarChar(120)
+  rem_sent_at          DateTime?             @db.Timestamp(0)
+  rem_create_by        String?               @db.Char(36)
+  rem_create_at        DateTime?             @default(now()) @db.Timestamp(0)
+  rem_update_by        String?               @db.Char(36)
+  rem_update_at        DateTime?             @default(now()) @db.Timestamp(0)
+  tbl_appointments     tbl_appointments?     @relation(fields: [cli_id, apt_id], references: [cli_id, apt_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_appointment")
+  tbl_clinics          tbl_clinics           @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_cli_id")
+  created_by_user      tbl_users?            @relation("ReminderCreatedBy", fields: [rem_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_create_by")
+  tbl_owners           tbl_owners            @relation(fields: [cli_id, own_id], references: [cli_id, own_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_owner")
+  tbl_pets             tbl_pets              @relation(fields: [cli_id, pet_id], references: [cli_id, pet_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_pet")
+  tbl_clinical_records tbl_clinical_records? @relation(fields: [cli_id, clr_id], references: [cli_id, clr_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_record")
+  resent_from_reminder tbl_reminders?        @relation("ReminderResentFrom", fields: [rem_resent_from], references: [rem_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_resent_from")
+  resend_reminder      tbl_reminders?        @relation("ReminderResentFrom")
+  updated_by_user      tbl_users?            @relation("ReminderUpdatedBy", fields: [rem_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_update_by")
+
+  @@unique([cli_id, rem_type, rem_source_id, rem_target_at, rem_resend_seq], map: "uq_reminders_source")
+  @@index([cli_id, apt_id], map: "idx_reminders_clinic_appointment")
+  @@index([cli_id, rem_create_at], map: "idx_reminders_clinic_created")
+  @@index([cli_id, pet_id, rem_create_at], map: "idx_reminders_clinic_pet")
+  @@index([cli_id, rem_state, rem_scheduled_at], map: "idx_reminders_clinic_state_scheduled")
+  @@index([rem_create_by], map: "tbl_reminders_create_by")
+  @@index([cli_id, own_id], map: "tbl_reminders_owner")
+  @@index([cli_id, clr_id], map: "tbl_reminders_record")
+  @@index([rem_update_by], map: "tbl_reminders_update_by")
 }

@@ -152,6 +152,8 @@ describe("appointments.service (ADR-0013)", () => {
     await expect(service.markNoShowAppointment({ aptId: APT, ctx })).rejects.toMatchObject({ statusCode: 409 });
     await expect(service.cancelAppointment({ aptId: APT, reason: "  El propietario no puede  ", ctx })).resolves.toEqual({ message: "Cita cancelada." });
     expect(prismaMock.tbl_appointments.update.mock.calls.at(-1)[0].data).toMatchObject({ apt_state: "CANCELLED", apt_cancel_reason: "El propietario no puede" });
+    // ADR-0018: el aviso pendiente de la cita cancelada no sale.
+    expect(prismaMock.tbl_reminders.updateMany.mock.calls.at(-1)[0]).toMatchObject({ where: { apt_id: APT, rem_state: "PENDING" }, data: { rem_state: "CANCELLED", rem_reason: "La cita se canceló." } });
     prismaMock.tbl_appointments.findUnique.mockResolvedValue(appointment({ apt_start: new Date(Date.now() - HOUR) }));
     await expect(service.markNoShowAppointment({ aptId: APT, ctx })).resolves.toEqual({ message: "Inasistencia registrada." });
   });

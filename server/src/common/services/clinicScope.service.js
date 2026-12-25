@@ -39,6 +39,8 @@ export const CLINIC_SCOPED_MODELS = Object.freeze([
   "tbl_clinic_closures",
   "tbl_vet_hours",
   "tbl_vet_absences",
+  "tbl_reminder_settings",
+  "tbl_reminders",
 ]);
 
 const SCOPED = new Set(CLINIC_SCOPED_MODELS);

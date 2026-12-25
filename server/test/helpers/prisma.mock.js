@@ -53,6 +53,8 @@ const MODELS = [
   "tbl_clinic_closures",
   "tbl_vet_hours",
   "tbl_vet_absences",
+  "tbl_reminder_settings",
+  "tbl_reminders",
 ];
 
 export const createPrismaMock = () => {

@@ -158,6 +158,11 @@ const LISTS = [
   { name: "selector de productos con includeId", call: (c, X) => c.get("/inventory/products/get_products_select", { includeId: X.prdId }), own: ["prdId"] },
   { name: "lotes del inventario de una vacuna", call: (c, X) => c.get("/clinical/vaccinations/get_vaccination_lots", { vaccineId: X.vcnId }), own: ["vaccineLotId"] },
   { name: "selector de vacunas con includeId", call: (c, X) => c.get("/admin/vaccines/get_vaccines_select", { includeId: X.vcnId }), own: ["vcnId"] },
+  { name: "recordatorios", call: (c) => c.post("/clinical/reminders/pagination_reminders", {}), own: ["remId"] },
+  { name: "recordatorios de la mascota", call: (c, X) => c.get("/clinical/reminders/list_source_reminders", { petId: X.petId }), own: ["remId"] },
+  { name: "recordatorios de la cita", call: (c, X) => c.get("/clinical/reminders/list_source_reminders", { aptId: X.aptId }), own: [] },
+  { name: "recordatorios fallidos recientes", call: (c) => c.get("/clinical/reminders/recent_failed"), own: [] },
+  { name: "configuración de recordatorios", call: (c) => c.get("/clinical/reminders/get_settings"), own: [] },
 ];
 
 describe("Control positivo: cada clínica ve lo suyo", () => {
@@ -306,6 +311,9 @@ const MUTATIONS = [
   // Horario (ADR-0019)
   { name: "quitar el cierre", call: (c, own, t) => c.put("/clinical/schedules/delete_closure", { cclId: t.cclId }) },
   { name: "quitar la ausencia", call: (c, own, t) => c.put("/clinical/schedules/delete_absence", { vabId: t.vabId }) },
+  // Recordatorios (ADR-0018)
+  { name: "reenviar un recordatorio", call: (c, own, t) => c.put("/clinical/reminders/resend_reminder", { remId: t.remId }) },
+  { name: "no enviar un recordatorio", call: (c, own, t) => c.put("/clinical/reminders/skip_reminder", { remId: t.remId }) },
   { name: "cambiar el horario del veterinario", call: (c, own, t) => c.put("/clinical/schedules/save_vet_hours", { vetId: t.vetUseId, hours: [{ weekday: 1, open: "08:00", close: "09:00" }] }) },
   {
     name: "registrar una ausencia del veterinario",

@@ -19,6 +19,7 @@ import { closeLockedConsultation, emptyConsultationContent, insertConsultation }
 import { insertVaccination, vaccinationColumns } from "../vaccinations/vaccinations.service.js";
 import { historyIdempotencyTarget } from "../clinicalRecords/clinicalRecordsTerms.js";
 import { assertWithinSchedule } from "../schedules/schedules.service.js";
+import { cancelAppointmentReminders } from "../reminders/reminders.service.js";
 import {
   ACTIVE_STATES,
   allowedActions,
@@ -279,6 +280,8 @@ const updateAppointment = async ({ aptId, content, ctx }) => {
       const outsideHours = Boolean(content.outsideHours);
       const markChange = name === "reschedule" ? await checkReschedule(tx, { before, after, petId, aptId, outsideHours }, ctx) : [];
       await tx.tbl_appointments.update({ where: { apt_id: aptId }, data: { ...after, apt_state: rule.to, apt_update_by: ctx.useId } });
+      // ADR-0018, decisión 2: el aviso de la hora anterior no sale; la próxima revisión crea el de la nueva.
+      if (name === "reschedule") await cancelAppointmentReminders(tx, aptId, "La cita se reprogramó.", ctx);
       await writeHistory(tx, aptId, name, before.apt_state, ctx, { note: name === "reschedule" && outsideHours ? OUTSIDE_HOURS_NOTE : null });
       const stateChange = rule.to === before.apt_state ? [] : [{ field: "apt_state", oldValue: before.apt_state, newValue: rule.to }];
       await audit(tx, aptId, name, ctx, [...stateChange, ...slotChanges, ...contentChanges, ...markChange]);
@@ -304,6 +307,9 @@ const historyTarget = (message) => ({
   replay: () => ({ message }),
 });
 
+/** Por qué deja de salir el aviso pendiente de la cita (ADR-0018, decisión 2). */
+const REMINDER_CANCEL_REASONS = Object.freeze({ cancel: "La cita se canceló.", noShow: "El propietario no asistió.", attend: "La cita ya se atendió." });
+
 /** Confirmar, inasistencia y cancelar: solo cambian el estado, con historial y bitácora. */
 const simpleTransition = (name, message) => ({ aptId, reason = null, ctx, idempotencyKey }) =>
   runIdempotent({
@@ -324,6 +330,7 @@ const simpleTransition = (name, message) => ({ aptId, reason = null, ctx, idempo
           where: { apt_id: aptId },
           data: { apt_state: rule.to, apt_update_by: ctx.useId, ...(trimmed ? { apt_cancel_reason: trimmed } : {}) },
         });
+        if (REMINDER_CANCEL_REASONS[name]) await cancelAppointmentReminders(tx, aptId, REMINDER_CANCEL_REASONS[name], ctx);
         await writeHistory(tx, aptId, name, before.apt_state, ctx, { reason: trimmed, historyIdempotency });
         await audit(tx, aptId, name, ctx, [
           { field: "apt_state", oldValue: before.apt_state, newValue: rule.to },
@@ -359,6 +366,7 @@ export const attendAppointment = async ({ aptId, vaccination = null, ctx, idempo
           ? await insertVaccination(tx, { ...record, columns: vaccinationColumns(vaccination) }, ctx)
           : await insertConsultation(tx, { ...record, ...emptyConsultationContent() }, ctx);
         await tx.tbl_appointments.update({ where: { apt_id: aptId }, data: { apt_state: rule.to, clr_id_attention: clrId, apt_update_by: ctx.useId } });
+        await cancelAppointmentReminders(tx, aptId, REMINDER_CANCEL_REASONS.attend, ctx);
         await writeHistory(tx, aptId, "attend", before.apt_state, ctx, { historyIdempotency });
         await audit(tx, aptId, "attend", ctx, [
           { field: "apt_state", oldValue: before.apt_state, newValue: rule.to },
