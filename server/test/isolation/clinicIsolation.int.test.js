@@ -3,6 +3,7 @@
 // filtro central de clínica (clinicScope.service.js), como en producción.
 //
 // Corre con `npm run test:isolation` y DATABASE_URL de una base dedicada (se borra en cada corrida).
+import ExcelJS from "exceljs";
 import { startTestServer } from "./testServer.js";
 import { createClient, describeResponse, expectStatus, totalRequests } from "./httpClient.js";
 import {
@@ -12,6 +13,7 @@ import {
   clinicBody,
   createClinicThroughPlatform,
   dateOnlyDaysAgo,
+  dateOnlyDaysAhead,
   plusMinutes,
   seedClinicData,
   tomorrowAtUtc,
@@ -584,6 +586,19 @@ describe("Escrituras: A no cambia nada de B", () => {
       { idempotencyKey: clinics.B.keys.owner }
     );
     expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(leakedIds(res.body, allIdsOf(clinics.B))).toEqual([]);
+  });
+
+  test("cargar en A un Excel con el nombre del producto de B crea uno propio de A y no toca el de B", async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet("Productos");
+    sheet.addRow(["Código", "Nombre", "Presentación", "Tipo", "Unidad", "Stock mínimo", "Precio de venta con IVA", "IVA", "Vacuna del catálogo", "Lote", "Vencimiento", "Cantidad", "Costo unitario"]);
+    sheet.addRow([null, "Amoxicilina B", null, "Medicamento", "Tableta", null, null, null, null, "IMP-1", dateOnlyDaysAhead(300), 7, null]);
+    const file = Buffer.from(await workbook.xlsx.writeBuffer()).toString("base64");
+    const preview = expectStatus(await clients.A.post("/inventory/stockMovements/preview_import", { file }), 200, "vista previa de A");
+    expect(preview.summary).toEqual(expect.objectContaining({ newProducts: 1, existingProducts: 0 }));
+    const res = await clients.A.post("/inventory/stockMovements/confirm_import", { file, fileName: "a.xlsx" }, { idempotencyKey: true });
+    expectStatus(res, 201, "carga de A");
     expect(leakedIds(res.body, allIdsOf(clinics.B))).toEqual([]);
   });
 

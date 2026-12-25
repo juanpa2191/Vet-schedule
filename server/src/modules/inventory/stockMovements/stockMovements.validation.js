@@ -77,3 +77,14 @@ export const createAdjustmentSchema = [
   body("type").isIn(ADJUSTMENT_TYPES).withMessage("Elige el tipo de ajuste."),
   reasonRule("reason", "El motivo"),
 ];
+
+// Carga desde Excel (fase 11, bloque C): el archivo en base64 (700 KB de archivo ≈ 960.000 caracteres,
+// dentro del límite de 1 MB del cuerpo). El contenido lo valida el service.
+const importFileRules = [
+  body("file").isString().withMessage("Sube el archivo de Excel (.xlsx).").bail().isLength({ min: 10, max: 1_000_000 }).withMessage("El archivo pesa más de 700 KB."),
+  body("fileName").optional({ values: "falsy" }).isString().isLength({ max: 255 }).withMessage("El nombre del archivo es demasiado largo."),
+];
+
+export const previewImportSchema = importFileRules;
+
+export const confirmImportSchema = [...importFileRules, idempotencyKeyRule(always)];

@@ -36,7 +36,7 @@ Código, tablas, rutas y nombres técnicos **en inglés**; todo lo que ve el usu
 | Tiempo real | `socket.io` 4 *(al agregar)* |
 | Correo | `nodemailer` 6 *(al agregar)* |
 | Tareas programadas | `node-cron` 3 *(al agregar)* |
-| Reportes | `exceljs` 4, `pdfkit` *(al agregar)* |
+| Reportes | `pdfkit` 0.17 (fórmula, recibo, arqueo); `exceljs` 4.4.0 instalado para la carga del inventario desde Excel (fase 11; `unzipper` fijado en 0.12.5 en `overrides` por una alerta de seguridad), los reportes de listados *(al agregar)* |
 | Fechas | `Date` nativo en UTC; `dayjs` *(al agregar)* |
 | Ids | `crypto.randomUUID` de Node; `uuid` 11 instalado |
 | Tests | `jest` 29 (ESM con `--experimental-vm-modules`), `supertest` opcional *(al agregar)* |

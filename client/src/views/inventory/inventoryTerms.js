@@ -104,3 +104,19 @@ export const reasonRules = (label = 'el motivo') => ({
 
 /** Nombre de un lote en pantalla: el lote por defecto de un producto sin lotes se ve como "Sin lote". */
 export const lotName = (lot) => (lot.isDefault ? 'Sin lote' : `Lote ${lot.number}`);
+
+// Carga desde Excel (fase 11, bloque C).
+
+/** "Fila 14, Vencimiento: la fecha ya pasó." */
+export const importErrorText = (error) => {
+  const where = error.column ? `Fila ${error.row}, ${error.column}` : `Fila ${error.row}`;
+  return `${where}: ${error.message}`;
+};
+
+/** Encabezado de los errores del archivo: cuántos son y que con uno solo no se guarda nada. */
+export const errorsHeadline = (total, shown) => {
+  let count = `${total} errores`;
+  if (total === 1) count = 'un error';
+  const partial = total > shown ? `; aquí están los primeros ${shown}` : '';
+  return `El archivo tiene ${count}${partial}. Corrígelos en Excel y vuelve a subirlo: con un error no se guarda nada.`;
+};

@@ -31,7 +31,7 @@ export const PERMISSIONS = Object.freeze({
   inventory: Object.freeze({
     products: Object.freeze({ view: 400, create: 401, edit: 402, changeStatus: 403 }),
     movements: Object.freeze({ view: 410 }),
-    entries: Object.freeze({ create: 411, void: 412 }),
+    entries: Object.freeze({ create: 411, void: 412, import: 415 }),
     exits: Object.freeze({ create: 413 }),
     adjustments: Object.freeze({ create: 414 }),
   }),

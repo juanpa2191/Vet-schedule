@@ -153,6 +153,7 @@ export const SEED_PERMISSIONS = Object.freeze([
   { per_id: 412, pag_id: 410, per_key: "inventory.entries.void", per_name: "Anular entradas de compra" },
   { per_id: 413, pag_id: 401, per_key: "inventory.exits.create", per_name: "Registrar salidas: uso en paciente, consumo y entrega" },
   { per_id: 414, pag_id: 401, per_key: "inventory.adjustments.create", per_name: "Registrar ajustes por conteo y bajas" },
+  { per_id: 415, pag_id: 410, per_key: "inventory.entries.import", per_name: "Cargar el inventario inicial desde Excel" },
   { per_id: 500, pag_id: 502, per_key: "admin.services.view", per_name: "Ver servicios cobrables" },
   { per_id: 501, pag_id: 502, per_key: "admin.services.create", per_name: "Crear servicios cobrables" },
   { per_id: 502, pag_id: 502, per_key: "admin.services.edit", per_name: "Editar servicios cobrables" },

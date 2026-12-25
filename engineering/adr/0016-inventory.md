@@ -290,7 +290,7 @@ Movimientos y líneas de entrada no se editan ni se borran. Un producto con movi
 
 ## Riesgos
 
-- **Inventario inicial:** una clínica que empieza tiene que cargar lo que ya tiene. Se hace con una entrada (proveedor "Inventario inicial") o con ajustes; una carga masiva desde Excel queda en las brechas.
+- **Inventario inicial:** una clínica que empieza tiene que cargar lo que ya tiene. Se hace con una entrada (proveedor "Inventario inicial") o con ajustes, o desde la carga con Excel (fase 11, ver "Cambios").
 - **Bloqueo al cerrar vacunas** si el inventario no está al día (decisión aprobada 8). Si molesta en la práctica, se cambia a permitir el lote escrito.
 - **Medicamentos de control especial:** en Colombia llevan un libro oficial que este módulo no reemplaza. Pendiente de validación, como en [ADR-0012](0012-prescriptions.md).
 
@@ -325,7 +325,7 @@ No aplica: sin dependencias nuevas ni tareas programadas.
 
 ## Brechas identificadas
 
-- Carga masiva del inventario inicial desde Excel.
+- ~~Carga masiva del inventario inicial desde Excel.~~ Hecha en la fase 11 (2026-12-25).
 - Conversión de unidades (comprar por caja, entregar por tableta).
 - Catálogo de proveedores y órdenes de compra.
 - Valor del inventario y costo promedio; venta desde la caja (ADR de caja y facturación).
@@ -343,7 +343,7 @@ Fase 9 de [`docs/plan-v1.md`](../../docs/plan-v1.md), con sus 21 fichas. Reporte
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
 | 2026-12-23 | Alta: productos, lotes, entradas, salidas, ajustes, bajas, historial, alertas y lote del inventario en la vacunación | [`0016-inventory/2026-12-23-alta/`](0016-inventory/2026-12-23-alta/01-implementacion.md) | Terminado |
-| 2026-12-24 | Carga inicial del inventario desde Excel (fase 11, bloque C) | [`0016-inventory/2026-12-24-carga-excel/`](0016-inventory/2026-12-24-carga-excel/propuesta.md) | Aceptado el 2026-12-25; en curso |
+| 2026-12-24 | Carga inicial del inventario desde Excel (fase 11, bloque C) | [`0016-inventory/2026-12-24-carga-excel/`](0016-inventory/2026-12-24-carga-excel/01-implementacion.md) | Terminado el 2026-12-25 |
 
 ## ADR relacionados
 

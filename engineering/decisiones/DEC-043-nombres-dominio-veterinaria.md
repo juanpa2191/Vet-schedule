@@ -81,7 +81,7 @@ Los módulos del dominio empiezan en 100 (`0002_seed_pages_permissions.sql`).
 | 300–309 | `clinical/appointments` (307: agendar fuera de horario, ADR-0019) |
 | 320–329 | `clinical/schedules` (página 320) |
 | 400–409 | `inventory/products` (grupo de menú 400) |
-| 410–419 | `inventory/stockMovements` |
+| 410–419 | `inventory/stockMovements` (415: carga desde Excel, fase 11) |
 | 500–504 | `admin/services` (página 502; grupo de menú Caja 500) |
 | 505–509 | `admin/municipalities` (página 506; los cambios, solo la plataforma) |
 | 510–514 | `billing/sales` y `billing/creditNotes` (página 510) |

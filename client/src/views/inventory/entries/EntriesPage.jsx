@@ -4,6 +4,7 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { Button, Chip, Stack } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import UploadFileIcon from '@mui/icons-material/UploadFile';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { paginationEntriesAPI } from 'api/requests/stockMovementsApi';
@@ -17,6 +18,7 @@ import LastModifiedCell from 'ui-component/extended/LastModifiedCell';
 import { fDateOnly } from 'utils/formatDate';
 import EntryDialog from './components/EntryDialog';
 import EntryDetailDialog from './components/EntryDetailDialog';
+import ImportDialog from './components/ImportDialog';
 import { ENTRY_STATE_OPTIONS, entryStateLabel } from '../inventoryTerms';
 
 const FILTER_FIELDS = [
@@ -45,6 +47,7 @@ export default function EntriesPage() {
   const canDo = useCanDo();
   const dialog = useRef(null);
   const detail = useRef(null);
+  const importDialog = useRef(null);
   const filters = useListFilters();
   const list = useServerList(fetchEntries, { filters: filters.applied, defaultSort: 'date' });
   const { reload } = list;
@@ -57,6 +60,7 @@ export default function EntriesPage() {
   );
 
   const canCreate = canDo('inventory.entries.create');
+  const canImport = canDo('inventory.entries.import');
   const hasFilters = filters.activeCount > 0;
   const createButton = useMemo(
     () =>
@@ -67,13 +71,23 @@ export default function EntriesPage() {
       ),
     [canCreate]
   );
+  const headerActions = (
+    <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+      {canImport && (
+        <Button variant="outlined" startIcon={<UploadFileIcon />} onClick={() => importDialog.current.open()}>
+          Cargar desde Excel
+        </Button>
+      )}
+      {createButton}
+    </Stack>
+  );
 
   return (
     <MainCard
       icon={LocalShippingIcon}
       title="Entradas"
       description="Compras recibidas, con su proveedor, lotes y vencimientos."
-      actions={createButton}
+      actions={headerActions}
     >
       <Stack direction="row" sx={{ mb: 1 }}>
         <FilterButton fields={FILTER_FIELDS} filters={filters} />
@@ -96,6 +110,7 @@ export default function EntriesPage() {
       />
       <EntryDialog ref={dialog} onSaved={reload} />
       <EntryDetailDialog ref={detail} />
+      <ImportDialog ref={importDialog} onSaved={reload} />
     </MainCard>
   );
 }

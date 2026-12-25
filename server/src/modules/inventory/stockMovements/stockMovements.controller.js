@@ -1,4 +1,5 @@
 import * as service from "./stockMovements.service.js";
+import * as importService from "./inventoryImport.service.js";
 import { auditContext } from "../../../common/services/audit.service.js";
 import { IDEMPOTENCY_HEADER } from "../../../common/services/idempotency.service.js";
 
@@ -58,3 +59,23 @@ export const createExitController = handle(async (req, ctx) => ({
 }));
 
 export const createAdjustmentController = handle(async (req, ctx) => ({ status: 201, body: await service.createAdjustment(movementInput(req, ctx)) }));
+
+// Carga del inventario inicial desde Excel (fase 11, bloque C).
+const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+export const importTemplateController = async (req, res, next) => {
+  try {
+    const buffer = await importService.buildImportTemplate(auditContext(req));
+    res.set({ "Content-Type": XLSX_TYPE, "Content-Disposition": 'attachment; filename="plantilla-inventario.xlsx"', "Cache-Control": "no-store" });
+    return res.send(buffer);
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const previewImportController = handle(async (req, ctx) => ({ body: await importService.previewImport({ file: req.body.file }, ctx) }));
+
+export const confirmImportController = handle(async (req, ctx) => ({
+  status: 201,
+  body: await importService.confirmImport({ file: req.body.file, fileName: text(req.body.fileName), ctx, idempotencyKey: key(req) }),
+}));

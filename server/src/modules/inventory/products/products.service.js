@@ -275,6 +275,20 @@ const CREATE_IDEMPOTENCY = Object.freeze({
   replay: (row) => ({ message: "Producto creado.", prdId: row.prd_id }),
 });
 
+/**
+ * Inserta un producto activo (y su lote interno si no maneja lotes) con su bitácora, dentro de `tx`.
+ * Quien llama ya validó el nombre, el código y la vacuna. Lo usan el alta y la carga desde Excel.
+ */
+export const insertProduct = async (tx, { columns, tracksLots }, ctx, idempotencyData = {}) => {
+  const prdId = newId();
+  const data = { ...columns, prd_tracks_lots: tracksLots, sta_id: ACTIVE_STATUS };
+  await tx.tbl_products.create({ data: { prd_id: prdId, cli_id: ctx.cliId, ...data, ...idempotencyData, prd_create_by: ctx.useId, prd_update_by: ctx.useId } });
+  // Decisión 3: un producto sin lotes guarda su stock en un lote interno.
+  if (!tracksLots) await tx.tbl_product_lots.create({ data: { plt_id: newId(), prd_id: prdId, plt_is_default: true, plt_create_by: ctx.useId } });
+  await audit(tx, prdId, AUDIT_OPERATIONS.CREATE, ctx, diffFields({}, data, AUDITED_FIELDS));
+  return prdId;
+};
+
 const createProduct = ({ columns, tracksLots, ctx, idempotencyKey }) =>
   runIdempotent({
     target: CREATE_IDEMPOTENCY,
@@ -285,12 +299,7 @@ const createProduct = ({ columns, tracksLots, ctx, idempotencyKey }) =>
       withTransaction(async (tx) => {
         await assertVaccineLink(tx, columns, null, ctx);
         await assertAvailable(tx, columns, ctx);
-        const prdId = newId();
-        const data = { ...columns, prd_tracks_lots: tracksLots, sta_id: ACTIVE_STATUS };
-        await tx.tbl_products.create({ data: { prd_id: prdId, cli_id: ctx.cliId, ...data, ...idempotencyData, prd_create_by: ctx.useId, prd_update_by: ctx.useId } });
-        // Decisión 3: un producto sin lotes guarda su stock en un lote interno.
-        if (!tracksLots) await tx.tbl_product_lots.create({ data: { plt_id: newId(), prd_id: prdId, plt_is_default: true, plt_create_by: ctx.useId } });
-        await audit(tx, prdId, AUDIT_OPERATIONS.CREATE, ctx, diffFields({}, data, AUDITED_FIELDS));
+        const prdId = await insertProduct(tx, { columns, tracksLots }, ctx, idempotencyData);
         return { message: "Producto creado.", prdId };
       }),
   });

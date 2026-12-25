@@ -167,6 +167,54 @@ const lotForLine = async (tx, product, line, today, ctx) => {
   return lot;
 };
 
+/**
+ * Inserta la entrada, sus lotes y una línea ENTRY por línea, con su bitácora, dentro de `tx`. Quien llama
+ * ya bloqueó los productos y los pasa activos en `products` (Map prd_id → fila). Lo usan el alta de una
+ * entrada y la carga del inventario inicial desde Excel (`extraChanges` agrega el archivo a la bitácora).
+ */
+export const insertEntry = async (tx, { entry, lines, products, today, extraChanges = [] }, ctx, idempotencyData = {}) => {
+  const senId = newId();
+  await tx.tbl_stock_entries.create({
+    data: {
+      sen_id: senId,
+      cli_id: ctx.cliId,
+      sen_date: dateOnlyToDate(entry.date),
+      sen_supplier: entry.supplier,
+      sen_supplier_tax_id: entry.supplierTaxId || null,
+      sen_invoice_number: entry.invoiceNumber || null,
+      sen_notes: entry.notes || null,
+      sen_create_by: ctx.useId,
+      sen_update_by: ctx.useId,
+      ...idempotencyData,
+    },
+  });
+  const seenLots = new Set();
+  for (const line of lines) {
+    const product = products.get(line.prdId);
+    const lot = await lotForLine(tx, product, line, today, ctx);
+    if (seenLots.has(lot.plt_id)) throw httpError(400, `${product.prd_name} está repetido con el mismo lote en la entrada.`);
+    seenLots.add(lot.plt_id);
+    await insertMovement(
+      tx,
+      { prdId: product.prd_id, pltId: lot.plt_id, type: MOVEMENT_TYPES.ENTRY, quantity: line.quantity, senId, unitCost: decimalText(line.unitCost) },
+      ctx
+    );
+  }
+  await writeAudit(tx, {
+    entity: AUDIT_ENTITIES.STOCK_ENTRY,
+    recordId: senId,
+    operation: AUDIT_OPERATIONS.CREATE,
+    ctx,
+    changes: [
+      { field: "proveedor", oldValue: null, newValue: entry.supplier },
+      { field: "factura", oldValue: null, newValue: entry.invoiceNumber || null },
+      { field: "lineas", oldValue: null, newValue: String(lines.length) },
+      ...extraChanges,
+    ],
+  });
+  return senId;
+};
+
 export const createEntry = ({ entry, lines, ctx, idempotencyKey }) => {
   const prdIds = [...new Set(lines.map((line) => line.prdId))];
   return runIdempotent({
@@ -184,44 +232,7 @@ export const createEntry = ({ entry, lines, ctx, idempotencyKey }) => {
           if (product.sta_id !== ACTIVE_STATUS) throw httpError(400, `${product.prd_name} está inactivo: actívalo antes de registrar su entrada.`);
           products.set(prdId, product);
         }
-        const senId = newId();
-        await tx.tbl_stock_entries.create({
-          data: {
-            sen_id: senId,
-            cli_id: ctx.cliId,
-            sen_date: dateOnlyToDate(entry.date),
-            sen_supplier: entry.supplier,
-            sen_supplier_tax_id: entry.supplierTaxId || null,
-            sen_invoice_number: entry.invoiceNumber || null,
-            sen_notes: entry.notes || null,
-            sen_create_by: ctx.useId,
-            sen_update_by: ctx.useId,
-            ...idempotencyData,
-          },
-        });
-        const seenLots = new Set();
-        for (const line of lines) {
-          const product = products.get(line.prdId);
-          const lot = await lotForLine(tx, product, line, today, ctx);
-          if (seenLots.has(lot.plt_id)) throw httpError(400, `${product.prd_name} está repetido con el mismo lote en la entrada.`);
-          seenLots.add(lot.plt_id);
-          await insertMovement(
-            tx,
-            { prdId: product.prd_id, pltId: lot.plt_id, type: MOVEMENT_TYPES.ENTRY, quantity: line.quantity, senId, unitCost: decimalText(line.unitCost) },
-            ctx
-          );
-        }
-        await writeAudit(tx, {
-          entity: AUDIT_ENTITIES.STOCK_ENTRY,
-          recordId: senId,
-          operation: AUDIT_OPERATIONS.CREATE,
-          ctx,
-          changes: [
-            { field: "proveedor", oldValue: null, newValue: entry.supplier },
-            { field: "factura", oldValue: null, newValue: entry.invoiceNumber || null },
-            { field: "lineas", oldValue: null, newValue: String(lines.length) },
-          ],
-        });
+        const senId = await insertEntry(tx, { entry, lines, products, today }, ctx, idempotencyData);
         return { message: "Entrada registrada.", senId };
       }),
   });

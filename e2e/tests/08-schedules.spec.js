@@ -49,7 +49,7 @@ test('la agenda avisa que el horario es el de por defecto y la pantalla de horar
   await expect(page.getByText(/Este es el horario que el sistema puso por defecto/)).toBeVisible();
   await expect(page.getByLabel('Lunes, tramo 1, abre')).toHaveValue('08:00');
   await expect(page.getByLabel('Sábado, tramo 1, cierra')).toHaveValue('12:00');
-  await shot(page, '60-a-admin-horario-por-defecto');
+  await shot(page, '90-a-admin-horario-por-defecto');
 
   // El sábado se atiende también de 14:00 a 17:00.
   await page.getByRole('button', { name: 'Agregar tramo el sábado' }).click();
@@ -59,7 +59,7 @@ test('la agenda avisa que el horario es el de por defecto y la pantalla de horar
   await expectToast(page, 'Horario de la clínica guardado.');
   await expect(page.getByText(/Este es el horario que el sistema puso por defecto/)).toBeHidden();
   await expect(page.getByLabel('Sábado, tramo 2, cierra')).toHaveValue('17:00');
-  await shot(page, '61-a-admin-horario-guardado');
+  await shot(page, '91-a-admin-horario-guardado');
 });
 
 test('festivos de Colombia del año', async () => {
@@ -68,7 +68,7 @@ test('festivos de Colombia del año', async () => {
   const list = page.getByRole('list', { name: `Festivos de ${year}` });
   await expect(list.getByText('Navidad')).toBeVisible();
   await expect(list.getByRole('listitem')).toHaveCount(18);
-  await shot(page, '62-a-admin-festivos');
+  await shot(page, '92-a-admin-festivos');
 });
 
 test('un cierre el día del control deja esa cita en "Por revisar"', async () => {
@@ -86,7 +86,7 @@ test('un cierre el día del control deja esa cita en "Por revisar"', async () =>
   const pending = page.getByRole('listitem').filter({ hasText: state.petA.name });
   await expect(pending.first()).toBeVisible();
   await expect(pending.first()).toContainText('Capacitación del equipo');
-  await shot(page, '63-a-admin-citas-por-revisar');
+  await shot(page, '93-a-admin-citas-por-revisar');
 });
 
 test('la agenda rechaza el día del cierre, sugiere horas libres y agenda una urgencia el domingo', async () => {
@@ -106,7 +106,7 @@ test('la agenda rechaza el día del cierre, sugiere horas libres y agenda una ur
   await typeDate(page, form, 'Inicio', `${bogotaDate(FREE_DAY)} 10:00`);
   const slots = form.getByTestId('free-slots');
   await expect(slots.getByRole('button', { name: '08:00' })).toBeVisible();
-  await shot(page, '64-a-admin-horas-libres');
+  await shot(page, '94-a-admin-horas-libres');
   await slots.getByRole('button', { name: '08:30' }).click();
   await form.getByRole('button', { name: 'Guardar' }).click();
   await expect(form).toBeHidden();
@@ -131,5 +131,5 @@ test('la agenda rechaza el día del cierre, sugiere horas libres y agenda una ur
   await detail.getByRole('button').filter({ hasText: `${bogotaLabel(SUNDAY)} 10:00 · Consulta` }).click();
   const apt = dialog(page, `Consulta · ${bogotaLabel(SUNDAY)} 10:00`);
   await expect(apt.getByText('Fuera de horario (urgencia)').first()).toBeVisible();
-  await shot(page, '65-a-admin-urgencia-fuera-de-horario');
+  await shot(page, '95-a-admin-urgencia-fuera-de-horario');
 });
