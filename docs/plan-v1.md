@@ -36,7 +36,7 @@ Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 3. **Una o varias clínicas:** la v1 quedó con una, con `cli_id` en las raíces para crecer (ADR-0005). Juan quiere vender a varias veterinarias (2026-12-22): Juan aprobó [ADR-0015](../engineering/adr/0015-multiClinic.md) el 2026-12-22 con sus cinco valores (perfiles por clínica, especies y razas solo de la plataforma, una cuenta por clínica, área `platform`, clínica que se va se suspende y se conserva). Es la fase 8.
 4. **Matriz de permisos por rol** de ADR-0005, sobre todo: ¿el auxiliar registra vacunas? ¿el veterinario puede anular sus registros? Bloquea la fase 1. Por defecto se aplica la de ADR-0005 tal como está.
 5. **Un propietario por mascota:** recomiendo uno, como OkVet, con el contacto autorizado para la pareja o el familiar (ADR-0008). Bloquea la fase 3.
-6. **Desparasitación en la v1:** es el tipo más barato de sumar (casi igual a la vacunación). Por defecto quedó fuera de la v1 (fase 6, 2026-12-19); si Juan la quiere, es una ficha más con la forma de la vacunación.
+6. **Desparasitación en la v1:** es el tipo más barato de sumar (casi igual a la vacunación). Por defecto quedó fuera de la v1 (fase 6, 2026-12-19); si Juan la quiere, es una ficha más con la forma de la vacunación. Entra en la fase 12 ([ADR-0021](../engineering/adr/0021-dewormings.md), propuesto el 2026-12-25).
 7. **Dependencia `pdfkit`** para la fórmula en PDF (ADR-0012). Instalada en la fase 6 (2026-12-19), como la nombra el ADR y DEC-027.
 8. **Licencia de Dandelion Pro** para este proyecto, o reemplazar sus imágenes ([DEC-038](../engineering/decisiones/DEC-038-dandelion-base-visual.md)). Antes de publicar.
 9. **ADR y DEC base de la plantilla** (0001 a 0004, DEC-001 a DEC-041): aceptarlos como están o reemplazar alguno ([`engineering/README`](../engineering/README.md), "Cómo usar esta plantilla"). Recomiendo aceptarlos todos.
@@ -44,6 +44,8 @@ Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 11. ~~**Inventario (ADR-0016):** aprobar o cambiar los 15 valores por defecto del ADR.~~ Juan lo aprobó tal cual el 2026-12-23 ("Aprobar así"). La fase 9 espera su visto bueno para implementarse.
 12. **Caja y facturación (ADR-0017):** ~~aprobar los 15 valores por defecto~~ Juan los aprobó tal cual el 2026-12-23 ("Aprobar así"). Falta elegir el proveedor tecnológico de factura electrónica y el modelo comercial (quién contrata y paga el proveedor). El proveedor no bloquea la fase: se construye con un proveedor simulado; sí bloquea la ficha 10.25 y salir a producción con factura electrónica.
 13. **Fase 11:** ~~aprobar los valores por defecto~~ Juan los aprobó el 2026-12-25 ("lo apruebo asi") con un cambio: toda clínica pone su horario laboral y la agenda tiene en cuenta los festivos colombianos (ADR-0019, decisiones 3 y 7). Aprobados: [ADR-0018](../engineering/adr/0018-reminders.md) (recordatorios), [ADR-0019](../engineering/adr/0019-schedules.md) (horario de atención y disponibilidad) y de las propuestas de [historial legible](../engineering/adr/0009-clinicalRecords/2026-12-24-historial-legible/propuesta.md) y de [carga desde Excel](../engineering/adr/0016-inventory/2026-12-24-carga-excel/propuesta.md), con la dependencia `exceljs`. Sigue abierto en los recordatorios: el canal (correo, WhatsApp o los dos), el proveedor y quién paga y a nombre de quién envía (preguntas A, B y C de ADR-0018). No bloquean la fase: se construye con un canal simulado; sí bloquean la ficha 11.27 y salir a producción con recordatorios.
+
+14. **Fase 12:** aprobar los valores por defecto de [ADR-0020](../engineering/adr/0020-attachments.md) (adjuntos y foto de la mascota), [ADR-0021](../engineering/adr/0021-dewormings.md) (desparasitación), [ADR-0022](../engineering/adr/0022-waitingRoom.md) (sala de espera) y de la propuesta del [carnet en PDF](../engineering/adr/0011-vaccinations/2026-12-25-carnet-pdf/propuesta.md). Además, tres preguntas de ADR-0020: **A.** guardar los archivos en el disco del servidor (por defecto) o en un almacenamiento en la nube; **B.** la dependencia `multer` para subir archivos (bloquea la ficha 12.19; sin ella, plan B con base64 y 5 MB por archivo); **C.** cobrar o limitar el espacio por clínica al vender la app (la fase solo lo mide). A y C no bloquean la fase.
 
 ## 4. Fases
 
@@ -263,9 +265,64 @@ Sale de la revisión de faltantes por módulo del 2026-12-24: lo primero de cada
 
 Orden: A → B → C → D. 11.27 entra cuando Juan elija canal y proveedor; hasta entonces todo corre con el simulado. Las fichas de aislamiento crecen con cada ficha del servidor de su bloque.
 
+### Fase 12: desparasitación, carnet en PDF, sala de espera y adjuntos (ADR-0020, ADR-0021, ADR-0022 y un cambio) — propuesta el 2026-12-25
+
+Juan pidió armarla ("Arma la fase 12", 2026-12-25) sobre la propuesta de lo que una clínica usa todos los días. Espera su aprobación (decisión 14). Cuatro bloques en este orden; cada bloque termina con lint, tests, aislamiento y e2e en verde. El carnet va después de la desparasitación porque la incluye; la foto de la mascota llega al carnet y a la sala en el bloque D.
+
+**Bloque A: desparasitación** ([ADR-0021](../engineering/adr/0021-dewormings.md)).
+
+| # | Ficha | Capa |
+| --- | --- | --- |
+| 12.1 | Migración: `tbl_dewormings`; `DEWORMING` en los `CHECK` de tipo de registro, de servicio y de cita; `DEWORMING` y `DEWORMING_VOID` en el de movimientos; `DEWORMING_DUE` en el de recordatorios; `cli_deworm_internal_days` y `cli_deworm_external_days`; permisos 260–264 en los perfiles de cada clínica; ampliar DEC-043 (prefijo `dwm`, rango 260–269); `db pull` | BD |
+| 12.2 | `dewormingsTerms.js`: próxima fecha por tipo, producto del inventario o escrito, cantidad con 2 decimales; sin BD | Servidor |
+| 12.3 | `clinical/dewormings`: crear y editar abierta (registro del Auxiliar; guardar y cerrar en un paso si registra el responsable); `preview_next_date` | Servidor |
+| 12.4 | Cerrar con descuento `DEWORMING` bajo `REGISTRO_CLINICO → PRODUCTO`; corregir; anular con `DEWORMING_VOID` | Servidor |
+| 12.5 | Recordatorio `DEWORMING_DUE`; desparasitación cobrable en la caja; cita de tipo desparasitación que al atenderse la crea | Servidor |
+| 12.6 | Días de desparasitación en Datos de la clínica | Servidor + cliente |
+| 12.7 | Diálogo de desparasitación y sección en la ficha de la mascota; tipo nuevo en la cita y en servicios | Cliente |
+| 12.8 | Aislamiento de los endpoints nuevos; recorrido e2e (registrar, cerrar con lote, recordatorio simulado) | Tests + CI |
+
+**Bloque B: carnet de vacunas y desparasitación en PDF** ([propuesta](../engineering/adr/0011-vaccinations/2026-12-25-carnet-pdf/propuesta.md)).
+
+| # | Ficha | Capa |
+| --- | --- | --- |
+| 12.9 | Migración del permiso 245 en los perfiles de cada clínica | BD |
+| 12.10 | `renderVaccinationCardPdf` en `pdf.service.js` (encabezado de la clínica, mascota, propietario, dos tablas que repiten encabezado por página) y sus tests | Servidor |
+| 12.11 | `get_vaccination_card_pdf`: vacunas y desparasitaciones cerradas, sin anuladas, con "corregida el …" | Servidor |
+| 12.12 | Botón "Carnet en PDF" en la ficha; aislamiento; e2e que lo descarga | Cliente + tests |
+
+**Bloque C: sala de espera** ([ADR-0022](../engineering/adr/0022-waitingRoom.md)).
+
+| # | Ficha | Capa |
+| --- | --- | --- |
+| 12.13 | Migración: `apt_arrived_at`, `apt_walk_in`, `apt_urgent` e índice en `tbl_appointments`; `ARRIVED` y las acciones `CHECK_IN`, `UNDO_CHECK_IN`, `URGENT` en los `CHECK`; permiso 308 y página 309; DOM-06 ajustada; `db pull` | BD |
+| 12.14 | `appointmentsTerms.js`: transiciones nuevas y "en atención" deducido del registro; sin BD | Servidor |
+| 12.15 | Llegó, deshacer y urgente; atender y cancelar desde `ARRIVED`; cancelar el recordatorio pendiente al llegar | Servidor |
+| 12.16 | Llegó sin cita (sin validar horario ni cruces) y `list_waiting_room` del día | Servidor |
+| 12.17 | Pantalla Sala de espera (cuatro columnas, pestañas en el celular, cada 30 segundos); botón "Llegó" en la cita; tarjeta en el inicio | Cliente |
+| 12.18 | Aislamiento de las acciones nuevas; recorrido e2e de la sala | Tests + CI |
+
+**Bloque D: adjuntos y foto de la mascota** ([ADR-0020](../engineering/adr/0020-attachments.md)).
+
+| # | Ficha | Capa |
+| --- | --- | --- |
+| 12.19 | Instalar `multer` (pregunta B); `FILES_DIR` en `.env.template` y en el aprovisionador; `server/storage/` en `.gitignore`; DEC-049 (almacenamiento de archivos) | Servidor + infra |
+| 12.20 | Migración: `tbl_attachments`, `att_id_photo` en `tbl_pets`, `ATTACH` y `DETACH` en el historial del registro, permisos 270–272; modelo en `CLINIC_SCOPED_MODELS`; ampliar DEC-043 (prefijo `att`, rango 270–279); `db pull` | BD |
+| 12.21 | `fileStorage.service.js` (puerto y adaptador de disco: temporal, final, leer, borrar, ruta dentro de `FILES_DIR`) y `attachmentsTerms.js` (tipo por contenido, límites) | Servidor |
+| 12.22 | `upload.middleware.js` y subir: orden de escritura, línea `ATTACH`, tope de 20, idempotencia | Servidor |
+| 12.23 | Listar, descargar con `nosniff` y `sandbox`, anular con motivo y línea `DETACH` | Servidor |
+| 12.24 | Foto de la mascota (`save_pet_photo`, anula la anterior); tarea `attachments-cleanup` | Servidor |
+| 12.25 | `resizeImage`, `useAuthorizedFile`, `FileDropzone` y `AttachmentGallery` en `REUSE_CATALOG` | Cliente |
+| 12.26 | Sección Adjuntos en consulta, vacunación y desparasitación; pestaña Archivos en la ficha | Cliente |
+| 12.27 | Foto en la ficha, los listados, la sala de espera y el carnet; espacio usado por clínica en la plataforma | Cliente + servidor |
+| 12.28 | Aislamiento de los endpoints nuevos; recorrido e2e (foto y PDF, ver, anular, otra clínica) | Tests + CI |
+| 12.29 | Documentación: invariantes DOM-30 a DOM-32 y DOM-06, `ARCHITECTURE` (almacenamiento y tarea nueva), README (respaldo de `FILES_DIR`), `PROJECT_STATE`, ADR a *Aceptado*, carpetas de los cambios | Docs |
+
+Orden: A → B → C → D. 12.19 espera la respuesta de Juan sobre `multer`; con un no, se usa el plan B de ADR-0020. Las fichas de aislamiento crecen con cada ficha del servidor de su bloque.
+
 ### Después de la v1
 
-Desparasitación y otros tipos de registro, carnet de vacunas en PDF, recordatorios por SMS y confirmación de citas respondiendo el mensaje, adjuntos, informes y exportables, hospitalización.
+Cirugía, laboratorio y otros tipos de registro, certificados en PDF, recordatorios por SMS y confirmación de citas respondiendo el mensaje, agenda en línea, informes y exportables, hospitalización.
 
 ## 5. Cómo se programa cada fase
 
