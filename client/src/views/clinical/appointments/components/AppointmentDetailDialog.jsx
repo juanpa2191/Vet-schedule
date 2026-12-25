@@ -28,6 +28,7 @@ import ClinicalRecordDialog from 'views/clinical/clinicalRecords/components/Clin
 import VaccineLotFields from 'views/clinical/vaccinations/components/VaccineLotFields';
 import { EMPTY_VACCINATION, formToVaccination } from 'views/clinical/vaccinations/vaccinationTerms';
 import AppointmentDialog from './AppointmentDialog';
+import ReminderStatusList from 'views/clinical/reminders/components/ReminderStatusList';
 import { ACTION_LABELS, CANCEL_REASON_MAX, CANCEL_REASON_MIN, OUTSIDE_HOURS_LABEL, STATE_CHIP_COLORS, STATE_LABELS, TYPE_LABELS } from '../appointmentTerms';
 
 const HALF = { xs: 12, sm: 6 };
@@ -220,6 +221,8 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
                 </Grid>
               )}
             </Grid>
+
+            {canDo('clinical.reminders.view') && <ReminderStatusList aptId={apt.aptId} reloadKey={new Date(apt.updatedAt ?? 0).getTime() || 0} />}
 
             {apt.attentionClrId && (
               <Button

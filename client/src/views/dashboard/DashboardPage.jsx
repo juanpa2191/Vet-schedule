@@ -9,6 +9,7 @@ import useCanDo from 'hooks/useCanDo';
 import { menuIcon } from 'layout/MainLayout/Sidebar/menuIcons';
 import MainCard from 'ui-component/cards/MainCard';
 import { apiErrorMessage, showError } from 'services/ToastService';
+import FailedReminders from './components/FailedReminders';
 import InventoryAlerts from './components/InventoryAlerts';
 import MyOpenRecords from './components/MyOpenRecords';
 
@@ -48,6 +49,7 @@ export default function DashboardPage() {
     >
       {canDo('clinical.clinicalRecords.view') && <MyOpenRecords />}
       {canDo('inventory.products.view') && <InventoryAlerts />}
+      {canDo('clinical.reminders.resend') && <FailedReminders />}
       {modules.length === 0 ? (
         <Typography color="text.secondary">Todavía no tienes módulos asignados. Pide acceso a un administrador.</Typography>
       ) : (

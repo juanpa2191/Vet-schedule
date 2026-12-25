@@ -9,6 +9,7 @@ import Folder from '@mui/icons-material/Folder';
 import Home from '@mui/icons-material/Home';
 import Inventory2 from '@mui/icons-material/Inventory2';
 import LocalShipping from '@mui/icons-material/LocalShipping';
+import NotificationsActive from '@mui/icons-material/NotificationsActive';
 import People from '@mui/icons-material/People';
 import MedicalServices from '@mui/icons-material/MedicalServices';
 import Place from '@mui/icons-material/Place';
@@ -33,6 +34,7 @@ const MENU_ICONS = {
   Home,
   Inventory2,
   LocalShipping,
+  NotificationsActive,
   People,
   MedicalServices,
   Place,

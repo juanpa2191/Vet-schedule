@@ -274,7 +274,7 @@ Fase 11, bloque D, en [`docs/plan-v1.md`](../../docs/plan-v1.md).
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
-| 2026-12-25 | Alta: avisos de cita y de vacuna con consentimiento, configuración, tarea programada y canal simulado (fase 11, bloque D) | [`0018-reminders/2026-12-25-alta/`](0018-reminders/2026-12-25-alta/01-implementacion.md) | En curso |
+| 2026-12-25 | Alta: avisos de cita y de vacuna con consentimiento, configuración, tarea programada y canal simulado (fase 11, bloque D) | [`0018-reminders/2026-12-25-alta/`](0018-reminders/2026-12-25-alta/01-implementacion.md) | Terminado con el canal simulado; el canal real espera las preguntas A, B y C |
 
 ## ADR relacionados
 

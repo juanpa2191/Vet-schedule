@@ -18,6 +18,7 @@ import VaccinationCard from 'views/clinical/vaccinations/components/VaccinationC
 import VaccinationDialog from 'views/clinical/vaccinations/components/VaccinationDialog';
 import PrescriptionDialog from 'views/clinical/prescriptions/components/PrescriptionDialog';
 import UpcomingAppointments from 'views/clinical/appointments/components/UpcomingAppointments';
+import ReminderStatusList from 'views/clinical/reminders/components/ReminderStatusList';
 import { fDateOnly } from 'utils/formatDate';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import { ageLabel, optionLabel, REPRODUCTIVE_OPTIONS, SEX_OPTIONS } from '../petTerms';
@@ -161,6 +162,7 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
             </Grid>
           </SubCard>
           {canDo('clinical.appointments.view') && <UpcomingAppointments pet={pet} reloadKey={historyKey} onChanged={reloadHistory} />}
+          {canDo('clinical.reminders.view') && <ReminderStatusList petId={pet.petId} reloadKey={historyKey} title="Recordatorios recientes" />}
           {canDo('clinical.consultations.view') && <WeightCurve petId={pet.petId} reloadKey={historyKey} />}
           {canDo('clinical.clinicalRecords.view') && (
             <SubCard

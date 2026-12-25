@@ -151,7 +151,7 @@ No aplica.
 
 ## Brechas identificadas
 
-Recordatorios automáticos; horarios de atención; agenda en línea para propietarios.
+~~Recordatorios automáticos~~ (ADR-0018) y ~~horarios de atención~~ (ADR-0019), hechos en la fase 11; agenda en línea para propietarios.
 
 ## Plan de implementación
 

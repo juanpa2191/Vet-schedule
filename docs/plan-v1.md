@@ -206,7 +206,7 @@ Desglose con los valores del ADR (área `billing`, precio con IVA incluido, vent
 
 Orden: 10.1 → 10.10, luego el servidor (10.11 → 10.24), después el cliente (10.26 → 10.30). 10.25 entra cuando Juan elija el proveedor; hasta entonces todo corre con el simulado. 10.31 crece con cada ficha del servidor.
 
-### Fase 11: recordatorios, historial legible, horarios y carga desde Excel (ADR-0018, ADR-0019 y dos cambios) — aprobada el 2026-12-25
+### Fase 11: recordatorios, historial legible, horarios y carga desde Excel (ADR-0018, ADR-0019 y dos cambios) — terminada el 2026-12-25 con el canal simulado (falta la ficha 11.27)
 
 Sale de la revisión de faltantes por módulo del 2026-12-24: lo primero de cada lista. Juan pidió armar el plan ("Sí, arma el plan", 2026-12-24). Juan la aprobó el 2026-12-25 con horario laboral obligatorio y festivos de Colombia. Cuatro bloques en este orden, del más chico al más grande; cada bloque termina con lint, tests, aislamiento y e2e en verde.
 

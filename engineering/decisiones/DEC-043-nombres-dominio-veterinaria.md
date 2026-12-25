@@ -49,6 +49,8 @@ Todas con clave primaria `<pre>_id char(36)`, UUID versión 7 generado por `newI
 | `billing/creditNotes` | `tbl_credit_notes` | `cnt` | `cntId` | (la de la venta) | 0017 |
 | `billing/creditNotes` | `tbl_credit_note_lines` | `cnl` | — | (la de la venta) | 0017 |
 | `billing/electronicDocuments` | `tbl_electronic_documents` | `edc` | `edcId` | (la de la venta) | 0017 |
+| `clinical/reminders` | `tbl_reminder_settings` | `rst` | — | `CLINICA` | 0018 |
+| `clinical/reminders` | `tbl_reminders` | `rem` | `remId` | (sin bloqueo: `UNIQUE` y actualización condicionada a `PENDING`) | 0018 |
 | `clinical/schedules` | `tbl_clinic_hours` | `chr` | — | `CLINICA` | 0019 |
 | `clinical/schedules` | `tbl_clinic_closures` | `ccl` | `cclId` | (sin bloqueo: alta y borrado lógico) | 0019 |
 | `clinical/schedules` | `tbl_vet_hours` | `vhr` | — | `USUARIO` (el del veterinario) | 0019 |
@@ -79,6 +81,7 @@ Los módulos del dominio empiezan en 100 (`0002_seed_pages_permissions.sql`).
 | 240–249 | `clinical/vaccinations` |
 | 250–259 | `clinical/prescriptions` |
 | 300–309 | `clinical/appointments` (307: agendar fuera de horario, ADR-0019) |
+| 310–319 | `clinical/reminders` (página 310) |
 | 320–329 | `clinical/schedules` (página 320) |
 | 400–409 | `inventory/products` (grupo de menú 400) |
 | 410–419 | `inventory/stockMovements` (415: carga desde Excel, fase 11) |
