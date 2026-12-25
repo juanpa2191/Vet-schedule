@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Propuesto` el 2026-12-24. Espera que Juan apruebe los valores de "Decisiones propuestas" y responda las preguntas de "Decisiones que solo toma Juan". La fase se construye y se prueba con un **canal simulado**, como el proveedor DIAN de [ADR-0017](0017-billing.md); el canal real espera esas respuestas.
+`Aceptado` el 2026-12-25: Juan aprobó los valores de "Decisiones tomadas con Juan" ("lo apruebo asi", 2026-12-25). Siguen abiertas las preguntas de "Decisiones que solo toma Juan". La fase se construye y se prueba con un **canal simulado**, como el proveedor DIAN de [ADR-0017](0017-billing.md); el canal real espera esas respuestas.
 
 ## Fecha
 
@@ -81,9 +81,9 @@ Juan aprobó armar el plan de la fase 11 ("Sí, arma el plan", 2026-12-24) a par
 
 13. **Varias clínicas** ([ADR-0015](0015-multiClinic.md), decisión 8): `tbl_reminders` y `tbl_reminder_settings` llevan `cli_id NOT NULL`, entran en `CLINIC_SCOPED_MODELS` en la misma migración y sus índices empiezan por `cli_id`; las FK a cita, vacunación, propietario y mascota son compuestas con `cli_id`. Cada clínica envía con su nombre y su teléfono. La suite de aislamiento cubre los endpoints nuevos. La plataforma no ve los avisos.
 
-### Decisiones propuestas
+### Decisiones tomadas con Juan
 
-Valores por defecto para que Juan los apruebe o los cambie.
+Propuestas el 2026-12-24 y aprobadas por Juan el 2026-12-25.
 
 | # | Pregunta | Valor por defecto | Decisión |
 | --- | --- | --- | --- |
@@ -274,6 +274,7 @@ Fase 11, bloque D, en [`docs/plan-v1.md`](../../docs/plan-v1.md).
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
+| 2026-12-25 | Alta: avisos de cita y de vacuna con consentimiento, configuración, tarea programada y canal simulado (fase 11, bloque D) | [`0018-reminders/2026-12-25-alta/`](0018-reminders/2026-12-25-alta/01-implementacion.md) | En curso |
 
 ## ADR relacionados
 

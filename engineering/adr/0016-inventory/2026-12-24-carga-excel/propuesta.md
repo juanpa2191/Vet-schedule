@@ -1,6 +1,6 @@
 # Propuesta de cambio: carga inicial del inventario desde Excel
 
-> Fase 11, bloque C ([`docs/plan-v1.md`](../../../../docs/plan-v1.md)). Estado: **Propuesta**, espera la aprobación de Juan (2026-12-24). Sale de las brechas de [ADR-0016](../../0016-inventory.md) ("Carga masiva del inventario inicial desde Excel").
+> Fase 11, bloque C ([`docs/plan-v1.md`](../../../../docs/plan-v1.md)). Estado: **Aceptada** por Juan el 2026-12-25 ("lo apruebo asi"), con la dependencia `exceljs`. Sale de las brechas de [ADR-0016](../../0016-inventory.md) ("Carga masiva del inventario inicial desde Excel").
 
 | | |
 | --- | --- |
@@ -75,7 +75,7 @@ ADR-0016 ("Cambios" y brecha cerrada), `STACK` (`exceljs` instalado), `REUSE_CAT
 
 | # | Ficha | Capa |
 | --- | --- | --- |
-| 11.13 | Instalar `exceljs` en el servidor (si Juan la aprueba); migración del permiso 415 | Servidor + BD |
+| 11.13 | Instalar `exceljs` en el servidor; migración del permiso 415 | Servidor + BD |
 | 11.14 | Alta de entrada que acepta un `tx` (sin cambio de comportamiento) | Servidor |
 | 11.15 | Plantilla descargable | Servidor |
 | 11.16 | Lectura y validación por fila (`inventoryImportTerms.js`, sin BD) | Servidor |

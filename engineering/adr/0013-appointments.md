@@ -162,7 +162,7 @@ Fase 7 de [`docs/plan-v1.md`](../../docs/plan-v1.md).
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
 | 2026-12-19 | Alta: agendar, editar y reprogramar, confirmar, atender (crea la consulta o la vacunación), inasistencia, cancelar, calendario y cierre de consulta con control | [`0013-appointments/2026-12-19-alta/`](0013-appointments/2026-12-19-alta/01-implementacion.md) | Terminado; verificado en vivo por la API, sin prueba en navegador |
-| 2026-12-24 | Horario de atención y disponibilidad: cambia la decisión 5 ([ADR-0019](0019-schedules.md), fase 11, bloque B) | — | Propuesto |
+| 2026-12-24 | Horario de atención y disponibilidad: cambia la decisión 5 ([ADR-0019](0019-schedules.md), fase 11, bloque B) | — | Aceptado el 2026-12-25; en curso |
 
 ## ADR relacionados
 

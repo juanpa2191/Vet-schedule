@@ -43,7 +43,7 @@ Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 10. **Pendiente legal** (con un abogado, no bloquea el código): tiempo de conservación de la historia clínica, supresión de datos con historia asociada (Ley 1581), validez de la firma escaneada y fórmulas de medicamentos de control especial.
 11. ~~**Inventario (ADR-0016):** aprobar o cambiar los 15 valores por defecto del ADR.~~ Juan lo aprobó tal cual el 2026-12-23 ("Aprobar así"). La fase 9 espera su visto bueno para implementarse.
 12. **Caja y facturación (ADR-0017):** ~~aprobar los 15 valores por defecto~~ Juan los aprobó tal cual el 2026-12-23 ("Aprobar así"). Falta elegir el proveedor tecnológico de factura electrónica y el modelo comercial (quién contrata y paga el proveedor). El proveedor no bloquea la fase: se construye con un proveedor simulado; sí bloquea la ficha 10.25 y salir a producción con factura electrónica.
-13. **Fase 11 (2026-12-24):** aprobar los valores por defecto de [ADR-0018](../engineering/adr/0018-reminders.md) (recordatorios), [ADR-0019](../engineering/adr/0019-schedules.md) (horario de atención y disponibilidad) y de las propuestas de [historial legible](../engineering/adr/0009-clinicalRecords/2026-12-24-historial-legible/propuesta.md) y de [carga desde Excel](../engineering/adr/0016-inventory/2026-12-24-carga-excel/propuesta.md), con la dependencia `exceljs`. Abierto en los recordatorios: el canal (correo, WhatsApp o los dos), el proveedor y quién paga y a nombre de quién envía (preguntas A, B y C de ADR-0018). No bloquean la fase: se construye con un canal simulado; sí bloquean la ficha 11.27 y salir a producción con recordatorios.
+13. **Fase 11:** ~~aprobar los valores por defecto~~ Juan los aprobó el 2026-12-25 ("lo apruebo asi") con un cambio: toda clínica pone su horario laboral y la agenda tiene en cuenta los festivos colombianos (ADR-0019, decisiones 3 y 7). Aprobados: [ADR-0018](../engineering/adr/0018-reminders.md) (recordatorios), [ADR-0019](../engineering/adr/0019-schedules.md) (horario de atención y disponibilidad) y de las propuestas de [historial legible](../engineering/adr/0009-clinicalRecords/2026-12-24-historial-legible/propuesta.md) y de [carga desde Excel](../engineering/adr/0016-inventory/2026-12-24-carga-excel/propuesta.md), con la dependencia `exceljs`. Sigue abierto en los recordatorios: el canal (correo, WhatsApp o los dos), el proveedor y quién paga y a nombre de quién envía (preguntas A, B y C de ADR-0018). No bloquean la fase: se construye con un canal simulado; sí bloquean la ficha 11.27 y salir a producción con recordatorios.
 
 ## 4. Fases
 
@@ -206,9 +206,9 @@ Desglose con los valores del ADR (área `billing`, precio con IVA incluido, vent
 
 Orden: 10.1 → 10.10, luego el servidor (10.11 → 10.24), después el cliente (10.26 → 10.30). 10.25 entra cuando Juan elija el proveedor; hasta entonces todo corre con el simulado. 10.31 crece con cada ficha del servidor.
 
-### Fase 11: recordatorios, historial legible, horarios y carga desde Excel (ADR-0018, ADR-0019 y dos cambios) — propuesta el 2026-12-24
+### Fase 11: recordatorios, historial legible, horarios y carga desde Excel (ADR-0018, ADR-0019 y dos cambios) — aprobada el 2026-12-25
 
-Sale de la revisión de faltantes por módulo del 2026-12-24: lo primero de cada lista. Juan pidió armar el plan ("Sí, arma el plan", 2026-12-24). Se implementa cuando apruebe la decisión 13. Cuatro bloques en este orden, del más chico al más grande; cada bloque termina con lint, tests, aislamiento y e2e en verde.
+Sale de la revisión de faltantes por módulo del 2026-12-24: lo primero de cada lista. Juan pidió armar el plan ("Sí, arma el plan", 2026-12-24). Juan la aprobó el 2026-12-25 con horario laboral obligatorio y festivos de Colombia. Cuatro bloques en este orden, del más chico al más grande; cada bloque termina con lint, tests, aislamiento y e2e en verde.
 
 **Bloque A: historial de cambios legible** ([propuesta](../engineering/adr/0009-clinicalRecords/2026-12-24-historial-legible/propuesta.md), sin BD).
 
@@ -223,8 +223,8 @@ Sale de la revisión de faltantes por módulo del 2026-12-24: lo primero de cada
 
 | # | Ficha | Capa |
 | --- | --- | --- |
-| 11.5 | Migración: `tbl_clinic_hours`, `tbl_clinic_closures`, `tbl_vet_hours`, `tbl_vet_absences`, `apt_outside_hours`; modelos en `CLINIC_SCOPED_MODELS`; permisos 307 y 320–329 en los perfiles de cada clínica; ampliar DEC-043 (prefijos `chr`, `ccl`, `vhr`, `vab`; rango 320–329); `db pull` | BD |
-| 11.6 | `schedulesTerms.js`: tramos sin cruces, si una cita cabe, huecos en pasos de 15 minutos, conversión a la hora local; sin BD | Servidor |
+| 11.5 | Migración: `tbl_clinic_hours`, `tbl_clinic_closures`, `tbl_vet_hours`, `tbl_vet_absences`, `apt_outside_hours`, `cli_hours_reviewed_at`; horario inicial de las clínicas existentes (y de las que cree la plataforma); modelos en `CLINIC_SCOPED_MODELS`; permisos 307 y 320–329 en los perfiles de cada clínica; ampliar DEC-043 (prefijos `chr`, `ccl`, `vhr`, `vab`; rango 320–329); `db pull` | BD |
+| 11.6 | `common/utils/colombianHolidays.utils.js` (18 festivos por año, Ley 51 de 1983 y Pascua) y `schedulesTerms.js`: tramos sin cruces, si una cita cabe, día festivo, huecos en pasos de 15 minutos; sin BD | Servidor |
 | 11.7 | `clinical/schedules`: horario semanal y cierres de la clínica (bloqueo `CLINICA`) | Servidor |
 | 11.8 | `clinical/schedules`: horario y ausencias de un veterinario (bloqueo `USUARIO`; propio u otro según permiso); citas que quedan fuera | Servidor |
 | 11.9 | `assertWithinSchedule` en agendar, reprogramar y cerrar consulta con control; marca "fuera de horario"; `list_free_slots` | Servidor |
@@ -236,7 +236,7 @@ Sale de la revisión de faltantes por módulo del 2026-12-24: lo primero de cada
 
 | # | Ficha | Capa |
 | --- | --- | --- |
-| 11.13 | Instalar `exceljs` en el servidor (si Juan la aprueba); migración del permiso 415 | Servidor + BD |
+| 11.13 | Instalar `exceljs` en el servidor; migración del permiso 415 | Servidor + BD |
 | 11.14 | Alta de entrada que acepta un `tx` (sin cambio de comportamiento) | Servidor |
 | 11.15 | Plantilla descargable | Servidor |
 | 11.16 | Lectura y validación por fila (`inventoryImportTerms.js`, sin BD) | Servidor |

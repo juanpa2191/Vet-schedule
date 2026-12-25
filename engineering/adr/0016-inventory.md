@@ -343,7 +343,7 @@ Fase 9 de [`docs/plan-v1.md`](../../docs/plan-v1.md), con sus 21 fichas. Reporte
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
 | 2026-12-23 | Alta: productos, lotes, entradas, salidas, ajustes, bajas, historial, alertas y lote del inventario en la vacunación | [`0016-inventory/2026-12-23-alta/`](0016-inventory/2026-12-23-alta/01-implementacion.md) | Terminado |
-| 2026-12-24 | Carga inicial del inventario desde Excel (fase 11, bloque C) | [`0016-inventory/2026-12-24-carga-excel/`](0016-inventory/2026-12-24-carga-excel/propuesta.md) | Propuesto |
+| 2026-12-24 | Carga inicial del inventario desde Excel (fase 11, bloque C) | [`0016-inventory/2026-12-24-carga-excel/`](0016-inventory/2026-12-24-carga-excel/propuesta.md) | Aceptado el 2026-12-25; en curso |
 
 ## ADR relacionados
 

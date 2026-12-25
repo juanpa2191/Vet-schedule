@@ -1,6 +1,6 @@
 # Propuesta de cambio: historial de cambios legible en la historia clínica
 
-> Fase 11, bloque A ([`docs/plan-v1.md`](../../../../docs/plan-v1.md)). Estado: **Propuesta**, espera la aprobación de Juan (2026-12-24). Sale de la deuda registrada el 2026-12-22 en [`TECHNICAL_DEBT`](../../../debt/TECHNICAL_DEBT.md) ("El historial de un registro clínico muestra ids y fechas técnicas").
+> Fase 11, bloque A ([`docs/plan-v1.md`](../../../../docs/plan-v1.md)). Estado: **Aceptada** por Juan el 2026-12-25 ("lo apruebo asi"). Sale de la deuda registrada el 2026-12-22 en [`TECHNICAL_DEBT`](../../../debt/TECHNICAL_DEBT.md) ("El historial de un registro clínico muestra ids y fechas técnicas").
 
 | | |
 | --- | --- |
