@@ -31,7 +31,7 @@ import PrescriptionSummary from 'views/clinical/prescriptions/components/Prescri
 import { blobErrorMessage } from 'views/clinical/prescriptions/prescriptionTerms';
 import {
   ACTION_LABELS,
-  changeValue,
+  changeSide,
   fieldLabel,
   REASON_MAX,
   REASON_MIN,
@@ -317,8 +317,8 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
                         color="text.secondary"
                         sx={{ pl: 2 }}
                       >
-                        {fieldLabel(change.field)}: {changeValue(change.field, change.oldValue)} →{' '}
-                        {changeValue(change.field, change.newValue)}
+                        {fieldLabel(change.field)}: {changeSide(change, 'old')} →{' '}
+                        {changeSide(change, 'new')}
                       </Typography>
                     ))}
                 </ListItem>

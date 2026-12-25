@@ -38,7 +38,6 @@ Migraciones que deben ir antes, junto con, o una sola vez respecto del código q
 | Baja | Volver del modo de factura electrónica al recibo interno no tiene pantalla en la plataforma | `platform/clinics` | Hoy solo por SQL; la clínica no puede hacerlo a propósito (ADR-0017, decisión 9) | ADR-0017 |
 | Baja | El selector de municipio busca con el listado (`pagination_municipalities`), porque el selector estándar de catálogos tiene tope fijo y no busca | `client/src/api/requests/municipalitiesApi.js`, `common/services/master.service.js` | Con la lista DANE completa (~1.100) el selector estándar no alcanzaría; falta búsqueda en `select` de `defineMaster` | ADR-0017 |
 | Baja | Reportes de caja (ventas, IVA por período, cierres) a Excel | `billing/` | Hoy se ven en pantalla y en el PDF de cada cierre | ADR-0017, DEC-027 |
-| Media | El historial de un registro clínico muestra ids y fechas técnicas: "Mascota: — → 01a29f93-…", "Veterinario responsable: — → 01a29f93-…" y "Fecha de atención: — → 2026-12-22T21:06:39.075Z" (visto en el recorrido de `e2e/`, 2026-12-22) | `client/src/views/clinical/clinicalRecords/clinicalRecordTerms.js` (`changeValue`) y la bitácora del servidor | El veterinario lee UUID en vez del nombre de la mascota y del responsable; falta decidir si el servidor resuelve los nombres o el cliente los muestra con la ficha | ADR-0009 |
 
 ## Deriva entre código y documentos
 

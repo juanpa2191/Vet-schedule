@@ -56,6 +56,7 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `auditContext`, `anonymousContext` | `common/services/audit.service.js` | Autor, clínica de la sesión (`cliId`, alcance de datos de [ADR-0005](adr/0005-clinicSettings.md)), IP e id de operación desde la petición | `auditContext(req)` |
 | `diffFields` | `common/services/audit.service.js` | Cambios campo a campo para la bitácora (oculta los sensibles) | `diffFields(before, after, ["pro_name", "pro_description"])` |
 | `AUDIT_ENTITIES`, `AUDIT_OPERATIONS`, `SENSITIVE_FIELDS` | `common/services/audit.service.js` | Catálogos de la bitácora. Una entidad nueva se agrega a `AUDIT_ENTITIES` | `AUDIT_OPERATIONS.CREATE` |
+| `describeChanges`, `AUDIT_FIELD_KINDS`, `UNAVAILABLE_TEXT` | `common/services/auditDisplay.service.js` | Cambios de la bitácora para una pantalla: junto a cada valor, el texto que lee una persona (nombre de mascota, veterinario, vacuna, lote o consulta, dentro de la clínica de la sesión; "(no disponible)" si no existe) y el tipo de las fechas (`date`, `datetime`). La bitácora no cambia. Un campo de id nuevo que se muestre se agrega a `AUDIT_FIELD_KINDS` y a sus resolvedores | `await describeChanges(changes.map(c => ({ field, oldValue, newValue })), ctx)`; en el cliente, `oldText`/`newText` o la fecha formateada según `kind` (ver `clinicalRecordTerms.js`) |
 
 ### Catálogos (DEC-020)
 

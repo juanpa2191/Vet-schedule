@@ -80,6 +80,10 @@ test('consulta: corregir con motivo', async () => {
   await expect(form).toBeHidden();
   await expect(record.getByText(/^Corregido · /)).toBeVisible();
   await expect(record.getByText('Motivo: Faltaba el diagnóstico final confirmado.')).toBeVisible();
+  // Historial legible (fase 11): la mascota y el veterinario por su nombre, sin ids técnicos.
+  await expect(record.getByText(new RegExp(`^Mascota: — → ${state.petA.name} \\(HC \\d+\\)$`))).toBeVisible();
+  await expect(record.getByText(/^Veterinario responsable: — → /)).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+  await expect(record.getByText(/^Fecha de atención: — → /)).not.toContainText(/T\d{2}:\d{2}:\d{2}/);
   await shot(page, '26-a-vet-consulta-corregida');
   await record.getByRole('button', { name: 'Cerrar', exact: true }).first().click();
   await expect(record).toBeHidden();

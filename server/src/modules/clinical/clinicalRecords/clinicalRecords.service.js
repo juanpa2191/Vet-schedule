@@ -10,6 +10,7 @@ import { withLockedTransaction } from "../../../common/services/transaction.serv
 import { reverseVaccinationExits } from "../../inventory/stockMovements/stockMovements.service.js";
 import { runIdempotent } from "../../../common/services/idempotency.service.js";
 import { AUDIT_ENTITIES, AUDIT_OPERATIONS, writeAudit } from "../../../common/services/audit.service.js";
+import { describeChanges } from "../../../common/services/auditDisplay.service.js";
 import { paginate, filtersWhere, idFilter } from "../../../common/utils/pagination.utils.js";
 import { USER_NAME_SELECT, userFullName } from "../../../common/utils/user.utils.js";
 import { todayInTimezone, toDateOnly } from "../../../common/utils/date.utils.js";
@@ -257,11 +258,16 @@ export const getClinicalRecord = async (clrId, ctx) => {
     }),
     loadSigner(prisma, ctx),
   ]);
+  // Los valores se leen con nombres y tipo de fecha (describeChanges); la bitácora guarda ids y fechas técnicas.
+  const described = await describeChanges(
+    changes.map((change) => ({ field: change.aud_field, oldValue: change.aud_old_value, newValue: change.aud_new_value })),
+    ctx
+  );
   const byOperation = new Map();
-  for (const change of changes) {
+  changes.forEach((change, index) => {
     if (!byOperation.has(change.aud_operation_id)) byOperation.set(change.aud_operation_id, { at: change.aud_create_at, useId: change.use_id, changes: [] });
-    byOperation.get(change.aud_operation_id).changes.push({ field: change.aud_field, oldValue: change.aud_old_value, newValue: change.aud_new_value });
-  }
+    byOperation.get(change.aud_operation_id).changes.push(described[index]);
+  });
   const transitions = history.map((entry) => ({
     crhId: entry.crh_id,
     action: entry.crh_action,

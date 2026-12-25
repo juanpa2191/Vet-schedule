@@ -2,6 +2,7 @@
 import { CONSULTATION_FIELD_LABELS, examChangeText } from 'views/clinical/consultations/consultationTerms';
 import { VACCINATION_FIELD_LABELS } from 'views/clinical/vaccinations/vaccinationTerms';
 import { itemFieldLabel, PRESCRIPTION_FIELD_LABELS } from 'views/clinical/prescriptions/prescriptionTerms';
+import { fDateOnly, fDateTime } from 'utils/formatDate';
 
 export const TYPE_LABELS = { CONSULTATION: 'Consulta', VACCINATION: 'Vacunación', PRESCRIPTION: 'Fórmula médica' };
 
@@ -29,11 +30,23 @@ const FIELD_LABELS = {
 
 export const fieldLabel = (field) => FIELD_LABELS[field] ?? itemFieldLabel(field) ?? field;
 
-/** El valor como se lee: los estados y tipos con su nombre, el resto tal cual. */
-export const changeValue = (field, value) => {
+/**
+ * El valor como se lee. `kind` y `text` vienen del servidor (historial legible): una referencia trae su
+ * nombre en `text`; una fecha se formatea aquí. Los estados y tipos van con su nombre, el resto tal cual.
+ */
+export const changeValue = (field, value, { kind, text } = {}) => {
   if (value === null || value === undefined || value === '') return '—';
+  if (kind === 'reference') return text ?? '(no disponible)';
+  if (kind === 'datetime') return fDateTime(value) || value;
+  if (kind === 'date') return fDateOnly(value) || value;
   if (field === 'clr_state') return STATE_LABELS[value] ?? value;
   if (field === 'clr_type') return TYPE_LABELS[value] ?? value;
   if (String(field).startsWith('examen.')) return examChangeText(value);
   return value;
 };
+
+/** Antes (`old`) o después (`new`) de un cambio del historial, como se lee. */
+export const changeSide = (change, side) =>
+  side === 'old'
+    ? changeValue(change.field, change.oldValue, { kind: change.kind, text: change.oldText })
+    : changeValue(change.field, change.newValue, { kind: change.kind, text: change.newText });
