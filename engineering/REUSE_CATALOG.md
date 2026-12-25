@@ -87,6 +87,16 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `renderCashClosePdf` | `common/services/pdf.service.js` | Cierre (o corte parcial) de un turno de caja con el arqueo | `renderCashClosePdf({ clinic, timezone, session })` en `billing/cashSessions` |
 | `renderVaccinationCardPdf` | `common/services/pdf.service.js` | Carnet de vacunas y desparasitación ([ADR-0011](adr/0011-vaccinations.md), decisión 6): clínica, mascota (con `photo` opcional, un `Buffer` PNG o JPEG), propietario con nombre y teléfono, y dos tablas que repiten su encabezado en cada página ("Sin registros" si están vacías); pie con "Generado el … por …" y el número de página. Las fechas sin hora llegan como `"AAAA-MM-DD"` | `renderVaccinationCardPdf({ clinic, timezone, generatedAt, generatedBy, pet, owner, photo, vaccinations, dewormings })` en `clinical/vaccinations` |
 
+### Archivos subidos (ADR-0020, DEC-049)
+
+| Nombre | Dónde | Para qué | Cómo se usa |
+| --- | --- | --- | --- |
+| `uploadSingleFile` | `common/middlewares/upload.middleware.js` | Un archivo en `multipart/form-data` (campo `file`) con `multer` en memoria; corta por tamaño (413 con `sizeMessage`), más de un archivo u otro campo → 400. No decide el tipo: lo reconoce el service por el contenido | En la ruta, después de `verifyToken` y `requirePermission`: `uploadSingleFile({ maxBytes, sizeMessage }), sanitizeInput, schema, validate, controller`; el archivo queda en `req.file.buffer` |
+| `buildStorageKey` | `common/services/fileStorage.service.js` | Clave interna `<cli_id>/<año>/<mes>/<id>` generada por el servidor, sin nada del usuario | `const key = buildStorageKey({ cliId: ctx.cliId, attId })`; se guarda en la fila |
+| `saveFile`, `deleteFile` | `common/services/fileStorage.service.js` | Guardar (temporal en la misma carpeta y renombre) y borrar (sin error si no estaba) dentro de `FILES_DIR`; una clave con `..`, absoluta o con otros caracteres se rechaza | Archivo antes de la transacción de la fila y `deleteFile(key)` si la transacción falla (ADR-0020, decisión 6) |
+| `fileExists`, `readFileStream`, `readStoredFile` | `common/services/fileStorage.service.js` | Saber si está, leerlo como flujo (para responder) o completo en memoria (`null` si falta; para un PDF) | `if (!(await fileExists(key))) …; readFileStream(key).pipe(res)` · `const buffer = await readStoredFile(key)` |
+| `listStoredFiles` | `common/services/fileStorage.service.js` | Archivos guardados antes de una fecha (y borra los temporales viejos), para la limpieza de huérfanos | `const { files } = await listStoredFiles({ olderThan })` en `cron/jobs/attachmentsCleanup.job.js` |
+
 ### Dinero e impuestos (DEC-024, ADR-0017)
 
 | Nombre | Dónde | Para qué | Cómo se usa |
@@ -129,7 +139,7 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `requiredText`, `optionalText` | `common/utils/validation.utils.js` | Texto con largo máximo y mensaje en español | `requiredText("proName", "Nombre", 100)` |
 | `emailRule`, `passwordRule`, `statusRule`, `idArrayRule` | `common/utils/validation.utils.js` | Correo, contraseña nueva, estado, lista de ids enteros de un catálogo fijo (`per_id`) | `statusRule("staId")` |
 | `idempotencyKeyRule` | `common/utils/validation.utils.js` | Encabezado `Idempotency-Key` obligatorio al crear | `idempotencyKeyRule(isCreate)` |
-| `sanitizeInput`, `httpLogger`, `apiRateLimit`, `authRateLimit`, `isAnonymousRefresh`, `createErrorMiddleware` | `common/middlewares/` | Montados una vez en `app.js` (`authRateLimit` en las rutas de `auth`; no cuenta la renovación sin cookie al abrir la app) | No se usan en otros módulos |
+| `sanitizeInput`, `httpLogger`, `apiRateLimit`, `authRateLimit`, `isAnonymousRefresh`, `createErrorMiddleware` | `common/middlewares/` | Montados una vez en `app.js` (`authRateLimit` en las rutas de `auth`; no cuenta la renovación sin cookie al abrir la app) | No se usan en otros módulos, salvo `sanitizeInput` otra vez después de `uploadSingleFile` (el cuerpo multipart llega después del global) |
 
 ### Listados
 

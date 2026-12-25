@@ -1,7 +1,7 @@
 // Clínicas de la plataforma (ADR-0015, decisión 4). Lo usa solo el perfil Administrador de plataforma
 // desde la clínica Plataforma (requirePlatform en las rutas). Corre fuera del alcance de clínica: es la
-// única área que lee y crea en todas. No lee datos clínicos ni de propietarios: solo la clínica y cuántos
-// usuarios tiene.
+// única área que lee y crea en todas. No lee datos clínicos ni de propietarios: solo la clínica, cuántos
+// usuarios tiene y cuánto espacio ocupan sus adjuntos (sin leerlos).
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "../../../common/configs/prismaClient.js";
@@ -24,6 +24,7 @@ import { USER_NAME_SELECT, userFullName } from "../../../common/utils/user.utils
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
 import { newId } from "../../../common/utils/id.utils.js";
 import { insertDefaultClinicHours } from "../../clinical/schedules/schedules.service.js";
+import { storageBytesByClinic } from "../../clinical/attachments/attachments.service.js";
 
 const AUDITED_FIELDS = ["cli_name", "cli_tax_id", "cli_address", "cli_city", "cli_phone", "cli_email", "cli_timezone", "sta_id"];
 const NOT_FOUND = "No se encontró la clínica.";
@@ -52,7 +53,7 @@ const CLINIC_SELECT = Object.freeze({
   _count: { select: { tbl_users: { where: { sta_id: { not: DELETED_STATUS } } } } },
 });
 
-const toDto = (row) => ({
+const toDto = (row, storageBytes = 0) => ({
   cliId: row.cli_id,
   name: row.cli_name,
   taxId: row.cli_tax_id,
@@ -64,6 +65,8 @@ const toDto = (row) => ({
   staId: row.sta_id,
   statusName: STATUS_NAMES[row.sta_id],
   usersCount: row._count?.tbl_users ?? 0,
+  // Espacio de sus adjuntos, activos y anulados (ADR-0020, decisión 11): para decidir si se cobra o limita.
+  storageBytes,
   createdAt: row.cli_create_at,
   updatedAt: row.cli_update_at,
   updatedByName: userFullName(row.updated_by_user),
@@ -93,14 +96,16 @@ export const paginationClinics = ({ staId, sortField, sortOrder, first, rows, pa
       paginate(prisma.tbl_clinics, { where: staId ? { AND: [where, { sta_id: staId }] } : where, select: CLINIC_SELECT, orderBy }, { first, rows, page, limit }),
       countByStatus(prisma.tbl_clinics, where),
     ]);
-    return { ...result, results: result.results.map(toDto), statusCounts };
+    const storage = await storageBytesByClinic(result.results.map((row) => row.cli_id));
+    return { ...result, results: result.results.map((row) => toDto(row, storage.get(row.cli_id) ?? 0)), statusCounts };
   });
 
 export const getClinic = (cliId) =>
   runWithoutClinicScope(async () => {
     const row = await prisma.tbl_clinics.findFirst({ where: { AND: [CLIENT_CLINICS, { cli_id: cliId }] }, select: CLINIC_SELECT });
     if (!row) throw notFound(NOT_FOUND);
-    return toDto(row);
+    const storage = await storageBytesByClinic([row.cli_id]);
+    return toDto(row, storage.get(row.cli_id) ?? 0);
   });
 
 /** Contraseña temporal del primer administrador: se muestra una sola vez y se cambia en el primer ingreso. */

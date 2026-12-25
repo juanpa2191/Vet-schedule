@@ -12,6 +12,7 @@ import { withLockedTransaction } from "../../../common/services/transaction.serv
 import { runIdempotent } from "../../../common/services/idempotency.service.js";
 import { AUDIT_ENTITIES, AUDIT_OPERATIONS, writeAudit } from "../../../common/services/audit.service.js";
 import { renderVaccinationCardPdf } from "../../../common/services/pdf.service.js";
+import { readPetPhotoForPdf } from "../attachments/attachments.service.js";
 import { dateOnlyToDate, todayInTimezone, toDateOnly } from "../../../common/utils/date.utils.js";
 import { USER_NAME_SELECT, userFullName } from "../../../common/utils/user.utils.js";
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
@@ -307,6 +308,7 @@ const PET_NOT_FOUND = "No se encontró la mascota.";
 
 const CARD_PET_SELECT = Object.freeze({
   pet_name: true,
+  att_id_photo: true,
   pet_record_number: true,
   pet_species_other: true,
   pet_breed_other: true,
@@ -369,7 +371,7 @@ const cardRow = (record) => ({
 export const getVaccinationCardPdf = async (petId, ctx) => {
   const pet = await prisma.tbl_pets.findFirst({ where: { pet_id: petId, cli_id: ctx.cliId, sta_id: { not: DELETED_STATUS } }, select: CARD_PET_SELECT });
   if (!pet) throw notFound(PET_NOT_FOUND);
-  const [clinic, user, records] = await Promise.all([
+  const [clinic, user, records, photo] = await Promise.all([
     prisma.tbl_clinics.findUnique({ where: { cli_id: ctx.cliId }, select: { cli_name: true, cli_tax_id: true, cli_address: true, cli_city: true, cli_phone: true, cli_email: true, cli_timezone: true } }),
     prisma.tbl_users.findUnique({ where: { use_id: ctx.useId }, select: USER_NAME_SELECT.select }),
     prisma.tbl_clinical_records.findMany({
@@ -382,6 +384,8 @@ export const getVaccinationCardPdf = async (petId, ctx) => {
       select: CARD_RECORD_SELECT,
       orderBy: [{ clr_attended_at: "desc" }, { clr_id: "desc" }],
     }),
+    // Foto vigente de la mascota (ADR-0020, decisión 9): JPEG o PNG del disco; sin archivo, sin foto.
+    readPetPhotoForPdf(pet.att_id_photo, ctx),
   ]);
   const vaccinations = records
     .filter((record) => record.clr_type === RECORD_TYPES.VACCINATION && record.tbl_vaccinations)
@@ -426,8 +430,7 @@ export const getVaccinationCardPdf = async (petId, ctx) => {
     },
     // Solo nombre y teléfono del propietario: el carnet sale de la clínica (sin documento ni dirección).
     owner: { name: pet.tbl_owners.own_name, phone: pet.tbl_owners.own_mobile },
-    // La foto de la mascota llega con los adjuntos (ADR-0020, fase 12, bloque D).
-    photo: null,
+    photo,
     vaccinations,
     dewormings,
   });

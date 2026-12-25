@@ -240,6 +240,7 @@ Fase 12, bloque D, en [`docs/plan-v1.md`](../../docs/plan-v1.md).
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
+| 2026-12-25 | Alta: adjuntos, foto de la mascota, limpieza y espacio por clínica (fase 12, bloque D) | [`2026-12-25-alta/`](0020-attachments/2026-12-25-alta/01-implementacion.md) | Servidor implementado; cliente y e2e pendientes |
 
 ## ADR relacionados
 

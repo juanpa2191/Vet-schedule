@@ -1,5 +1,6 @@
 // Carga server/.env. En desarrollo, si no existe, lo crea desde .env.template generando los
-// secretos (JWT_SECRET, SEED_ADMIN_PASSWORD, SEED_PLATFORM_PASSWORD, BILLING_SECRETS_KEY, MESSAGING_SECRETS_KEY), para que el primer arranque sea solo `npm run dev`
+// secretos (JWT_SECRET, SEED_ADMIN_PASSWORD, SEED_PLATFORM_PASSWORD, BILLING_SECRETS_KEY, MESSAGING_SECRETS_KEY) y
+// FILES_DIR (server/storage), para que el primer arranque sea solo `npm run dev`
 // (DEC-037). Nunca hay un secreto por defecto en el código (ADR-0001, decisión 6): se generan al azar
 // y quedan solo en el .env local.
 //
@@ -23,6 +24,8 @@ const GENERATED_SECRETS = {
   BILLING_SECRETS_KEY: () => crypto.randomBytes(32).toString("base64"),
   // La de las credenciales del canal de los recordatorios (ADR-0018, decisión 10).
   MESSAGING_SECRETS_KEY: () => crypto.randomBytes(32).toString("base64"),
+  // No es un secreto: la carpeta de los archivos subidos en desarrollo (ADR-0020, DEC-049).
+  FILES_DIR: () => path.join(SERVER_ROOT, "storage"),
 };
 
 const fillGeneratedSecrets = (content) =>

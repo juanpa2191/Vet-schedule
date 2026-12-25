@@ -78,6 +78,16 @@ npm run dev          # desde la raíz: servidor y cliente juntos
 
 O por separado, en dos terminales: `cd server && npm run dev` (http://localhost:4000/api) y `cd client && npm run dev` (http://localhost:3000). El cliente no necesita `.env`.
 
+### Archivos subidos
+
+Los adjuntos de la historia clínica y la foto de la mascota se guardan en la carpeta de `FILES_DIR` ([DEC-049](engineering/decisiones/DEC-049-almacenamiento-archivos.md)). En desarrollo es `server/storage/` (fuera de git): el primer arranque la escribe en `server/.env` y, si tu `.env` es anterior y no tiene la línea, el servidor usa esa misma carpeta.
+
+## Despliegue: archivos y respaldo
+
+- En producción, `FILES_DIR` es una ruta absoluta **fuera de la carpeta de la aplicación** (por ejemplo `/var/lib/veterinaria/archivos`), que un despliegue no borra, con permisos solo para el usuario que corre el servidor.
+- **Se respalda junto con la base de datos, a la misma hora.** Un respaldo de la base sin la carpeta pierde los archivos (la app los mostrará como "Archivo no disponible."); uno de la carpeta sin la base deja archivos sin fila, que la tarea `attachments-cleanup` borra a las 24 horas.
+- La tarea `attachments-cleanup` corre a las 8:00 UTC (3:00 en Colombia); el horario se cambia con `CRON_ATTACHMENTS_CLEANUP`.
+
 ## Comandos útiles
 
 | Dónde | Comando | Qué hace |

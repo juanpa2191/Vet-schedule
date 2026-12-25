@@ -24,13 +24,13 @@ const parseSetCookie = (header) => {
 };
 
 /**
- * Cliente de un usuario. `request(method, path, { body, query, idempotencyKey })` devuelve
+ * Cliente de un usuario. `request(method, path, { body, form, query, idempotencyKey })` devuelve
  * { status, body }; `path` es relativo a /api. `idempotencyKey: true` genera una clave nueva.
  */
 export const createClient = (baseUrl, label = "cliente") => {
   const jar = new Map();
 
-  const request = async (method, path, { body, query, idempotencyKey } = {}) => {
+  const request = async (method, path, { body, form, query, idempotencyKey } = {}) => {
     const url = new URL(`/api${path}`, baseUrl);
     for (const [key, value] of Object.entries(query ?? {})) {
       if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
@@ -41,7 +41,9 @@ export const createClient = (baseUrl, label = "cliente") => {
     if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey === true ? randomUUID() : idempotencyKey;
 
     requestCount += 1;
-    const res = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    // `form` (FormData): multipart para subir archivos; fetch arma el Content-Type con su boundary.
+    const payload = form ?? (body === undefined ? undefined : JSON.stringify(body));
+    const res = await fetch(url, { method, headers, body: payload });
     for (const header of res.headers.getSetCookie()) {
       const cookie = parseSetCookie(header);
       if (cookie.expired) jar.delete(cookie.name);
@@ -58,6 +60,13 @@ export const createClient = (baseUrl, label = "cliente") => {
     get: (path, query) => request("GET", path, { query }),
     post: (path, body, options = {}) => request("POST", path, { body, ...options }),
     put: (path, body, options = {}) => request("PUT", path, { body, ...options }),
+    /** Sube `file` ({ bytes, name, type }) en el campo `file` con los demás `fields` como texto. */
+    upload: (method, path, fields, file, options = {}) => {
+      const form = new FormData();
+      for (const [name, value] of Object.entries(fields)) if (value !== undefined && value !== null) form.append(name, String(value));
+      if (file) form.append("file", new Blob([file.bytes], { type: file.type ?? "application/octet-stream" }), file.name);
+      return request(method, path, { form, ...options });
+    },
     login: (email, password) => request("POST", "/auth/login", { body: { email, password } }),
     hasSession: () => jar.size > 0,
   };

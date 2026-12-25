@@ -3,6 +3,7 @@
 // filtro central de clínica (clinicScope.service.js), como en producción.
 //
 // Corre con `npm run test:isolation` y DATABASE_URL de una base dedicada (se borra en cada corrida).
+import { readdirSync } from "node:fs";
 import ExcelJS from "exceljs";
 import { startTestServer } from "./testServer.js";
 import { createClient, describeResponse, expectStatus, totalRequests } from "./httpClient.js";
@@ -12,6 +13,8 @@ import {
   allIdsOf,
   clinicBody,
   createClinicThroughPlatform,
+  TINY_JPEG,
+  TINY_PNG_FILE,
   dateOnlyDaysAgo,
   dateOnlyDaysAhead,
   plusMinutes,
@@ -168,6 +171,14 @@ const LISTS = [
   { name: "recordatorios de la cita", call: (c, X) => c.get("/clinical/reminders/list_source_reminders", { aptId: X.aptId }), own: [] },
   { name: "recordatorios fallidos recientes", call: (c) => c.get("/clinical/reminders/recent_failed"), own: [] },
   { name: "configuración de recordatorios", call: (c) => c.get("/clinical/reminders/get_settings"), own: [] },
+  // Adjuntos (ADR-0020)
+  { name: "adjuntos de la mascota", call: (c, X) => c.get("/clinical/attachments/list_attachments", { petId: X.petId }), own: ["attId", "petAttId"] },
+  { name: "adjuntos del registro", call: (c, X) => c.get("/clinical/attachments/list_attachments", { petId: X.petId, clrId: X.closedConsultationId }), own: ["attId"] },
+  {
+    name: "fotos de perfil de la mascota, con las anuladas",
+    call: (c, X) => c.get("/clinical/attachments/list_attachments", { petId: X.petId, category: "PET_PHOTO", includeVoided: true }),
+    own: ["photoAttId"],
+  },
 ];
 
 describe("Control positivo: cada clínica ve lo suyo", () => {
@@ -226,6 +237,11 @@ const DETAILS = [
   { name: "turno de caja", call: (c, X) => c.get("/billing/cashSessions/get_cash_session", { cshId: X.cshId }) },
   { name: "PDF del turno de caja", call: (c, X) => c.get("/billing/cashSessions/get_cash_session_pdf", { cshId: X.cshId }), ownStatus: 200 },
   { name: "carnet de vacunas en PDF", call: (c, X) => c.get("/clinical/vaccinations/get_vaccination_card_pdf", { petId: X.petId }), ownStatus: 200 },
+  // Archivos (ADR-0020): el archivo de B no se lee desde A, ni el adjunto ni la foto de su mascota.
+  { name: "archivo de un adjunto del registro", call: (c, X) => c.get("/clinical/attachments/get_attachment_file", { attId: X.attId }), ownStatus: 200 },
+  { name: "archivo de un adjunto de la mascota", call: (c, X) => c.get("/clinical/attachments/get_attachment_file", { attId: X.petAttId, download: true }), ownStatus: 200 },
+  { name: "foto de la mascota (archivo)", call: (c, X) => c.get("/clinical/attachments/get_attachment_file", { attId: X.photoAttId }), ownStatus: 200 },
+  { name: "foto de la mascota", call: (c, X) => c.get("/clinical/pets/get_pet_photo", { petId: X.petId }), ownStatus: 200 },
   { name: "usuario veterinario", call: (c, X) => c.get("/security/users/get_user", { useId: X.vetUseId }) },
   { name: "usuario administrador", call: (c, X) => c.get("/security/users/get_user", { useId: X.adminUseId }) },
   { name: "firma del usuario", call: (c, X) => c.get("/security/users/get_user_signature", { useId: X.vetUseId }) },
@@ -301,6 +317,12 @@ const MUTATIONS = [
     call: (c, own, t) =>
       c.put("/clinical/vaccinations/correct_vaccination", { clrId: t.vaccinationId, correctionReason: "Corrección desde otra clínica", vaccineOther: "Otra", lot: "X-2" }),
   },
+  // Adjuntos (ADR-0020)
+  ...["attId", "petAttId", "photoAttId"].map((key) => ({
+    name: `anular el adjunto (${key})`,
+    call: (c, own, t) => c.put("/clinical/attachments/void_attachment", { attId: t[key], reason: "Anulado desde otra clínica" }),
+  })),
+  { name: "cambiar la foto de la mascota", call: (c, own, t) => c.upload("PUT", "/clinical/pets/save_pet_photo", { petId: t.petId }, TINY_PNG_FILE, { idempotencyKey: true }) },
   // Desparasitación (ADR-0021)
   {
     name: "editar la desparasitación",
@@ -449,6 +471,20 @@ const MUTATIONS = [
 
 // Crear en A con una referencia a B: el servidor la rechaza (400 o 404) y no crea nada.
 const CROSS_REFERENCES = [
+  {
+    name: "adjunto para una mascota de B",
+    call: (c, own, t) => c.upload("POST", "/clinical/attachments/upload_attachment", { petId: t.petId, category: "PHOTO" }, TINY_JPEG, { idempotencyKey: true }),
+  },
+  {
+    name: "adjunto de una mascota propia en un registro de B",
+    call: (c, own, t) =>
+      c.upload("POST", "/clinical/attachments/upload_attachment", { petId: own.petId, clrId: t.closedConsultationId, category: "LAB" }, TINY_JPEG, { idempotencyKey: true }),
+  },
+  {
+    name: "adjunto de una mascota de B en un registro de B",
+    call: (c, own, t) =>
+      c.upload("POST", "/clinical/attachments/upload_attachment", { petId: t.petId, clrId: t.closedConsultationId, category: "LAB" }, TINY_JPEG, { idempotencyKey: true }),
+  },
   {
     name: "mascota con propietario de B",
     call: (c, own, t) => c.post("/clinical/pets/save_pet", { ownId: t.ownId, name: "Intrusa", speciesOther: "Canino" }, { idempotencyKey: true }),
@@ -786,6 +822,22 @@ describe("Área de la plataforma", () => {
     expect(leakedIds(clinicList.results, [clinics.B.cliId, clinics.A.cliId])).toEqual([clinics.B.cliId, clinics.A.cliId]);
     const clinical = [clinics.B.ownId, clinics.B.petId, clinics.B.consultationId, clinics.B.aptId, clinics.A.ownId, clinics.A.petId];
     expect(leakedIds(clinicList, clinical)).toEqual([]);
+    // Espacio de los adjuntos de cada clínica (ADR-0020, decisión 11): lo ve, sin ver los adjuntos.
+    const storage = Object.fromEntries(clinicList.results.map((item) => [item.cliId, item.storageBytes]));
+    expect(storage[clinics.A.cliId]).toBeGreaterThan(0);
+    expect(storage[clinics.B.cliId]).toBeGreaterThan(0);
+    expect(leakedIds(clinicList, [clinics.A.attId, clinics.B.attId, clinics.A.photoAttId, clinics.B.photoAttId])).toEqual([]);
+  });
+});
+
+describe("Archivos en el disco (DEC-049)", () => {
+  test("cada clínica guarda sus archivos en su propia carpeta de FILES_DIR, nombrada con su cliId", () => {
+    const folders = readdirSync(process.env.FILES_DIR);
+    expect(folders).toEqual(expect.arrayContaining([clinics.A.cliId, clinics.B.cliId]));
+    const filesOf = (cliId) => readdirSync(`${process.env.FILES_DIR}/${cliId}`, { recursive: true }).map(String);
+    const namesA = filesOf(clinics.A.cliId).join(" ");
+    expect(namesA).toContain(clinics.A.attId);
+    expect([clinics.B.attId, clinics.B.petAttId, clinics.B.photoAttId].filter((id) => namesA.includes(id))).toEqual([]);
   });
 });
 

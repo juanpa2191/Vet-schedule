@@ -1,6 +1,7 @@
 // Arranque de las pruebas de aislamiento: base nueva (se borra la de DATABASE_URL), esquema con el mismo
 // aprovisionador del desarrollo y del CI (DEC-037), seed, y la app real escuchando en un puerto libre.
 // Los módulos del servidor se importan dentro de startTestServer: así leen el entorno de setupEnv.js.
+import { rmSync } from "node:fs";
 import mariadb from "mariadb";
 import { parseDatabaseUrl } from "../../src/common/configs/dbUrl.config.js";
 
@@ -22,6 +23,8 @@ const dropDatabase = async (databaseUrl) => {
 export const startTestServer = async () => {
   const databaseUrl = process.env.DATABASE_URL;
   await dropDatabase(databaseUrl);
+  // Archivos subidos (DEC-049): la carpeta temporal de setupEnv.js empieza vacía y se borra al cerrar.
+  rmSync(process.env.FILES_DIR, { recursive: true, force: true });
 
   const { provisionDatabase } = await import("../../src/bootstrap/dbProvision.js");
   await provisionDatabase({ databaseUrl, log: silent });
@@ -44,6 +47,7 @@ export const startTestServer = async () => {
       server.closeAllConnections?.();
       await new Promise((resolve) => server.close(() => resolve()));
       await prisma.$disconnect();
+      rmSync(process.env.FILES_DIR, { recursive: true, force: true });
     },
   };
 };

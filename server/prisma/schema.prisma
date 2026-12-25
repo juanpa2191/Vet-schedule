@@ -217,6 +217,9 @@ model tbl_users {
   tbl_appointments_deleted            tbl_appointments[]            @relation("AppointmentDeletedBy")
   tbl_appointments_updated            tbl_appointments[]            @relation("AppointmentUpdatedBy")
   vet_appointments                    tbl_appointments[]            @relation("AppointmentVet")
+  tbl_attachments_created             tbl_attachments[]             @relation("AttachmentCreatedBy")
+  tbl_attachments_updated             tbl_attachments[]             @relation("AttachmentUpdatedBy")
+  tbl_attachments_voided              tbl_attachments[]             @relation("AttachmentVoidedBy")
   tbl_audit_log                       tbl_audit_log[]
   tbl_billing_settings_created        tbl_billing_settings[]        @relation("BillingSettingCreatedBy")
   tbl_billing_settings_updated        tbl_billing_settings[]        @relation("BillingSettingUpdatedBy")
@@ -340,6 +343,7 @@ model tbl_clinics {
   cli_idempotency_key       String?                    @unique(map: "uq_clinics_idempotency_key") @db.Char(36)
   cli_idempotency_hash      String?                    @db.Char(64)
   tbl_appointments          tbl_appointments[]
+  tbl_attachments           tbl_attachments[]
   tbl_billing_settings      tbl_billing_settings?
   tbl_cash_sessions         tbl_cash_sessions[]
   tbl_clinic_closures       tbl_clinic_closures[]
@@ -575,6 +579,7 @@ model tbl_pets {
   pet_microchip            String?                @db.VarChar(15)
   pet_temperament          String?                @db.VarChar(255)
   pet_diet                 String?                @db.VarChar(255)
+  att_id_photo             String?                @db.Char(36)
   pet_deceased_at          DateTime?              @db.Date
   sta_id                   Int                    @default(1)
   pet_microchip_active     String?                @db.VarChar(15)
@@ -587,12 +592,14 @@ model tbl_pets {
   pet_idempotency_key      String?                @unique(map: "uq_pets_idempotency_key") @db.Char(36)
   pet_idempotency_hash     String?                @db.Char(64)
   tbl_appointments         tbl_appointments[]
+  tbl_attachments          tbl_attachments[]      @relation("AttachmentPet")
   tbl_clinical_records     tbl_clinical_records[]
   tbl_breeds               tbl_breeds?            @relation(fields: [spe_id, bre_id], references: [spe_id, bre_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_breed")
   tbl_clinics              tbl_clinics            @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_cli_id")
   created_by_user          tbl_users?             @relation("PetCreatedBy", fields: [pet_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_create_by")
   deleted_by_user          tbl_users?             @relation("PetDeletedBy", fields: [pet_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_delete_by")
   tbl_owners               tbl_owners             @relation(fields: [cli_id, own_id], references: [cli_id, own_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_owner")
+  photo_attachment         tbl_attachments?       @relation("PetPhoto", fields: [cli_id, att_id_photo], references: [cli_id, att_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_photo")
   tbl_species              tbl_species?           @relation(fields: [spe_id], references: [spe_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_spe_id")
   tbl_status               tbl_status             @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_sta_id")
   updated_by_user          tbl_users?             @relation("PetUpdatedBy", fields: [pet_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_update_by")
@@ -609,6 +616,7 @@ model tbl_pets {
   @@index([pet_delete_by], map: "tbl_pets_delete_by")
   @@index([sta_id], map: "tbl_pets_sta_id")
   @@index([pet_update_by], map: "tbl_pets_update_by")
+  @@index([cli_id, att_id_photo], map: "tbl_pets_photo")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -656,6 +664,7 @@ model tbl_clinical_records {
   clr_idempotency_hash        String?                       @db.Char(64)
   attended_appointment        tbl_appointments?             @relation("AppointmentAttention")
   originated_appointments     tbl_appointments[]            @relation("AppointmentOrigin")
+  tbl_attachments             tbl_attachments[]
   tbl_clinical_record_history tbl_clinical_record_history[]
   tbl_clinics                 tbl_clinics                   @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_cli_id")
   closed_by_user              tbl_users?                    @relation("ClinicalRecordClosedBy", fields: [clr_closed_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinical_records_closed_by")
@@ -1570,4 +1579,44 @@ model tbl_dewormings {
   @@unique([clr_id, clr_type], map: "uq_dewormings_record")
   @@index([dwm_next_date], map: "idx_dewormings_next_date")
   @@index([plt_id], map: "tbl_dewormings_plt_id")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_attachments {
+  att_id               String                @id @db.Char(36)
+  cli_id               String                @db.Char(36)
+  pet_id               String                @db.Char(36)
+  clr_id               String?               @db.Char(36)
+  att_category         String                @db.VarChar(12)
+  att_title            String?               @db.VarChar(120)
+  att_taken_on         DateTime?             @db.Date
+  att_original_name    String                @db.VarChar(255)
+  att_mime             String                @db.VarChar(40)
+  att_size             Int
+  att_sha256           String                @db.Char(64)
+  att_storage_key      String                @unique(map: "uq_attachments_storage_key") @db.VarChar(200)
+  att_state            String                @default("ACTIVE") @db.VarChar(8)
+  att_void_reason      String?               @db.VarChar(300)
+  att_voided_by        String?               @db.Char(36)
+  att_voided_at        DateTime?             @db.Timestamp(0)
+  att_create_by        String?               @db.Char(36)
+  att_create_at        DateTime              @default(now()) @db.Timestamp(3)
+  att_update_by        String?               @db.Char(36)
+  att_update_at        DateTime?             @default(now()) @db.Timestamp(0)
+  att_idempotency_key  String?               @unique(map: "uq_attachments_idempotency_key") @db.Char(36)
+  att_idempotency_hash String?               @db.Char(64)
+  tbl_clinics          tbl_clinics           @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_attachments_cli_id")
+  created_by_user      tbl_users?            @relation("AttachmentCreatedBy", fields: [att_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_attachments_create_by")
+  tbl_pets             tbl_pets              @relation("AttachmentPet", fields: [cli_id, pet_id], references: [cli_id, pet_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_attachments_pet")
+  tbl_clinical_records tbl_clinical_records? @relation(fields: [cli_id, clr_id], references: [cli_id, clr_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_attachments_record")
+  updated_by_user      tbl_users?            @relation("AttachmentUpdatedBy", fields: [att_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_attachments_update_by")
+  voided_by_user       tbl_users?            @relation("AttachmentVoidedBy", fields: [att_voided_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_attachments_voided_by")
+  photo_of_pets        tbl_pets[]            @relation("PetPhoto")
+
+  @@unique([cli_id, att_id], map: "uq_attachments_clinic_attachment")
+  @@index([cli_id, pet_id, att_create_at], map: "idx_attachments_clinic_pet_created")
+  @@index([cli_id, clr_id], map: "idx_attachments_clinic_record")
+  @@index([att_create_by], map: "tbl_attachments_create_by")
+  @@index([att_update_by], map: "tbl_attachments_update_by")
+  @@index([att_voided_by], map: "tbl_attachments_voided_by")
 }

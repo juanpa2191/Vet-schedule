@@ -73,3 +73,4 @@ Desde `DEC-037`.
 | [DEC-046](DEC-046-area-platform.md) | 2026-12-22 | Área `platform` para administrar las clínicas | Obligatoria | 0015 |
 | [DEC-047](DEC-047-area-inventory.md) | 2026-12-23 | Área `inventory` para el inventario de la clínica | Obligatoria | 0016 |
 | [DEC-048](DEC-048-area-billing.md) | 2026-12-23 | Área `billing` para la caja y la facturación | Obligatoria | 0017 |
+| [DEC-049](DEC-049-almacenamiento-archivos.md) | 2026-12-25 | Archivos subidos en `FILES_DIR`, detrás de `fileStorage.service`, nunca como estáticos | Obligatoria | 0020 |

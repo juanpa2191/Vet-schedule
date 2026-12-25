@@ -1,6 +1,9 @@
 // Entorno de las pruebas de aislamiento entre clínicas (ADR-0015, decisión 3). A diferencia de los
 // unitarios (test/helpers/setupEnv.js), estas pruebas usan un MySQL real: DATABASE_URL viene del entorno
 // y la base que nombra SE BORRA Y SE CREA DE NUEVO en cada corrida.
+import os from "node:os";
+import path from "node:path";
+
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = "secreto-de-aislamiento-con-mas-de-32-caracteres-123";
 process.env.JWT_EXPIRES_IN = "15m";
@@ -10,6 +13,8 @@ process.env.SEED_ADMIN_EMAIL = "admin@aislamiento.test";
 process.env.SEED_ADMIN_PASSWORD = "Admin12345";
 process.env.SEED_PLATFORM_EMAIL = "plataforma@aislamiento.test";
 process.env.SEED_PLATFORM_PASSWORD = "Plataforma12345";
+// Archivos subidos (DEC-049): una carpeta temporal por corrida, nunca server/storage.
+process.env.FILES_DIR = path.join(os.tmpdir(), `vet-files-isolation-${process.pid}`);
 // Pocas conexiones: las pruebas corren en serie.
 process.env.DB_CONNECTION_LIMIT = "5";
 

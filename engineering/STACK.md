@@ -35,7 +35,8 @@ Código, tablas, rutas y nombres técnicos **en inglés**; todo lo que ve el usu
 | Entorno | `dotenv` (`src/bootstrap/loadEnv.js`) |
 | Tiempo real | `socket.io` 4 *(al agregar)* |
 | Correo | `nodemailer` 6 *(al agregar)* |
-| Tareas programadas | `node-cron` 3 *(al agregar)* |
+| Tareas programadas | `node-cron` 4 (`billing-retry`, `reminders-dispatch`, `attachments-cleanup`; `server/src/cron/`) |
+| Subida de archivos | `multer` 2.5 (multipart en memoria, un archivo de hasta 10 MB, solo en las rutas de subida; [ADR-0020](adr/0020-attachments.md), [DEC-049](decisiones/DEC-049-almacenamiento-archivos.md)). Los archivos van a `FILES_DIR` por `fileStorage.service.js` |
 | Reportes | `pdfkit` 0.17 (fórmula, recibo, arqueo); `exceljs` 4.4.0 instalado para la carga del inventario desde Excel (fase 11; `unzipper` fijado en 0.12.5 en `overrides` por una alerta de seguridad), los reportes de listados *(al agregar)* |
 | Fechas | `Date` nativo en UTC; `dayjs` *(al agregar)* |
 | Ids | `crypto.randomUUID` de Node; `uuid` 11 instalado |
@@ -190,10 +191,11 @@ Cada proyecto tiene un `.env.template` versionado y un `.env` local que no se ve
 | `CORS_ORIGINS` | Orígenes permitidos, separados por coma | `http://localhost:3000` |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME`, `SEED_ADMIN_LASTNAME` | Primer usuario (perfil Administrador) de la primera clínica si no tiene usuarios | La contraseña se genera sola en el primer arranque de desarrollo |
 | `SEED_PLATFORM_EMAIL`, `SEED_PLATFORM_PASSWORD` | Primer usuario de la plataforma (crea clínicas, ADR-0015) si la plataforma no tiene usuarios | Opcionales; la contraseña se genera sola en el primer arranque de desarrollo |
+| `FILES_DIR` | Carpeta de los archivos subidos (adjuntos y foto de la mascota) | Ruta absoluta fuera de la carpeta de la aplicación; **se respalda junto con la base de datos**. En desarrollo el primer arranque escribe `server/storage`; si falta, el servidor usa esa ruta y la crea ([DEC-049](decisiones/DEC-049-almacenamiento-archivos.md)) |
 | `LOG_LEVEL` | Nivel de Winston | `http` en desarrollo, `info` en producción |
 | `MAIL_*` | Nodemailer *(al agregar)* | |
 | `NODE_ENV` | `production` en el despliegue | Oculta stacks y mensajes no clasificados; desactiva el aprovisionamiento |
-| `CRON_<JOB>` | Horario de cada tarea programada, en UTC *(al agregar)* | Una variable por job, con valor por defecto en el código |
+| `CRON_<JOB>` | Horario de cada tarea programada, en UTC | Una variable por job, con valor por defecto en el código: `CRON_BILLING_RETRY`, `CRON_REMINDERS`, `CRON_ATTACHMENTS_CLEANUP` (`0 8 * * *`, las 3:00 en Colombia) |
 
 ### Cliente
 

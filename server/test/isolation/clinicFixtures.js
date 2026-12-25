@@ -13,6 +13,11 @@ export const VET_PASSWORD = "Veterinario123";
 export const TINY_PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
+/** Archivos mínimos reconocibles por su cabecera (attachmentsTerms.js): una foto JPEG, un PNG y un PDF. */
+export const TINY_JPEG = { bytes: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]), name: "herida.jpg", type: "image/jpeg" };
+export const TINY_PNG_FILE = { bytes: Buffer.from(TINY_PNG.split(",")[1], "base64"), name: "perfil.png", type: "image/png" };
+export const TINY_PDF = { bytes: Buffer.from("%PDF-1.4\n%%EOF\n"), name: "laboratorio.pdf", type: "application/pdf" };
+
 /** "AAAA-MM-DD" de hace `days` días (UTC). */
 export const dateOnlyDaysAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
@@ -319,6 +324,22 @@ export const seedClinicData = async (client, label) => {
   const dewormingReminders = expectStatus(await client.post("/clinical/reminders/pagination_reminders", { type: "DEWORMING_DUE" }), 200, `recordatorios de desparasitación de ${label}`);
   if (!dewormingReminders.results.length) throw new Error(`La revisión de recordatorios de ${label} no creó el aviso de la desparasitación.`);
 
+  // Adjuntos (ADR-0020): una foto en la consulta cerrada, un PDF solo en la mascota y la foto de perfil.
+  const attachment = created(
+    await client.upload("POST", "/clinical/attachments/upload_attachment", { petId: pet.petId, clrId: closedConsultation.clrId, category: "PHOTO", title: `Herida ${label}` }, TINY_JPEG, {
+      idempotencyKey: key("attachment"),
+    }),
+    `adjunto de la consulta de ${label}`
+  );
+  const petAttachment = created(
+    await client.upload("POST", "/clinical/attachments/upload_attachment", { petId: pet.petId, category: "LAB" }, TINY_PDF, { idempotencyKey: key("petAttachment") }),
+    `adjunto de la mascota de ${label}`
+  );
+  const petPhoto = created(
+    await client.upload("PUT", "/clinical/pets/save_pet_photo", { petId: pet.petId }, TINY_PNG_FILE, { idempotencyKey: key("petPhoto") }),
+    `foto de la mascota de ${label}`
+  );
+
   const vaccines = expectStatus(await client.get("/admin/vaccines/get_vaccines_select"), 200, `vacunas de ${label}`);
   const adminProfile = profiles.find((item) => item.value === session.proId);
 
@@ -358,6 +379,9 @@ export const seedClinicData = async (client, label) => {
     draftSalId: draftSale.salId,
     remId: reminders.results[0].remId,
     dewormingRemId: dewormingReminders.results[0].remId,
+    attId: attachment.attId,
+    petAttId: petAttachment.attId,
+    photoAttId: petPhoto.attId,
     // Lo que la clínica trae de base al crearse (perfiles y vacunas), también suyo.
     baseProfileIds: profiles.map((item) => item.value),
     baseVaccineIds: vaccines.map((item) => item.value),
@@ -399,6 +423,9 @@ export const allIdsOf = (clinic) => [
       clinic.draftSalId,
       clinic.remId,
       clinic.dewormingRemId,
+      clinic.attId,
+      clinic.petAttId,
+      clinic.photoAttId,
       ...clinic.baseProfileIds,
       ...clinic.baseVaccineIds,
     ].filter(Boolean)

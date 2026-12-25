@@ -81,7 +81,7 @@ const APPOINTMENT_SELECT = Object.freeze({
   clr_id_attention: true,
   apt_update_at: true,
   vet_user: USER_NAME_SELECT,
-  tbl_pets: { select: { pet_name: true, pet_record_number: true, own_id: true, tbl_owners: { select: { own_name: true, own_mobile: true } } } },
+  tbl_pets: { select: { pet_name: true, pet_record_number: true, own_id: true, att_id_photo: true, tbl_owners: { select: { own_name: true, own_mobile: true } } } },
 });
 
 const toDto = (row, now = new Date(), timezone = "UTC") => ({
@@ -90,6 +90,7 @@ const toDto = (row, now = new Date(), timezone = "UTC") => ({
   ownId: row.tbl_pets?.own_id ?? null,
   petName: row.tbl_pets?.pet_name ?? null,
   petRecordNumber: row.tbl_pets?.pet_record_number ?? null,
+  petPhotoAttId: row.tbl_pets?.att_id_photo ?? null,
   ownerName: row.tbl_pets?.tbl_owners?.own_name ?? null,
   ownerMobile: row.tbl_pets?.tbl_owners?.own_mobile ?? null,
   vetId: row.use_id_vet,

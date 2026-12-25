@@ -25,6 +25,9 @@ npm-debug.log*
 # Tests
 coverage/
 
+# Archivos subidos en desarrollo (FILES_DIR por defecto, DEC-049). En producción viven fuera de la app.
+server/storage/
+
 # Grafo de graphify: se versionan solo el grafo y su vista (AGENT_WORKFLOW, "Navegar el código").
 graphify-out/*
 !graphify-out/graph.json

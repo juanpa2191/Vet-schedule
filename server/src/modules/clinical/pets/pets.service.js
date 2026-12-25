@@ -45,6 +45,7 @@ const PET_SELECT = Object.freeze({
   pet_temperament: true,
   pet_diet: true,
   pet_deceased_at: true,
+  att_id_photo: true,
   sta_id: true,
   pet_update_at: true,
   updated_by_user: USER_NAME_SELECT,
@@ -81,6 +82,8 @@ const toDto = (row, today) => {
     temperament: row.pet_temperament,
     diet: row.pet_diet,
     deceasedAt,
+    // Foto vigente (ADR-0020): el cliente la pide a get_pet_photo; el id sirve para refrescarla.
+    photoAttId: row.att_id_photo ?? null,
     staId: row.sta_id,
     statusName: STATUS_NAMES[row.sta_id],
     updatedAt: row.pet_update_at,

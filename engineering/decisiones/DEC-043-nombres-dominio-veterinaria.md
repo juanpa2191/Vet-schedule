@@ -30,6 +30,7 @@ Todas con clave primaria `<pre>_id char(36)`, UUID versión 7 generado por `newI
 | `clinical/consultations` | `tbl_consultation_exams` | `cex` | — | (la del registro) | 0010 |
 | `clinical/vaccinations` | `tbl_vaccinations` | `vac` | `clrId` | (la del registro) | 0011 |
 | `clinical/dewormings` | `tbl_dewormings` | `dwm` | `clrId` | (la del registro) | 0021 |
+| `clinical/attachments` | `tbl_attachments` | `att` | `attId` | (el del registro o la mascota) | 0020 |
 | `clinical/prescriptions` | `tbl_prescriptions` | `prs` | `clrId` | (la del registro) | 0012 |
 | `clinical/prescriptions` | `tbl_prescription_items` | `pri` | — | (la del registro) | 0012 |
 | `clinical/appointments` | `tbl_appointments` | `apt` | `aptId` | `CITA` | 0013 |
@@ -82,6 +83,7 @@ Los módulos del dominio empiezan en 100 (`0002_seed_pages_permissions.sql`).
 | 240–249 | `clinical/vaccinations` |
 | 250–259 | `clinical/prescriptions` |
 | 260–269 | `clinical/dewormings` (en la página Mascotas, 210; ADR-0021) |
+| 270–279 | `clinical/attachments` (en la página Mascotas, 210; ADR-0020) |
 | 300–309 | `clinical/appointments` (307: agendar fuera de horario, ADR-0019; 308: registrar llegadas a la sala de espera y página 309 "Sala de espera", visible con el 300, ADR-0022) |
 | 310–319 | `clinical/reminders` (página 310) |
 | 320–329 | `clinical/schedules` (página 320) |

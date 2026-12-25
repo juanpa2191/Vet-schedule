@@ -1,6 +1,8 @@
 // Configuración validada del entorno. Un valor obligatorio ausente o inválido hace fallar el
 // arranque (ADR-0001, decisión 6; DEC-002: un JWT_REFRESH_EXPIRES_IN inválido hace fallar el arranque).
-import "../../bootstrap/loadEnv.js";
+import fs from "node:fs";
+import path from "node:path";
+import { SERVER_ROOT } from "../../bootstrap/loadEnv.js";
 
 const DURATION_UNITS = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
 
@@ -23,6 +25,16 @@ const required = (name) => {
 
 const isProduction = process.env.NODE_ENV === "production";
 
+/**
+ * Carpeta de los archivos subidos (ADR-0020, DEC-049): FILES_DIR o, si falta, server/storage. Se crea si
+ * no existe; una ruta relativa se resuelve desde server/.
+ */
+const resolveFilesDir = () => {
+  const dir = path.resolve(SERVER_ROOT, (process.env.FILES_DIR || "").trim() || "storage");
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  return dir;
+};
+
 const jwtSecret = required("JWT_SECRET");
 if (jwtSecret.length < 32) {
   throw new Error("JWT_SECRET debe tener al menos 32 caracteres.");
@@ -39,6 +51,7 @@ export const ENV = Object.freeze({
   jwtSecret,
   accessTtlMs: parseDuration(process.env.JWT_EXPIRES_IN || "15m", "JWT_EXPIRES_IN"),
   refreshTtlMs: parseDuration(process.env.JWT_REFRESH_EXPIRES_IN || "7d", "JWT_REFRESH_EXPIRES_IN"),
+  filesDir: resolveFilesDir(),
   corsOrigins: (process.env.CORS_ORIGINS || "")
     .split(",")
     .map((origin) => origin.trim())
