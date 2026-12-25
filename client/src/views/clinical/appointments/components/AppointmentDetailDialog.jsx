@@ -1,16 +1,20 @@
 // Detalle de una cita (ADR-0013): datos, estado, historial y las acciones que el servidor permite
 // (`allowedActions`) cruzadas con los permisos (STATE_MACHINE). Atender crea en la misma operación la
 // consulta (abierta, para llenarla), la vacunación o la desparasitación, y abre el registro clínico que
-// resultó.
+// resultó. Sala de espera (ADR-0022): llegó, deshacer la llegada y urgente, con el permiso de registrar
+// llegadas; una cita en sala muestra la hora de llegada.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { Button, Chip, Grid, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
 import {
   attendAppointmentAPI,
   cancelAppointmentAPI,
+  checkInAppointmentAPI,
   confirmAppointmentAPI,
   getAppointmentAPI,
-  markNoShowAppointmentAPI
+  markNoShowAppointmentAPI,
+  setUrgentAppointmentAPI,
+  undoCheckInAppointmentAPI
 } from 'api/requests/appointmentsApi';
 import { vaccinesApi } from 'api/requests/vaccinesApi';
 import useCanDo from 'hooks/useCanDo';
@@ -32,7 +36,17 @@ import DewormingFields from 'views/clinical/dewormings/components/DewormingField
 import { EMPTY_DEWORMING, formToDeworming } from 'views/clinical/dewormings/dewormingTerms';
 import AppointmentDialog from './AppointmentDialog';
 import ReminderStatusList from 'views/clinical/reminders/components/ReminderStatusList';
-import { ACTION_LABELS, CANCEL_REASON_MAX, CANCEL_REASON_MIN, OUTSIDE_HOURS_LABEL, STATE_CHIP_COLORS, STATE_LABELS, TYPE_LABELS } from '../appointmentTerms';
+import {
+  ACTION_LABELS,
+  CANCEL_REASON_MAX,
+  CANCEL_REASON_MIN,
+  OUTSIDE_HOURS_LABEL,
+  STATE_CHIP_COLORS,
+  STATE_LABELS,
+  TYPE_LABELS,
+  URGENT_LABEL,
+  WALK_IN_LABEL
+} from '../appointmentTerms';
 
 const HALF = { xs: 12, sm: 6 };
 const CANCEL_FIELDS = [
@@ -113,6 +127,9 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
   };
 
   const confirmAppointment = () => run(() => confirmAppointmentAPI(apt.aptId, newIdempotencyKey()), 'No se pudo confirmar la cita.');
+  const checkIn = () => run(() => checkInAppointmentAPI(apt.aptId, newIdempotencyKey()), 'No se pudo registrar la llegada.');
+  const undoCheckIn = () => run(() => undoCheckInAppointmentAPI(apt.aptId, newIdempotencyKey()), 'No se pudo deshacer la llegada.');
+  const toggleUrgent = () => run(() => setUrgentAppointmentAPI(apt.aptId, !apt.urgent, newIdempotencyKey()), 'No se pudo cambiar la marca de urgente.');
 
   const markNoShow = async () => {
     const ok = await confirm({
@@ -171,6 +188,9 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
     ? [
         allows('edit') && can('edit') && { label: 'Editar', onClick: () => editDialog.current.open({ appointment: apt }) },
         allows('confirm') && can('confirm') && { label: 'Confirmar', onClick: confirmAppointment },
+        allows('checkIn') && can('checkIn') && { label: 'Llegó', onClick: checkIn, primary: true },
+        allows('undoCheckIn') && can('checkIn') && { label: 'Deshacer llegada', onClick: undoCheckIn },
+        allows('urgent') && can('checkIn') && { label: apt.urgent ? 'Quitar urgente' : 'Marcar urgente', onClick: toggleUrgent },
         allows('attend') &&
           can('attend') &&
           canDo('clinical.consultations.create') && { label: 'Atender: consulta', onClick: attendConsultation, primary: true },
@@ -205,6 +225,8 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
             <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
               <Chip color={STATE_CHIP_COLORS[apt.state]} label={STATE_LABELS[apt.state]} />
               {apt.outsideHours && <Chip color="warning" variant="outlined" label={OUTSIDE_HOURS_LABEL} />}
+              {apt.walkIn && <Chip variant="outlined" label={WALK_IN_LABEL} />}
+              {apt.state === 'ARRIVED' && apt.urgent && <Chip color="error" label={URGENT_LABEL} />}
             </Stack>
             <Grid container spacing={2}>
               <Grid size={HALF}>
@@ -219,6 +241,11 @@ const AppointmentDetailDialog = forwardRef(function AppointmentDetailDialog(_pro
               <Grid size={HALF}>
                 <LabelValue label="Horario" value={`${fDateTime(apt.start)} a ${fDateTime(apt.end).slice(-5)}`} />
               </Grid>
+              {apt.arrivedAt && (
+                <Grid size={HALF}>
+                  <LabelValue label="Llegada" value={fDateTime(apt.arrivedAt)} />
+                </Grid>
+              )}
               <Grid size={{ xs: 12 }}>
                 <LabelValue label="Motivo" value={apt.reason} />
               </Grid>

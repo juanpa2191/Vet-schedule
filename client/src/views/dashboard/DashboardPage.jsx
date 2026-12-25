@@ -12,6 +12,7 @@ import { apiErrorMessage, showError } from 'services/ToastService';
 import FailedReminders from './components/FailedReminders';
 import InventoryAlerts from './components/InventoryAlerts';
 import MyOpenRecords from './components/MyOpenRecords';
+import WaitingRoomSummary from './components/WaitingRoomSummary';
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -47,6 +48,7 @@ export default function DashboardPage() {
         )
       }
     >
+      {canDo('clinical.appointments.view') && <WaitingRoomSummary />}
       {canDo('clinical.clinicalRecords.view') && <MyOpenRecords />}
       {canDo('inventory.products.view') && <InventoryAlerts />}
       {canDo('clinical.reminders.resend') && <FailedReminders />}

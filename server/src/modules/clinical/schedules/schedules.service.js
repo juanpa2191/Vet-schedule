@@ -411,7 +411,8 @@ export const listFreeSlots = async ({ vetId, date, minutes }, ctx) => {
   const dayStart = zonedToUtc(date, 0, timezone);
   const dayEnd = zonedToUtc(addDaysToDateOnly(date, 1), 0, timezone);
   const appointments = await prisma.tbl_appointments.findMany({
-    where: { cli_id: ctx.cliId, use_id_vet: vetId, apt_state: { in: ACTIVE_STATES }, apt_start: { lt: dayEnd }, apt_end: { gt: dayStart } },
+    // Las llegadas sin cita no ocupan un hueco (ADR-0022, decisión 3).
+    where: { cli_id: ctx.cliId, use_id_vet: vetId, apt_state: { in: ACTIVE_STATES }, apt_walk_in: false, apt_start: { lt: dayEnd }, apt_end: { gt: dayStart } },
     select: { apt_start: true, apt_end: true },
   });
   const bounds = { dayStart, dayEnd, timezone };
@@ -432,7 +433,7 @@ export const listOutOfSchedule = async (ctx) => {
   const timezone = await clinicTimezone(prisma, ctx);
   const now = new Date();
   const rows = await prisma.tbl_appointments.findMany({
-    where: { cli_id: ctx.cliId, apt_state: { in: ACTIVE_STATES }, apt_outside_hours: false, apt_start: { gte: now, lt: new Date(now.getTime() + OUT_OF_SCHEDULE_DAYS * DAY_MS) } },
+    where: { cli_id: ctx.cliId, apt_state: { in: ACTIVE_STATES }, apt_outside_hours: false, apt_walk_in: false, apt_start: { gte: now, lt: new Date(now.getTime() + OUT_OF_SCHEDULE_DAYS * DAY_MS) } },
     select: { apt_id: true, apt_start: true, apt_end: true, use_id_vet: true, vet_user: USER_NAME_SELECT, tbl_pets: { select: { pet_name: true } } },
     orderBy: { apt_start: "asc" },
     take: 1000,

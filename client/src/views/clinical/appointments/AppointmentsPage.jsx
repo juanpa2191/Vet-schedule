@@ -1,6 +1,6 @@
 // Agenda (ADR-0013): calendario por mes, semana y día (en el celular, la lista del día) filtrable por
 // veterinario. Un clic en un espacio libre agenda ahí; un clic en una cita abre su detalle. El color
-// dice el estado; las canceladas se ocultan salvo que se pidan.
+// dice el estado (en sala; urgente resalta, ADR-0022); las canceladas se ocultan salvo que se pidan.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { Link as RouterLink } from 'react-router-dom';
@@ -17,9 +17,9 @@ import SwitchField from 'ui-component/forms/SwitchField';
 import { apiErrorMessage, showError } from 'services/ToastService';
 import AppointmentDialog from './components/AppointmentDialog';
 import AppointmentDetailDialog from './components/AppointmentDetailDialog';
-import { currentWeekRange, rangeFromCalendar, STATE_COLORS, STATE_LABELS, TYPE_LABELS } from './appointmentTerms';
+import { appointmentColor, currentWeekRange, rangeFromCalendar, STATE_LABELS, TYPE_LABELS, URGENT_LABEL, WALK_IN_LABEL } from './appointmentTerms';
 
-const VISIBLE_STATES = 'SCHEDULED,CONFIRMED,ATTENDED,NO_SHOW';
+const VISIBLE_STATES = 'SCHEDULED,CONFIRMED,ARRIVED,ATTENDED,NO_SHOW';
 
 export default function AppointmentsPage() {
   const canDo = useCanDo();
@@ -60,10 +60,19 @@ export default function AppointmentsPage() {
       setEvents(
         data.map((apt) => ({
           id: apt.aptId,
-          title: [apt.petName, TYPE_LABELS[apt.type], vetId ? null : apt.vetName, STATE_LABELS[apt.state]].filter(Boolean).join(' · '),
+          title: [
+            apt.petName,
+            TYPE_LABELS[apt.type],
+            vetId ? null : apt.vetName,
+            STATE_LABELS[apt.state],
+            apt.walkIn ? WALK_IN_LABEL : null,
+            apt.state === 'ARRIVED' && apt.urgent ? URGENT_LABEL : null
+          ]
+            .filter(Boolean)
+            .join(' · '),
           start: new Date(apt.start),
           end: new Date(apt.end),
-          color: STATE_COLORS[apt.state]
+          color: appointmentColor(apt)
         }))
       );
     } catch (err) {

@@ -6,7 +6,15 @@ import { idempotencyKeyRule, isNewRecord, optionalIdRule, requiredId } from "../
 import { IDEMPOTENCY_HEADER } from "../../../common/services/idempotency.service.js";
 import { vaccinationContentRules } from "../vaccinations/vaccinations.validation.js";
 import { dewormingContentRules } from "../dewormings/dewormings.validation.js";
-import { APPOINTMENT_STATES, APPOINTMENT_TYPES, CANCEL_REASON_MAX, CANCEL_REASON_MIN, isValidCancelReason } from "./appointmentsTerms.js";
+import {
+  APPOINTMENT_STATES,
+  APPOINTMENT_TYPES,
+  CANCEL_REASON_MAX,
+  CANCEL_REASON_MIN,
+  isValidCancelReason,
+  WALK_IN_REASON_MAX,
+  WALK_IN_REASON_MIN,
+} from "./appointmentsTerms.js";
 
 const isCreate = (req) => isNewRecord(req.body.aptId);
 const transitionKeyRule = header(IDEMPOTENCY_HEADER).optional().isUUID().withMessage("El encabezado Idempotency-Key debe ser un UUID.");
@@ -52,6 +60,32 @@ export const cancelAppointmentSchema = [
   body("reason").custom(isValidCancelReason).withMessage(`El motivo de la cancelación debe tener entre ${CANCEL_REASON_MIN} y ${CANCEL_REASON_MAX} caracteres.`),
   transitionKeyRule,
 ];
+
+// Sala de espera (ADR-0022, "Validaciones").
+const urgentRule = body("urgent").optional({ values: "null" }).isBoolean({ strict: true }).withMessage("La marca de urgente no es válida.");
+
+export const checkInAppointmentSchema = [requiredId(body, "aptId", "La cita"), urgentRule, transitionKeyRule];
+
+export const setUrgentAppointmentSchema = [
+  requiredId(body, "aptId", "La cita"),
+  body("urgent").isBoolean({ strict: true }).withMessage("La marca de urgente no es válida."),
+  transitionKeyRule,
+];
+
+export const walkInAppointmentSchema = [
+  requiredId(body, "petId", "La mascota"),
+  requiredId(body, "vetId", "El veterinario"),
+  body("type").isIn(APPOINTMENT_TYPES).withMessage("El tipo de cita no es válido."),
+  body("reason")
+    .isString()
+    .trim()
+    .isLength({ min: WALK_IN_REASON_MIN, max: WALK_IN_REASON_MAX })
+    .withMessage(`El motivo debe tener entre ${WALK_IN_REASON_MIN} y ${WALK_IN_REASON_MAX} caracteres.`),
+  urgentRule,
+  idempotencyKeyRule(() => true),
+];
+
+export const listWaitingRoomSchema = [optionalIdRule(query, "vetId", "El veterinario")];
 
 /** Corre las reglas de la vacunación solo cuando viene una (sus errores quedan para `validate`). */
 const vaccinationRules = vaccinationContentRules("vaccination.");

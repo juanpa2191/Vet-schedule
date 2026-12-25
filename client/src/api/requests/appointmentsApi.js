@@ -1,4 +1,5 @@
-// Una función por endpoint de /api/clinical/appointments (ADR-0013). Sin eliminar: una cita se cancela.
+// Una función por endpoint de /api/clinical/appointments (ADR-0013 y la sala de espera, ADR-0022). Sin
+// eliminar: una cita se cancela.
 import httpCliente from 'api/services/httpCliente';
 import { idempotencyConfig } from 'utils/idempotency';
 
@@ -22,3 +23,15 @@ export const attendAppointmentAPI = (aptId, vaccination, idempotencyKey, dewormi
     { aptId, ...(vaccination ? { vaccination } : {}), ...(deworming ? { deworming } : {}) },
     idempotencyConfig(idempotencyKey)
   );
+
+// Sala de espera (ADR-0022).
+export const listWaitingRoomAPI = (params) => httpCliente.get(`${BASE}/list_waiting_room`, { params });
+export const checkInAppointmentAPI = (aptId, idempotencyKey, urgent = false) =>
+  httpCliente.put(`${BASE}/check_in_appointment`, { aptId, ...(urgent ? { urgent: true } : {}) }, idempotencyConfig(idempotencyKey));
+export const undoCheckInAppointmentAPI = (aptId, idempotencyKey) =>
+  httpCliente.put(`${BASE}/undo_check_in_appointment`, { aptId }, idempotencyConfig(idempotencyKey));
+export const setUrgentAppointmentAPI = (aptId, urgent, idempotencyKey) =>
+  httpCliente.put(`${BASE}/set_urgent_appointment`, { aptId, urgent }, idempotencyConfig(idempotencyKey));
+/** Llegó sin cita: { petId, vetId, type, reason, urgent }. */
+export const walkInAppointmentAPI = (params, idempotencyKey) =>
+  httpCliente.post(`${BASE}/walk_in_appointment`, params, idempotencyConfig(idempotencyKey));

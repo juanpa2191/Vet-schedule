@@ -6,13 +6,16 @@
 //   - cerrar una consulta con próximo control agenda la cita del control (ADR-0010, decisión 5).
 // Toda cita nueva o reprogramada cabe en el horario de la clínica y del veterinario (ADR-0019, DOM-29),
 // salvo la marcada "fuera de horario" (urgencia), con el permiso que verifica la ruta.
+// Sala de espera (ADR-0022): llegó, deshacer, urgente, llegó sin cita y la sala del día. Una llegada sin
+// cita (apt_walk_in) no reserva un hueco: no se valida contra el horario ni contra los cruces, y sus
+// citas no bloquean a las agendadas (DOM-06 aplica a apt_walk_in = 0).
 import { prisma } from "../../../common/configs/prismaClient.js";
 import { ACTIVE_STATUS, DELETED_STATUS } from "../../../common/constants/status.constants.js";
 import { withLockedTransaction } from "../../../common/services/transaction.service.js";
 import { runIdempotent } from "../../../common/services/idempotency.service.js";
 import { AUDIT_ENTITIES, AUDIT_OPERATIONS, writeAudit } from "../../../common/services/audit.service.js";
 import { USER_NAME_SELECT, userFullName } from "../../../common/utils/user.utils.js";
-import { todayInTimezone, toDateOnly } from "../../../common/utils/date.utils.js";
+import { addDaysToDateOnly, todayInTimezone, toDateOnly, zonedToUtc } from "../../../common/utils/date.utils.js";
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
 import { newId } from "../../../common/utils/id.utils.js";
 import { closeLockedConsultation, emptyConsultationContent, insertConsultation } from "../consultations/consultations.service.js";
@@ -24,13 +27,20 @@ import { cancelAppointmentReminders } from "../reminders/reminders.service.js";
 import {
   ACTIVE_STATES,
   allowedActions,
+  APPOINTMENT_STATES,
   assertTransition,
   clinicTime,
+  compareWaiting,
   defaultEnd,
   historyRow,
+  isClinicToday,
   isValidCancelReason,
   PAST_TOLERANCE_MS,
   rangeProblem,
+  stateBeforeCheckIn,
+  WAITING_ROOM_COLUMNS,
+  waitingMinutes,
+  waitingRoomColumn,
 } from "./appointmentsTerms.js";
 
 const NOT_FOUND = "No se encontró la cita.";
@@ -45,6 +55,10 @@ const OPERATIONS = Object.freeze({
   attend: AUDIT_OPERATIONS.ATTEND,
   noShow: AUDIT_OPERATIONS.NO_SHOW,
   cancel: AUDIT_OPERATIONS.CANCEL,
+  checkIn: AUDIT_OPERATIONS.CHECK_IN,
+  undoCheckIn: AUDIT_OPERATIONS.UNDO_CHECK_IN,
+  urgent: AUDIT_OPERATIONS.URGENT,
+  walkIn: AUDIT_OPERATIONS.CREATE,
 });
 
 const APPOINTMENT_SELECT = Object.freeze({
@@ -60,16 +74,20 @@ const APPOINTMENT_SELECT = Object.freeze({
   apt_comments: true,
   apt_cancel_reason: true,
   apt_outside_hours: true,
+  apt_arrived_at: true,
+  apt_walk_in: true,
+  apt_urgent: true,
   clr_id_origin: true,
   clr_id_attention: true,
   apt_update_at: true,
   vet_user: USER_NAME_SELECT,
-  tbl_pets: { select: { pet_name: true, pet_record_number: true, tbl_owners: { select: { own_name: true, own_mobile: true } } } },
+  tbl_pets: { select: { pet_name: true, pet_record_number: true, own_id: true, tbl_owners: { select: { own_name: true, own_mobile: true } } } },
 });
 
-const toDto = (row, now = new Date()) => ({
+const toDto = (row, now = new Date(), timezone = "UTC") => ({
   aptId: row.apt_id,
   petId: row.pet_id,
+  ownId: row.tbl_pets?.own_id ?? null,
   petName: row.tbl_pets?.pet_name ?? null,
   petRecordNumber: row.tbl_pets?.pet_record_number ?? null,
   ownerName: row.tbl_pets?.tbl_owners?.own_name ?? null,
@@ -84,10 +102,13 @@ const toDto = (row, now = new Date()) => ({
   comments: row.apt_comments,
   cancelReason: row.apt_cancel_reason,
   outsideHours: Boolean(row.apt_outside_hours),
+  arrivedAt: row.apt_arrived_at ?? null,
+  walkIn: Boolean(row.apt_walk_in),
+  urgent: Boolean(row.apt_urgent),
   originClrId: row.clr_id_origin,
   attentionClrId: row.clr_id_attention,
   updatedAt: row.apt_update_at,
-  allowedActions: allowedActions(row, now),
+  allowedActions: allowedActions(row, now, timezone),
 });
 
 const clinicTimezone = async (client, ctx) =>
@@ -125,8 +146,9 @@ const assertVet = async (tx, vetId, ctx) => {
 
 /**
  * Horario válido y libre: rango del mismo día de la clínica, no en el pasado, y sin cruce con otra cita
- * activa del veterinario (DOM-06). Quien llama bloqueó al veterinario: la consulta de cruces ve lo
- * confirmado por los demás. `exceptId` es la propia cita al reprogramar.
+ * agendada activa del veterinario (DOM-06; una en sala cuenta). Las llegadas sin cita no bloquean
+ * (ADR-0022, decisión 3), y ellas nunca pasan por aquí. Quien llama bloqueó al veterinario: la consulta
+ * de cruces ve lo confirmado por los demás. `exceptId` es la propia cita al reprogramar.
  */
 const assertSlot = async (tx, { vetId, start, end, exceptId = null }, ctx) => {
   const timezone = await clinicTimezone(tx, ctx);
@@ -138,6 +160,7 @@ const assertSlot = async (tx, { vetId, start, end, exceptId = null }, ctx) => {
       cli_id: ctx.cliId,
       use_id_vet: vetId,
       apt_state: { in: ACTIVE_STATES },
+      apt_walk_in: false,
       apt_start: { lt: end },
       apt_end: { gt: start },
       ...(exceptId ? { apt_id: { not: exceptId } } : {}),
@@ -154,9 +177,9 @@ const assertSlot = async (tx, { vetId, start, end, exceptId = null }, ctx) => {
 /** Nota del historial de una cita agendada o reprogramada fuera de horario (ADR-0019, decisión 6). */
 export const OUTSIDE_HOURS_NOTE = "Fuera de horario (urgencia)";
 
-const writeHistory = (tx, aptId, name, fromState, ctx, { reason = null, historyIdempotency = {}, note = null } = {}) =>
+const writeHistory = (tx, aptId, name, fromState, ctx, { reason = null, historyIdempotency = {}, note = null, to = null } = {}) =>
   tx.tbl_appointment_history.create({
-    data: { aph_id: newId(), apt_id: aptId, ...historyRow(name, fromState, ctx, reason), ...(note ? { aph_reason: note } : {}), ...historyIdempotency },
+    data: { aph_id: newId(), apt_id: aptId, ...historyRow(name, fromState, ctx, reason, { to }), ...(note ? { aph_reason: note } : {}), ...historyIdempotency },
   });
 
 const audit = (tx, aptId, name, ctx, changes) =>
@@ -309,7 +332,12 @@ const historyTarget = (message) => ({
 });
 
 /** Por qué deja de salir el aviso pendiente de la cita (ADR-0018, decisión 2). */
-const REMINDER_CANCEL_REASONS = Object.freeze({ cancel: "La cita se canceló.", noShow: "El propietario no asistió.", attend: "La cita ya se atendió." });
+const REMINDER_CANCEL_REASONS = Object.freeze({
+  cancel: "La cita se canceló.",
+  noShow: "El propietario no asistió.",
+  attend: "La cita ya se atendió.",
+  checkIn: "La mascota ya llegó a la clínica.",
+});
 
 /** Confirmar, inasistencia y cancelar: solo cambian el estado, con historial y bitácora. */
 const simpleTransition = (name, message) => ({ aptId, reason = null, ctx, idempotencyKey }) =>
@@ -344,6 +372,171 @@ const simpleTransition = (name, message) => ({ aptId, reason = null, ctx, idempo
 export const confirmAppointment = simpleTransition("confirm", "Cita confirmada.");
 export const markNoShowAppointment = simpleTransition("noShow", "Inasistencia registrada.");
 export const cancelAppointment = simpleTransition("cancel", "Cita cancelada.");
+
+// ---------------------------------------------------------------------------------------------
+// Sala de espera (ADR-0022): llegó, deshacer, urgente y llegó sin cita.
+// ---------------------------------------------------------------------------------------------
+
+const NOT_TODAY = Object.freeze({
+  checkIn: "La llegada se marca el día de la cita.",
+  undoCheckIn: "La llegada solo se deshace el mismo día.",
+});
+const URGENT_NOTE = "Urgente";
+
+/** Transición de la sala bajo el bloqueo de la CITA, con historial (y su clave de idempotencia) y bitácora. */
+const roomTransition = ({ name, message, aptId, ctx, idempotencyKey, payload, apply }) =>
+  runIdempotent({
+    target: historyTarget(message),
+    key: idempotencyKey,
+    ownerId: ctx.useId,
+    payload: { aptId, action: name, ...payload },
+    execute: (historyIdempotency) =>
+      withLockedTransaction({ CITA: aptId }, async (tx) => {
+        const before = await findLockedAppointment(tx, aptId, ctx);
+        const rule = assertTransition(name, before.apt_state);
+        if (rule.sameDay && !isClinicToday(before.apt_start, await clinicTimezone(tx, ctx))) throw httpError(409, NOT_TODAY[name]);
+        const result = await apply(tx, before);
+        if (!result) return { message: "No había cambios." };
+        await tx.tbl_appointments.update({ where: { apt_id: aptId }, data: { ...result.data, apt_update_by: ctx.useId } });
+        await writeHistory(tx, aptId, name, before.apt_state, ctx, { historyIdempotency, note: result.note ?? null, to: result.data.apt_state ?? null });
+        await audit(tx, aptId, name, ctx, result.changes);
+        return { message };
+      }),
+  });
+
+/**
+ * Llegó (ADR-0022, decisión 1): agendada o confirmada → en sala, solo el día de la cita, con la hora de
+ * llegada; opcionalmente urgente. Cancela el aviso pendiente de la cita (decisión 7). Una segunda
+ * llegada responde 409 "La cita ya está en sala.".
+ */
+export const checkInAppointment = ({ aptId, urgent = false, ctx, idempotencyKey }) =>
+  roomTransition({
+    name: "checkIn",
+    message: "Llegada registrada.",
+    aptId,
+    ctx,
+    idempotencyKey,
+    payload: { urgent: Boolean(urgent) },
+    apply: async (tx, before) => {
+      const arrivedAt = new Date();
+      await cancelAppointmentReminders(tx, aptId, REMINDER_CANCEL_REASONS.checkIn, ctx);
+      return {
+        data: { apt_state: APPOINTMENT_STATES.ARRIVED, apt_arrived_at: arrivedAt, apt_urgent: Boolean(urgent) },
+        note: urgent ? URGENT_NOTE : null,
+        changes: [
+          { field: "apt_state", oldValue: before.apt_state, newValue: APPOINTMENT_STATES.ARRIVED },
+          { field: "apt_arrived_at", oldValue: null, newValue: arrivedAt.toISOString() },
+          ...(urgent ? [{ field: "apt_urgent", oldValue: "0", newValue: "1" }] : []),
+        ],
+      };
+    },
+  });
+
+/**
+ * Deshacer la llegada: en sala → el estado de antes de su último CHECK_IN, el mismo día, borrando la hora
+ * de llegada y la marca de urgente. Una llegada sin cita no se deshace: se cancela.
+ */
+export const undoCheckInAppointment = ({ aptId, ctx, idempotencyKey }) =>
+  roomTransition({
+    name: "undoCheckIn",
+    message: "Llegada deshecha.",
+    aptId,
+    ctx,
+    idempotencyKey,
+    payload: {},
+    apply: async (tx, before) => {
+      if (before.apt_walk_in) throw httpError(409, "Una llegada sin cita no se deshace: cancélala con su motivo.");
+      const history = await tx.tbl_appointment_history.findMany({
+        where: { apt_id: aptId },
+        select: { aph_action: true, aph_state_from: true },
+        orderBy: [{ aph_create_at: "asc" }, { aph_id: "asc" }],
+      });
+      const previous = stateBeforeCheckIn(history);
+      return {
+        data: { apt_state: previous, apt_arrived_at: null, apt_urgent: false },
+        changes: [
+          { field: "apt_state", oldValue: before.apt_state, newValue: previous },
+          { field: "apt_arrived_at", oldValue: text(before.apt_arrived_at), newValue: null },
+          ...(before.apt_urgent ? [{ field: "apt_urgent", oldValue: "1", newValue: "0" }] : []),
+        ],
+      };
+    },
+  });
+
+/** Marca o quita "urgente" a una cita en sala (decisión 4): las urgentes van primero. */
+export const setUrgentAppointment = ({ aptId, urgent, ctx, idempotencyKey }) =>
+  roomTransition({
+    name: "urgent",
+    message: urgent ? "Marcada como urgente." : "Ya no es urgente.",
+    aptId,
+    ctx,
+    idempotencyKey,
+    payload: { urgent: Boolean(urgent) },
+    apply: async (_tx, before) => {
+      if (Boolean(before.apt_urgent) === Boolean(urgent)) return null;
+      return {
+        data: { apt_urgent: Boolean(urgent) },
+        note: urgent ? "Marcada como urgente" : "Ya no es urgente",
+        changes: [{ field: "apt_urgent", oldValue: before.apt_urgent ? "1" : "0", newValue: urgent ? "1" : "0" }],
+      };
+    },
+  });
+
+const WALK_IN_IDEMPOTENCY = Object.freeze({ ...CREATE_IDEMPOTENCY, replay: (row) => ({ message: "Llegada sin cita registrada.", aptId: row.apt_id }) });
+const WALK_IN_NOTE = "Llegó sin cita";
+
+/**
+ * Llegó sin cita (decisión 3): crea una cita marcada (apt_walk_in), con inicio ahora, 30 minutos, ya en
+ * sala con la hora de llegada, opcionalmente urgente. No reserva un hueco: no valida el horario, los
+ * cruces ni "no en el pasado". Mascota viva y veterinario activo con tarjeta. Bloquea la MASCOTA.
+ */
+export const walkInAppointment = ({ petId, vetId, type, reason, urgent = false, ctx, idempotencyKey }) => {
+  const content = { petId, vetId, type, reason: clean(reason), urgent: Boolean(urgent) };
+  return runIdempotent({
+    target: WALK_IN_IDEMPOTENCY,
+    key: idempotencyKey,
+    ownerId: ctx.useId,
+    payload: content,
+    execute: (idempotencyData) =>
+      withLockedTransaction({ MASCOTA: petId }, async (tx) => {
+        await assertPetCanBook(tx, petId, ctx);
+        await assertVet(tx, vetId, ctx);
+        const now = new Date();
+        now.setMilliseconds(0);
+        const aptId = newId();
+        const rule = assertTransition("walkIn", null);
+        const row = {
+          apt_id: aptId,
+          cli_id: ctx.cliId,
+          pet_id: petId,
+          use_id_vet: vetId,
+          apt_type: type,
+          apt_state: rule.to,
+          apt_start: now,
+          apt_end: defaultEnd(now),
+          apt_reason: content.reason,
+          apt_comments: null,
+          apt_arrived_at: now,
+          apt_walk_in: true,
+          apt_urgent: content.urgent,
+          sta_id: ACTIVE_STATUS,
+          ...idempotencyData,
+          apt_create_by: ctx.useId,
+          apt_update_by: ctx.useId,
+        };
+        await tx.tbl_appointments.create({ data: row });
+        await writeHistory(tx, aptId, "walkIn", null, ctx, { note: content.urgent ? `${WALK_IN_NOTE} · ${URGENT_NOTE.toLowerCase()}` : WALK_IN_NOTE });
+        await audit(tx, aptId, "walkIn", ctx, [
+          { field: "pet_id", oldValue: null, newValue: petId },
+          ...changesBetween(null, row, [...SLOT_COLUMNS, ...CONTENT_COLUMNS]),
+          { field: "apt_state", oldValue: null, newValue: rule.to },
+          { field: "apt_walk_in", oldValue: null, newValue: "1" },
+          ...(content.urgent ? [{ field: "apt_urgent", oldValue: null, newValue: "1" }] : []),
+        ]);
+        return { message: "Llegada sin cita registrada.", aptId };
+      }),
+  });
+};
 
 /**
  * Atiende una cita (ADR-0013, nivel 4): en la misma transacción crea el registro clínico ligado
@@ -443,7 +636,8 @@ export const getAppointments = async ({ from, to, vetId, petId, states }, ctx) =
     take: 1000,
   });
   const now = new Date();
-  return rows.map((row) => toDto(row, now));
+  const timezone = await clinicTimezone(prisma, ctx);
+  return rows.map((row) => toDto(row, now, timezone));
 };
 
 /** Próximas citas activas de una mascota, para su ficha. */
@@ -455,7 +649,8 @@ export const getPetUpcomingAppointments = async (petId, ctx) => {
     take: 20,
   });
   const now = new Date();
-  return rows.map((row) => toDto(row, now));
+  const timezone = await clinicTimezone(prisma, ctx);
+  return rows.map((row) => toDto(row, now, timezone));
 };
 
 /** Detalle con su historial (quién, cuándo, de qué estado a cuál, por qué). */
@@ -467,8 +662,9 @@ export const getAppointment = async (aptId, ctx) => {
     select: { aph_id: true, aph_action: true, aph_state_from: true, aph_state_to: true, aph_reason: true, aph_create_at: true, created_by_user: USER_NAME_SELECT },
     orderBy: [{ aph_create_at: "asc" }, { aph_id: "asc" }],
   });
+  const timezone = await clinicTimezone(prisma, ctx);
   return {
-    ...toDto(row),
+    ...toDto(row, new Date(), timezone),
     history: history.map((entry) => ({
       aphId: entry.aph_id,
       action: entry.aph_action,
@@ -481,3 +677,66 @@ export const getAppointment = async (aptId, ctx) => {
   };
 };
 
+
+const ROOM_SELECT = Object.freeze({
+  ...APPOINTMENT_SELECT,
+  attention_record: { select: { clr_state: true, clr_type: true, clr_attended_at: true } },
+});
+const ROOM_STATES = Object.freeze([...ACTIVE_STATES, APPOINTMENT_STATES.ATTENDED]);
+const CHARGING_SALE_STATES = Object.freeze(["OPEN", "PAID"]);
+
+/** Atenciones de la lista que ya están en una venta abierta o pagada (para no ofrecer "Cobrar" otra vez). */
+const recordsWithSale = async (clrIds) => {
+  if (clrIds.length === 0) return new Set();
+  const lines = await prisma.tbl_sale_lines.findMany({
+    where: { clr_id: { in: clrIds }, tbl_sales: { sal_state: { in: CHARGING_SALE_STATES } } },
+    select: { clr_id: true },
+  });
+  return new Set(lines.map((line) => line.clr_id));
+};
+
+/**
+ * Sala de espera del día de la clínica, en su zona (ADR-0022, decisión 5), filtrable por veterinario: por
+ * llegar (agendadas y confirmadas, por hora), en sala (con los minutos de espera; urgentes primero y luego
+ * por llegada), en atención (atendidas con el registro abierto) y atendidos hoy (registro cerrado, con
+ * la marca de si ya tienen venta). También cuántos esperan y la espera más larga, para el inicio.
+ */
+export const listWaitingRoom = async ({ vetId } = {}, ctx) => {
+  const timezone = await clinicTimezone(prisma, ctx);
+  const now = new Date();
+  const today = todayInTimezone(timezone, now);
+  const rows = await prisma.tbl_appointments.findMany({
+    where: {
+      cli_id: ctx.cliId,
+      apt_state: { in: ROOM_STATES },
+      apt_start: { gte: zonedToUtc(today, 0, timezone), lt: zonedToUtc(addDaysToDateOnly(today, 1), 0, timezone) },
+      ...(vetId ? { use_id_vet: vetId } : {}),
+    },
+    select: ROOM_SELECT,
+    orderBy: [{ apt_start: "asc" }, { apt_id: "asc" }],
+    take: 1000,
+  });
+  const charged = await recordsWithSale(rows.filter((row) => row.attention_record?.clr_state === "CLOSED").map((row) => row.clr_id_attention));
+  const columns = Object.fromEntries(Object.values(WAITING_ROOM_COLUMNS).map((column) => [column, []]));
+  for (const row of rows) {
+    const record = row.attention_record ?? null;
+    const column = waitingRoomColumn(row.apt_state, record?.clr_state ?? null);
+    if (!column) continue;
+    columns[column].push({
+      ...toDto(row, now, timezone),
+      waitingMinutes: column === WAITING_ROOM_COLUMNS.WAITING ? waitingMinutes(row.apt_arrived_at, now) : null,
+      recordState: record?.clr_state ?? null,
+      recordType: record?.clr_type ?? null,
+      attentionStartedAt: record?.clr_attended_at ?? null,
+      hasSale: row.clr_id_attention ? charged.has(row.clr_id_attention) : false,
+    });
+  }
+  columns.waiting.sort(compareWaiting);
+  columns.inAttention.sort((a, b) => new Date(a.attentionStartedAt).getTime() - new Date(b.attentionStartedAt).getTime());
+  return {
+    date: today,
+    ...columns,
+    waitingCount: columns.waiting.length,
+    longestWaitMinutes: columns.waiting.reduce((longest, item) => Math.max(longest, item.waitingMinutes), 0),
+  };
+};

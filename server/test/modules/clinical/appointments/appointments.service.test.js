@@ -117,7 +117,8 @@ describe("appointments.service (ADR-0013)", () => {
       message: "El veterinario ya tiene una cita de 10:00 a 10:30 con Luna.",
     });
     const where = prismaMock.tbl_appointments.findFirst.mock.calls[0][0].where;
-    expect(where).toMatchObject({ cli_id: CLINIC, use_id_vet: VET, apt_state: { in: ["SCHEDULED", "CONFIRMED"] } });
+    // DOM-06: una cita en sala cuenta; una llegada sin cita no bloquea (ADR-0022).
+    expect(where).toMatchObject({ cli_id: CLINIC, use_id_vet: VET, apt_state: { in: ["SCHEDULED", "CONFIRMED", "ARRIVED"] }, apt_walk_in: false });
     expect(prismaMock.tbl_appointments.create).not.toHaveBeenCalled();
   });
 

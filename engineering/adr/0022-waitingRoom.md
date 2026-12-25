@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Aceptado` el 2026-12-25: Juan aprobó los valores de "Decisiones tomadas con Juan" tal cual ("Aprobar así", 2026-12-25). Cambia la decisión 2 de [ADR-0013](0013-appointments.md) (estados de la cita): agrega el estado `ARRIVED` y las citas sin agendar ("llegó sin cita"). Se implementa en la fase 12, bloque C.
+`Aceptado` el 2026-12-25: Juan aprobó los valores de "Decisiones tomadas con Juan" tal cual ("Aprobar así", 2026-12-25). Cambia la decisión 2 de [ADR-0013](0013-appointments.md) (estados de la cita): agrega el estado `ARRIVED` y las citas sin agendar ("llegó sin cita"). Implementado el 2026-12-25 en la fase 12, bloque C (ver "Cambios").
 
 ## Fecha
 
@@ -225,6 +225,7 @@ Fase 12, bloque C, en [`docs/plan-v1.md`](../../docs/plan-v1.md).
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
+| 2026-12-25 | Alta: estado "En sala", llegó, deshacer, urgente, llegada sin cita, pantalla Sala de espera y tarjeta del inicio (fase 12, bloque C) | [`0022-waitingRoom/2026-12-25-alta/`](0022-waitingRoom/2026-12-25-alta/01-implementacion.md) | Terminado |
 
 ## ADR relacionados
 

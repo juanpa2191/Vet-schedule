@@ -23,7 +23,7 @@ No existe. **CONFIRMADO**: la plantilla trae un componente de calendario de even
 ## Decisión
 
 1. **Módulo `clinical/appointments`**, nivel 3 con operaciones de nivel 4. Tabla `tbl_appointments` (prefijo `apt`), raíz con `cli_id`: `pet_id`, `use_id_vet`, inicio y fin (UTC), tipo (`CONSULTATION`, `CONTROL`, `VACCINATION`), estado, motivo, comentarios, motivo de cancelación, `clr_id_origin` (la consulta que la generó) y `clr_id_attention` (el registro que resultó al atenderla).
-2. **Estados:** `SCHEDULED`, `CONFIRMED`, `ATTENDED`, `NO_SHOW`, `CANCELLED`.
+2. **Estados:** `SCHEDULED`, `CONFIRMED`, `ATTENDED`, `NO_SHOW`, `CANCELLED`. *Cambiada por [ADR-0022](0022-waitingRoom.md) (2026-12-25): estado `ARRIVED` ("En sala") con llegó y deshacer, atender y cancelar también desde `ARRIVED`, la inasistencia no; y las llegadas sin cita (`apt_walk_in`), que nacen en sala y no cuentan para los cruces ni el horario.*
 
    | Acción | Desde | Hacia | Guardas (bajo bloqueo) |
    | --- | --- | --- | --- |

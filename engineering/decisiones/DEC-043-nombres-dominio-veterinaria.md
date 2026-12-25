@@ -82,7 +82,7 @@ Los módulos del dominio empiezan en 100 (`0002_seed_pages_permissions.sql`).
 | 240–249 | `clinical/vaccinations` |
 | 250–259 | `clinical/prescriptions` |
 | 260–269 | `clinical/dewormings` (en la página Mascotas, 210; ADR-0021) |
-| 300–309 | `clinical/appointments` (307: agendar fuera de horario, ADR-0019) |
+| 300–309 | `clinical/appointments` (307: agendar fuera de horario, ADR-0019; 308: registrar llegadas a la sala de espera y página 309 "Sala de espera", visible con el 300, ADR-0022) |
 | 310–319 | `clinical/reminders` (página 310) |
 | 320–329 | `clinical/schedules` (página 320) |
 | 400–409 | `inventory/products` (grupo de menú 400) |

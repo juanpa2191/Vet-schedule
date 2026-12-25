@@ -291,7 +291,7 @@ Juan pidió armarla ("Arma la fase 12", 2026-12-25) sobre la propuesta de lo que
 | 12.11 | `get_vaccination_card_pdf`: vacunas y desparasitaciones cerradas, sin anuladas, con "corregida el …" | Servidor |
 | 12.12 | Botón "Carnet en PDF" en la ficha; aislamiento; e2e que lo descarga | Cliente + tests |
 
-**Bloque C: sala de espera** ([ADR-0022](../engineering/adr/0022-waitingRoom.md)).
+**Bloque C: sala de espera** ([ADR-0022](../engineering/adr/0022-waitingRoom.md)) — terminado el 2026-12-25. Reporte en [`engineering/adr/0022-waitingRoom/2026-12-25-alta/`](../engineering/adr/0022-waitingRoom/2026-12-25-alta/01-implementacion.md).
 
 | # | Ficha | Capa |
 | --- | --- | --- |

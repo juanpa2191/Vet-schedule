@@ -37,3 +37,21 @@ export const cancelAppointmentController = handle(async (req, ctx) => ({
 export const attendAppointmentController = handle(async (req, ctx) => ({
   body: await service.attendAppointment({ aptId: req.body.aptId, vaccination: req.body.vaccination ?? null, deworming: req.body.deworming ?? null, ctx, idempotencyKey: key(req) }),
 }));
+
+// Sala de espera (ADR-0022).
+export const checkInAppointmentController = handle(async (req, ctx) => ({
+  body: await service.checkInAppointment({ aptId: req.body.aptId, urgent: req.body.urgent === true, ctx, idempotencyKey: key(req) }),
+}));
+
+export const undoCheckInAppointmentController = handle(async (req, ctx) => ({ body: await service.undoCheckInAppointment({ aptId: req.body.aptId, ctx, idempotencyKey: key(req) }) }));
+
+export const setUrgentAppointmentController = handle(async (req, ctx) => ({
+  body: await service.setUrgentAppointment({ aptId: req.body.aptId, urgent: req.body.urgent === true, ctx, idempotencyKey: key(req) }),
+}));
+
+export const walkInAppointmentController = handle(async (req, ctx) => {
+  const { petId, vetId, type, reason } = req.body;
+  return { status: 201, body: await service.walkInAppointment({ petId, vetId, type, reason, urgent: req.body.urgent === true, ctx, idempotencyKey: key(req) }) };
+});
+
+export const listWaitingRoomController = handle(async (req, ctx) => ({ body: await service.listWaitingRoom({ vetId: req.query.vetId || null }, ctx) }));

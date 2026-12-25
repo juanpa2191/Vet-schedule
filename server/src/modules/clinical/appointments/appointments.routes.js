@@ -1,4 +1,4 @@
-// Agenda (ADR-0013). Sin eliminar: una cita terminal queda como evidencia; un error se cancela.
+// Agenda (ADR-0013) y sala de espera (ADR-0022). Sin eliminar: una cita terminal queda como evidencia; un error se cancela.
 import express from "express";
 import { isNewRecord } from "../../../common/utils/validation.utils.js";
 import { verifyToken } from "../../../common/middlewares/authjwt.middleware.js";
@@ -8,21 +8,30 @@ import { PERMISSIONS } from "../../../common/constants/permissions.constants.js"
 import {
   attendAppointmentSchema,
   cancelAppointmentSchema,
+  checkInAppointmentSchema,
   getAppointmentSchema,
   getAppointmentsSchema,
   getPetUpcomingAppointmentsSchema,
+  listWaitingRoomSchema,
   saveAppointmentSchema,
+  setUrgentAppointmentSchema,
   transitionAppointmentSchema,
+  walkInAppointmentSchema,
 } from "./appointments.validation.js";
 import {
   attendAppointmentController,
   cancelAppointmentController,
+  checkInAppointmentController,
   confirmAppointmentController,
   getAppointmentController,
   getAppointmentsController,
   getPetUpcomingAppointmentsController,
+  listWaitingRoomController,
   markNoShowAppointmentController,
   saveAppointmentController,
+  setUrgentAppointmentController,
+  undoCheckInAppointmentController,
+  walkInAppointmentController,
 } from "./appointments.controller.js";
 
 const P = PERMISSIONS.clinical.appointments;
@@ -58,5 +67,13 @@ routes.put(
   validate,
   attendAppointmentController
 );
+
+// Sala de espera (ADR-0022): se ve con el permiso de la agenda; llegó, deshacer, urgente y llegó sin cita
+// con el de registrar llegadas (308).
+routes.get("/list_waiting_room", verifyToken, requirePermission(P.view), listWaitingRoomSchema, validate, listWaitingRoomController);
+routes.put("/check_in_appointment", verifyToken, requirePermission(P.checkIn), checkInAppointmentSchema, validate, checkInAppointmentController);
+routes.put("/undo_check_in_appointment", verifyToken, requirePermission(P.checkIn), transitionAppointmentSchema, validate, undoCheckInAppointmentController);
+routes.put("/set_urgent_appointment", verifyToken, requirePermission(P.checkIn), setUrgentAppointmentSchema, validate, setUrgentAppointmentController);
+routes.post("/walk_in_appointment", verifyToken, requirePermission(P.checkIn), walkInAppointmentSchema, validate, walkInAppointmentController);
 
 export default routes;

@@ -26,7 +26,7 @@ export const PERMISSIONS = Object.freeze({
     vaccinations: Object.freeze({ view: 240, create: 241, edit: 242, close: 243, correct: 244, printCard: 245 }),
     prescriptions: Object.freeze({ view: 250, create: 251, edit: 252, close: 253, correct: 254, print: 255 }),
     dewormings: Object.freeze({ view: 260, create: 261, edit: 262, close: 263, correct: 264 }),
-    appointments: Object.freeze({ view: 300, create: 301, edit: 302, confirm: 303, attend: 304, noShow: 305, cancel: 306, outsideHours: 307 }),
+    appointments: Object.freeze({ view: 300, create: 301, edit: 302, confirm: 303, attend: 304, noShow: 305, cancel: 306, outsideHours: 307, checkIn: 308 }),
     reminders: Object.freeze({ view: 310, resend: 311, settings: 312 }),
     schedules: Object.freeze({ view: 320, editClinic: 321, editVet: 322, editOwn: 323 }),
   }),

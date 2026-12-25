@@ -5,6 +5,7 @@ import CalendarMonth from '@mui/icons-material/CalendarMonth';
 import Category from '@mui/icons-material/Category';
 import Dashboard from '@mui/icons-material/Dashboard';
 import Domain from '@mui/icons-material/Domain';
+import EventSeat from '@mui/icons-material/EventSeat';
 import Folder from '@mui/icons-material/Folder';
 import Home from '@mui/icons-material/Home';
 import Inventory2 from '@mui/icons-material/Inventory2';
@@ -30,6 +31,7 @@ const MENU_ICONS = {
   Category,
   Dashboard,
   Domain,
+  EventSeat,
   Folder,
   Home,
   Inventory2,

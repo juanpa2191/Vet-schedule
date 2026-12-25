@@ -16,7 +16,10 @@ const appointments = vi.hoisted(() => ({
   markNoShowAppointmentAPI: vi.fn(),
   saveAppointmentAPI: vi.fn(),
   getAppointmentsAPI: vi.fn(),
-  getPetUpcomingAppointmentsAPI: vi.fn()
+  getPetUpcomingAppointmentsAPI: vi.fn(),
+  checkInAppointmentAPI: vi.fn(),
+  undoCheckInAppointmentAPI: vi.fn(),
+  setUrgentAppointmentAPI: vi.fn()
 }));
 const records = vi.hoisted(() => ({ getClinicalRecordAPI: vi.fn(), voidClinicalRecordAPI: vi.fn(), getVetsSelectAPI: vi.fn() }));
 const consultations = vi.hoisted(() => ({
@@ -143,5 +146,33 @@ describe('AppointmentDetailDialog (ADR-0013)', () => {
     expect([aptId, vaccination, key]).toEqual(['a-1', null, expect.any(String)]);
     expect(deworming).toMatchObject({ type: 'EXTERNAL', productOther: 'Bravecto', lotId: null, quantity: null, nextDate: '2027-01-23' });
     await waitFor(() => expect(dewormings.getDewormingAPI).toHaveBeenCalledWith('r-10'));
+  });
+
+  it('llegó: con el permiso de registrar llegadas marca la llegada; en sala muestra la hora y urgente (ADR-0022)', async () => {
+    permissions.allowed = new Set(['clinical.appointments.checkIn']);
+    appointments.getAppointmentAPI.mockReset();
+    appointments.getAppointmentAPI
+      .mockResolvedValueOnce({ data: { ...APPOINTMENT, allowedActions: ['edit', 'checkIn', 'attend', 'cancel'] } })
+      .mockResolvedValue({
+        data: { ...APPOINTMENT, state: 'ARRIVED', arrivedAt: '2026-12-24T14:58:00Z', urgent: true, allowedActions: ['edit', 'undoCheckIn', 'urgent', 'attend', 'cancel'] }
+      });
+    appointments.checkInAppointmentAPI.mockResolvedValue({ data: { message: 'Llegada registrada.' } });
+    const ref = createRef();
+    render(
+      <AppProviders>
+        <ConfirmProvider>
+          <AppointmentDetailDialog ref={ref} />
+        </ConfirmProvider>
+      </AppProviders>
+    );
+    act(() => ref.current.open('a-1'));
+    const detail = await screen.findByRole('dialog');
+    await userEvent.click(await within(detail).findByRole('button', { name: 'Llegó' }));
+    await waitFor(() => expect(appointments.checkInAppointmentAPI).toHaveBeenCalledWith('a-1', expect.any(String)));
+    expect(await within(detail).findByText('En sala')).toBeInTheDocument();
+    expect(within(detail).getByText('Urgente')).toBeInTheDocument();
+    expect(within(detail).getByText('Llegada')).toBeInTheDocument();
+    expect(within(detail).getByRole('button', { name: 'Deshacer llegada' })).toBeInTheDocument();
+    expect(within(detail).getByRole('button', { name: 'Quitar urgente' })).toBeInTheDocument();
   });
 });

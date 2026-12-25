@@ -788,7 +788,7 @@ model tbl_vaccinations {
 model tbl_appointment_history {
   aph_id               String           @id @db.Char(36)
   apt_id               String           @db.Char(36)
-  aph_action           String           @db.VarChar(12)
+  aph_action           String           @db.VarChar(15)
   aph_state_from       String?          @db.VarChar(10)
   aph_state_to         String           @db.VarChar(10)
   aph_reason           String?          @db.VarChar(300)
@@ -818,6 +818,9 @@ model tbl_appointments {
   apt_comments            String?                   @db.VarChar(1000)
   apt_cancel_reason       String?                   @db.VarChar(300)
   apt_outside_hours       Boolean                   @default(false)
+  apt_arrived_at          DateTime?                 @db.Timestamp(0)
+  apt_walk_in             Boolean                   @default(false)
+  apt_urgent              Boolean                   @default(false)
   clr_id_origin           String?                   @db.Char(36)
   clr_id_attention        String?                   @unique(map: "uq_appointments_attention") @db.Char(36)
   sta_id                  Int                       @default(1)
@@ -851,6 +854,7 @@ model tbl_appointments {
   @@index([sta_id], map: "tbl_appointments_sta_id")
   @@index([apt_update_by], map: "tbl_appointments_update_by")
   @@index([use_id_vet], map: "tbl_appointments_vet")
+  @@index([cli_id, apt_state, apt_start], map: "idx_appointments_clinic_state_start")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

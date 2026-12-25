@@ -191,6 +191,15 @@ export const seedClinicData = async (client, label) => {
     ),
     `cita de ${label}`
   );
+  // Sala de espera (ADR-0022): una llegada sin cita, en sala y urgente (no depende del horario ni del día).
+  const walkIn = created(
+    await client.post(
+      "/clinical/appointments/walk_in_appointment",
+      { petId: pet.petId, vetId: vet.useId, type: "CONSULTATION", reason: `Sin cita de ${label}`, urgent: true },
+      { idempotencyKey: key("walkIn") }
+    ),
+    `llegada sin cita de ${label}`
+  );
 
   // Horario (ADR-0019): un cierre de la clínica y una ausencia del veterinario, lejos de la cita.
   const closure = created(
@@ -332,6 +341,7 @@ export const seedClinicData = async (client, label) => {
     prescriptionId: prescription.clrId,
     prescriptionNumber: prescription.number,
     aptId: appointment.aptId,
+    walkInAptId: walkIn.aptId,
     cclId: closure.cclId,
     vabId: absence.vabId,
     prdId: product.prdId,
@@ -373,6 +383,7 @@ export const allIdsOf = (clinic) => [
       clinic.dewormingId,
       clinic.prescriptionId,
       clinic.aptId,
+      clinic.walkInAptId,
       clinic.cclId,
       clinic.vabId,
       clinic.prdId,

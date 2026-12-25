@@ -105,7 +105,8 @@ const LISTS = [
   },
   { name: "mis registros abiertos", call: (c) => c.get("/clinical/clinicalRecords/get_my_open_clinical_records"), own: ["consultationId", "prescriptionId"] },
   { name: "selector de veterinarios", call: (c) => c.get("/clinical/clinicalRecords/get_vets_select"), own: ["vetUseId", "adminUseId"] },
-  { name: "agenda", call: (c) => c.get("/clinical/appointments/get_appointments", agendaRange()), own: ["aptId"] },
+  { name: "agenda", call: (c) => c.get("/clinical/appointments/get_appointments", agendaRange()), own: ["aptId", "walkInAptId"] },
+  { name: "sala de espera", call: (c) => c.get("/clinical/appointments/list_waiting_room"), own: ["walkInAptId"] },
   { name: "horario de la clínica", call: (c) => c.get("/clinical/schedules/get_clinic_hours"), own: [] },
   { name: "cierres de la clínica", call: (c) => c.get("/clinical/schedules/list_closures"), own: ["cclId"] },
   { name: "citas fuera de horario", call: (c) => c.get("/clinical/schedules/list_out_of_schedule"), own: [] },
@@ -146,6 +147,7 @@ const LISTS = [
   },
   { name: "mascotas filtradas por propietario", call: (c, X) => c.post("/clinical/pets/pagination_pets", { ownId: X.ownId }), own: ["petId"] },
   { name: "agenda filtrada por veterinario", call: (c, X) => c.get("/clinical/appointments/get_appointments", { ...agendaRange(), vetId: X.vetUseId }), own: ["aptId"] },
+  { name: "sala de espera filtrada por veterinario", call: (c, X) => c.get("/clinical/appointments/list_waiting_room", { vetId: X.vetUseId }), own: ["walkInAptId"] },
   { name: "horario y ausencias del veterinario", call: (c, X) => c.get("/clinical/schedules/get_vet_schedule", { vetId: X.vetUseId }), own: ["vetUseId", "vabId"] },
   {
     name: "horas libres del veterinario",
@@ -210,6 +212,7 @@ const DETAILS = [
   // La fórmula está abierta: a su clínica le responde 409 (solo se imprime cerrada); a la otra, 404.
   { name: "PDF de la fórmula", call: (c, X) => c.get("/clinical/prescriptions/get_prescription_pdf", { clrId: X.prescriptionId }), ownStatus: 409 },
   { name: "cita", call: (c, X) => c.get("/clinical/appointments/get_appointment", { aptId: X.aptId }) },
+  { name: "llegada sin cita", call: (c, X) => c.get("/clinical/appointments/get_appointment", { aptId: X.walkInAptId }) },
   { name: "horario del veterinario", call: (c, X) => c.get("/clinical/schedules/get_vet_schedule", { vetId: X.vetUseId }) },
   { name: "próxima dosis sugerida de una vacuna", call: (c, X) => c.get("/clinical/vaccinations/preview_next_dose", { vaccineId: X.vcnId }) },
   { name: "vacuna del catálogo", call: (c, X) => c.get("/admin/vaccines/get_vaccine", { vcnId: X.vcnId }) },
@@ -354,6 +357,12 @@ const MUTATIONS = [
   { name: "confirmar la cita", call: (c, own, t) => c.put("/clinical/appointments/confirm_appointment", { aptId: t.aptId }) },
   { name: "marcar inasistencia", call: (c, own, t) => c.put("/clinical/appointments/mark_no_show_appointment", { aptId: t.aptId }) },
   { name: "cancelar la cita", call: (c, own, t) => c.put("/clinical/appointments/cancel_appointment", { aptId: t.aptId, reason: "Cancelada desde otra clínica" }) },
+  // Sala de espera (ADR-0022).
+  { name: "marcar la llegada", call: (c, own, t) => c.put("/clinical/appointments/check_in_appointment", { aptId: t.aptId }) },
+  { name: "deshacer la llegada", call: (c, own, t) => c.put("/clinical/appointments/undo_check_in_appointment", { aptId: t.walkInAptId }) },
+  { name: "quitar la marca de urgente", call: (c, own, t) => c.put("/clinical/appointments/set_urgent_appointment", { aptId: t.walkInAptId, urgent: false }) },
+  { name: "cancelar la llegada sin cita (se fue)", call: (c, own, t) => c.put("/clinical/appointments/cancel_appointment", { aptId: t.walkInAptId, reason: "Se fue sin ser atendido" }) },
+  { name: "atender la llegada sin cita", call: (c, own, t) => c.put("/clinical/appointments/attend_appointment", { aptId: t.walkInAptId }) },
   { name: "atender la cita (consulta)", call: (c, own, t) => c.put("/clinical/appointments/attend_appointment", { aptId: t.aptId }) },
   {
     name: "atender la cita (vacunación)",
@@ -482,6 +491,16 @@ const CROSS_REFERENCES = [
         { idempotencyKey: true }
       );
     },
+  },
+  {
+    name: "llegada sin cita para una mascota de B",
+    call: (c, own, t) =>
+      c.post("/clinical/appointments/walk_in_appointment", { petId: t.petId, vetId: own.vetUseId, type: "CONSULTATION", reason: "Intrusa" }, { idempotencyKey: true }),
+  },
+  {
+    name: "llegada sin cita con un veterinario de B",
+    call: (c, own, t) =>
+      c.post("/clinical/appointments/walk_in_appointment", { petId: own.petId, vetId: t.vetUseId, type: "CONSULTATION", reason: "Intrusa" }, { idempotencyKey: true }),
   },
   {
     name: "salida de un producto de B",
