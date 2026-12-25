@@ -4,9 +4,13 @@ import { REFRESH_COOKIE } from "../services/session.service.js";
 
 const limited = (message) => (_req, res) => res.status(429).json({ success: false, message });
 
+// El tope es 1000 (DEC-011). API_RATE_LIMIT solo lo sube el recorrido del navegador (e2e/), que hace
+// todas sus peticiones desde una sola IP y en pocos minutos; en desarrollo y producción no se define.
+const apiLimit = () => Number.parseInt(process.env.API_RATE_LIMIT ?? "", 10) || 1000;
+
 export const apiRateLimit = rateLimit({
   windowMs: 5 * 60 * 1000,
-  limit: 1000,
+  limit: apiLimit,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   handler: limited("Demasiadas peticiones. Espera unos minutos."),

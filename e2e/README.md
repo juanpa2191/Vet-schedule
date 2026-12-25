@@ -56,3 +56,7 @@ dentro (`POST /api/auth/refresh` → 401). Por eso cada archivo abre la app una 
 usuario cerrando sesión sin recargar, y el intento con la clínica suspendida va por la API. Si se
 repite el recorrido varias veces seguidas, esperar 15 minutos o reiniciar el servidor (el límite
 vive en memoria). Anotado en `engineering/debt/TECHNICAL_DEBT.md`.
+
+Límite general de `/api` (1000 peticiones cada 5 minutos por IP, DEC-011): el recorrido completo
+lo supera, así que el workflow lo sube con `API_RATE_LIMIT=5000`. Para correrlo en local, definir
+esa misma variable al arrancar el servidor. En desarrollo y producción no se define.

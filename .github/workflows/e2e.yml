@@ -51,6 +51,8 @@ jobs:
       SEED_ADMIN_PASSWORD: e2e-only-password-1
       SEED_PLATFORM_EMAIL: plataforma@e2e.local
       SEED_PLATFORM_PASSWORD: e2e-only-password-2
+      # Todo el recorrido sale de una IP en pocos minutos: sube solo aquí el tope general de /api (DEC-011).
+      API_RATE_LIMIT: '5000'
     steps:
       - uses: actions/checkout@v4
 
