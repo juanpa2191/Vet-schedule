@@ -45,7 +45,7 @@ Cada una bloquea la fase indicada. Hay una recomendación para cada una.
 12. **Caja y facturación (ADR-0017):** ~~aprobar los 15 valores por defecto~~ Juan los aprobó tal cual el 2026-12-23 ("Aprobar así"). Falta elegir el proveedor tecnológico de factura electrónica y el modelo comercial (quién contrata y paga el proveedor). El proveedor no bloquea la fase: se construye con un proveedor simulado; sí bloquea la ficha 10.25 y salir a producción con factura electrónica.
 13. **Fase 11:** ~~aprobar los valores por defecto~~ Juan los aprobó el 2026-12-25 ("lo apruebo asi") con un cambio: toda clínica pone su horario laboral y la agenda tiene en cuenta los festivos colombianos (ADR-0019, decisiones 3 y 7). Aprobados: [ADR-0018](../engineering/adr/0018-reminders.md) (recordatorios), [ADR-0019](../engineering/adr/0019-schedules.md) (horario de atención y disponibilidad) y de las propuestas de [historial legible](../engineering/adr/0009-clinicalRecords/2026-12-24-historial-legible/propuesta.md) y de [carga desde Excel](../engineering/adr/0016-inventory/2026-12-24-carga-excel/propuesta.md), con la dependencia `exceljs`. Sigue abierto en los recordatorios: el canal (correo, WhatsApp o los dos), el proveedor y quién paga y a nombre de quién envía (preguntas A, B y C de ADR-0018). No bloquean la fase: se construye con un canal simulado; sí bloquean la ficha 11.27 y salir a producción con recordatorios.
 
-14. **Fase 12:** ~~aprobar los valores por defecto~~ Juan los aprobó tal cual el 2026-12-25 ("Aprobar así"), con `multer` y los archivos en el disco del servidor (preguntas A y B). Aprobados: [ADR-0020](../engineering/adr/0020-attachments.md) (adjuntos y foto de la mascota), [ADR-0021](../engineering/adr/0021-dewormings.md) (desparasitación), [ADR-0022](../engineering/adr/0022-waitingRoom.md) (sala de espera) y de la propuesta del [carnet en PDF](../engineering/adr/0011-vaccinations/2026-12-25-carnet-pdf/propuesta.md). Además, tres preguntas de ADR-0020: Sigue abierta la pregunta **C** de ADR-0020: cobrar o limitar el espacio por clínica al vender la app (la fase solo lo mide); no bloquea la fase.
+14. **Fase 12:** ~~aprobar los valores por defecto~~ Juan los aprobó tal cual el 2026-12-25 ("Aprobar así"), con `multer` y los archivos en el disco del servidor (preguntas A y B). Aprobados: [ADR-0020](../engineering/adr/0020-attachments.md) (adjuntos y foto de la mascota), [ADR-0021](../engineering/adr/0021-dewormings.md) (desparasitación), [ADR-0022](../engineering/adr/0022-waitingRoom.md) (sala de espera) y de la propuesta del [carnet en PDF](../engineering/adr/0011-vaccinations/2026-12-25-carnet-pdf/propuesta.md). Además, tres preguntas de ADR-0020: Sigue abierta la pregunta **C** de ADR-0020: cobrar o limitar el espacio por clínica al vender la app (la fase solo lo mide); no bloquea la fase. La fase 12 quedó terminada el 2026-12-25.
 
 ## 4. Fases
 
@@ -265,7 +265,7 @@ Sale de la revisión de faltantes por módulo del 2026-12-24: lo primero de cada
 
 Orden: A → B → C → D. 11.27 entra cuando Juan elija canal y proveedor; hasta entonces todo corre con el simulado. Las fichas de aislamiento crecen con cada ficha del servidor de su bloque.
 
-### Fase 12: desparasitación, carnet en PDF, sala de espera y adjuntos (ADR-0020, ADR-0021, ADR-0022 y un cambio) — aprobada el 2026-12-25
+### Fase 12: desparasitación, carnet en PDF, sala de espera y adjuntos (ADR-0020, ADR-0021, ADR-0022 y un cambio) — terminada el 2026-12-25
 
 Juan pidió armarla ("Arma la fase 12", 2026-12-25) sobre la propuesta de lo que una clínica usa todos los días. Juan la aprobó tal cual el 2026-12-25 ("Aprobar así", decisión 14). Cuatro bloques en este orden; cada bloque termina con lint, tests, aislamiento y e2e en verde. El carnet va después de la desparasitación porque la incluye; la foto de la mascota llega al carnet y a la sala en el bloque D.
 
@@ -302,7 +302,7 @@ Juan pidió armarla ("Arma la fase 12", 2026-12-25) sobre la propuesta de lo que
 | 12.17 | Pantalla Sala de espera (cuatro columnas, pestañas en el celular, cada 30 segundos); botón "Llegó" en la cita; tarjeta en el inicio | Cliente |
 | 12.18 | Aislamiento de las acciones nuevas; recorrido e2e de la sala | Tests + CI |
 
-**Bloque D: adjuntos y foto de la mascota** ([ADR-0020](../engineering/adr/0020-attachments.md)).
+**Bloque D: adjuntos y foto de la mascota** ([ADR-0020](../engineering/adr/0020-attachments.md)) — terminado el 2026-12-25. Reporte en [`engineering/adr/0020-attachments/2026-12-25-alta/`](../engineering/adr/0020-attachments/2026-12-25-alta/01-implementacion.md). Sigue abierta la pregunta C (cobrar o limitar el espacio por clínica).
 
 | # | Ficha | Capa |
 | --- | --- | --- |

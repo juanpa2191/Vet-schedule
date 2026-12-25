@@ -21,6 +21,7 @@ import StatusChip from 'ui-component/extended/StatusChip';
 import StatusTabs from 'ui-component/extended/StatusTabs';
 import { STATUS } from 'utils/constants';
 import { fDate } from 'utils/formatDate';
+import { fFileSize } from 'utils/formatNumber';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import ClinicDialog from './components/ClinicDialog';
 import TemporaryPasswordDialog from './components/TemporaryPasswordDialog';
@@ -40,6 +41,8 @@ const COLUMNS = [
   { field: 'taxId', headerName: 'NIT' },
   { field: 'city', headerName: 'Ciudad', sortable: true },
   { field: 'usersCount', headerName: 'Usuarios', align: 'right' },
+  // Espacio de los adjuntos, activos y anulados (ADR-0020, decisión 11): para decidir si se cobra o limita.
+  { field: 'storageBytes', headerName: 'Espacio usado', align: 'right', render: (row) => fFileSize(row.storageBytes ?? 0) },
   { field: 'createdAt', headerName: 'Alta', sortable: true, render: (row) => fDate(row.createdAt) || '—' },
   {
     field: 'status',

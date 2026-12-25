@@ -7,10 +7,10 @@ React 19 + Vite, MUI 7 con el diseño de Dandelion Pro ([DEC-038](../decisiones/
 Ya existen, y son la referencia ([`REUSE_CATALOG`](../REUSE_CATALOG.md) tiene cada uno con su uso; [DEC-041](../decisiones/DEC-041-biblioteca-componentes.md)):
 
 - **Página y listados:** `MainCard`, `SubCard`, `DataTable` (paginado y ordenado en el servidor, tarjetas bajo `md`), `TableActions` (por `tone`, menú ⋮ desde 3 acciones, `confirm`), `StatusChip`, `StatusTabs`, `LastModifiedCell`, `FilterButton` + `FilterPopper` (texto, lista y rango de fechas), `SearchInput`.
-- **Formularios** (`ui-component/forms/`): `TextInput`, `NumberField`, `MoneyField`, `PercentField`, `SearchSelect`, `CheckboxField`, `SwitchField`, `RadioGroupField`, `DateField`, `DateTimeField`, `DateRangeField`, `FormSection`, `EditableList`; `BaseDialog`; `GenericFormSection` (campos en un arreglo, lo usan usuarios y perfiles).
-- **Datos y estados** (`ui-component/display/`): `LabelValue`, `EmptyState`, `ErrorState`, `Spinner`, `StatCard`, `UserAvatar`; `Loadable`/`Loader`; `PermissionsTree`.
+- **Formularios** (`ui-component/forms/`): `TextInput`, `NumberField`, `MoneyField`, `PercentField`, `SearchSelect`, `CheckboxField`, `SwitchField`, `RadioGroupField`, `DateField`, `DateTimeField`, `DateRangeField`, `FormSection`, `EditableList`, `FileDropzone`; `BaseDialog`; `GenericFormSection` (campos en un arreglo, lo usan usuarios y perfiles).
+- **Datos y estados** (`ui-component/display/`): `LabelValue`, `EmptyState`, `ErrorState`, `Spinner`, `StatCard`, `UserAvatar`, `AttachmentGallery`; `Loadable`/`Loader`; `PermissionsTree`.
 - **Calendario y gráficos:** `EventCalendar`, `ChartCard`.
-- **Hooks:** `useAuth`, `useCanDo`, `useServerList`, `useListFilters`, `useConfirm`.
+- **Hooks:** `useAuth`, `useCanDo`, `useServerList`, `useListFilters`, `useConfirm`, `useAuthorizedFile` (archivos que solo se sirven con la sesión, ADR-0020).
 - Páginas de referencia: `views/security/profiles/ProfilePage.jsx` y `components/ProfileDialog.jsx`. Muestra de todos los componentes: `/dev/components` (solo con `npm run dev`).
 
 `MasterPage` + `createMasterApi` (catálogos) ya existen (ADR-0006); `exportOptions`, `navigation`, `header` y `renderCard` se agregan cuando un módulo los necesite. Se construyen cuando el primer módulo los necesite, como los describe este estándar: `SelectSocket`, `RouteDialog`, `SocketProvider`, `usePreview`. Mientras no existan, sus reglas aplican igual al código que las reemplace.

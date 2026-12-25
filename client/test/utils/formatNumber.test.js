@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fMoneyText, fNumber, fPercentText, fTerm } from 'utils/formatNumber';
+import { fMoneyText, fNumber, fPercentText, fTerm, fFileSize } from 'utils/formatNumber';
 
 describe('fMoneyText (DEC-024)', () => {
   it('formatea con miles, coma decimal y dos decimales', () => {
@@ -46,5 +46,23 @@ describe('fNumber y fTerm', () => {
     expect(fTerm(1, 'day')).toBe('1 día');
     expect(fTerm(180, 'day')).toBe('180 días');
     expect(fTerm(5, 'siglo')).toBe('');
+  });
+});
+
+describe('fFileSize', () => {
+  it('bytes, KB, MB y GB con un decimal y coma', () => {
+    expect(fFileSize(0)).toBe('0 B');
+    expect(fFileSize(512)).toBe('512 B');
+    expect(fFileSize(2048)).toBe('2 KB');
+    expect(fFileSize(1572864)).toBe('1,5 MB');
+    expect(fFileSize(10 * 1024 * 1024)).toBe('10 MB');
+    expect(fFileSize(3.25 * 1024 ** 3)).toBe('3,3 GB');
+  });
+
+  it('vacío o inválido → ""', () => {
+    expect(fFileSize(null)).toBe('');
+    expect(fFileSize('')).toBe('');
+    expect(fFileSize(-1)).toBe('');
+    expect(fFileSize('abc')).toBe('');
   });
 });

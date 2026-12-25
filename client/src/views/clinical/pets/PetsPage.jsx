@@ -1,5 +1,5 @@
 // Mascotas (ADR-0008): listado sobre MasterPage (DEC-021) con su diálogo propio y la ficha. Busca por
-// nombre, número de historia (#12), microchip o propietario.
+// nombre, número de historia (#12), microchip o propietario. Cada fila lleva la foto de la mascota (ADR-0020).
 import { useCallback, useRef } from 'react';
 import { Stack, Typography } from '@mui/material';
 import PetsIcon from '@mui/icons-material/Pets';
@@ -9,6 +9,7 @@ import { speciesApi } from 'api/requests/speciesApi';
 import MasterPage from 'ui-component/extended/MasterPage';
 import PetDialog from './components/PetDialog';
 import PetDetailDialog from './components/PetDetailDialog';
+import PetAvatar from './components/PetAvatar';
 import { ageLabel } from './petTerms';
 
 const speciesOptions = () => speciesApi.select().then(({ data }) => data);
@@ -20,13 +21,16 @@ const COLUMNS = [
     headerName: 'Nombre',
     sortable: true,
     render: (row) => (
-      <Stack>
-        <span>{row.name}</span>
-        {row.deceasedAt && (
-          <Typography variant="caption" color="text.secondary">
-            Fallecida
-          </Typography>
-        )}
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+        <PetAvatar petId={row.petId} photoAttId={row.photoAttId} name={row.name} size="small" />
+        <Stack>
+          <span>{row.name}</span>
+          {row.deceasedAt && (
+            <Typography variant="caption" color="text.secondary">
+              Fallecida
+            </Typography>
+          )}
+        </Stack>
       </Stack>
     )
   },

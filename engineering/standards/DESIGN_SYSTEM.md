@@ -101,7 +101,9 @@ Toda pantalla se diseña y se construye **primero para el teléfono** y después
 | Indicador del inicio | `StatCard` | Cifra ya formateada; la variación siempre con texto |
 | Agenda, citas, vencimientos | `EventCalendar` | En el teléfono abre en agenda (lista). Colores por clave de paleta |
 | Gráfico | `ChartCard` (`line` evolución, `bar` comparar, `donut` partes de un total con pocas categorías) | Sin datos explica por qué |
-| Persona | `UserAvatar` | Iniciales, color fijo por nombre |
+| Persona | `UserAvatar` | Iniciales, color fijo por nombre; con `src`, la foto (la de la mascota, ADR-0020) |
+| Subir un archivo | `FileDropzone` (+ `resizeImage` para fotos) | Un archivo a la vez, arrastrar o elegir (cámara en el celular); el tipo y el tamaño se avisan con el mensaje del servidor |
+| Fotos y documentos de un registro | `AttachmentGallery` | Miniaturas cargadas al verse, visor, PDF en pestaña nueva; anular con motivo, nunca borrar |
 | Colección dentro de un registro | Tabla + modal, o `EditableList` para filas cortas (hasta ~5 campos por fila) | En memoria, se guarda con el padre. **El botón "Agregar …" va en el encabezado de su sección, a la derecha** (`FormSection` con `onAdd`; `EditableList` ya lo trae); sin permiso, no aparece. En el teléfono, una tarjeta por fila |
 | Confirmar | `ConfirmDialog` | Toda acción destructiva o irreversible. El texto nombra el registro: `¿Eliminar "X"?` |
 | Avisos | `ToastService` (`showSuccess`, `showError`) | Toda escritura avisa el resultado. Los errores muestran el mensaje del servidor |

@@ -72,3 +72,25 @@ export const fTerm = (value, unit) => {
   const amount = fNumber(value);
   return `${amount} ${String(value) === '1' ? names[0] : names[1]}`;
 };
+
+const SIZE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
+
+/**
+ * Tamaño de un archivo o de un espacio usado, en bytes → "820 KB", "1,5 MB" (base 1024, un decimal
+ * sin ",0"). No es dinero: pasa por Number. Vacío o inválido → "".
+ */
+export const fFileSize = (bytes) => {
+  if (bytes === null || bytes === undefined || bytes === '') return '';
+  const value = Number(bytes);
+  if (!Number.isFinite(value) || value < 0) return '';
+  let unit = 0;
+  let amount = value;
+  while (amount >= 1024 && unit < SIZE_UNITS.length - 1) {
+    amount /= 1024;
+    unit += 1;
+  }
+  if (unit === 0) return `${fNumber(Math.round(amount))} B`;
+  const rounded = Math.round(amount * 10) / 10;
+  const text = rounded.toFixed(1).replace(/\.0$/, '').replace('.', DECIMAL);
+  return `${text} ${SIZE_UNITS[unit]}`;
+};

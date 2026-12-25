@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Aceptado` el 2026-12-25: Juan aprobó los valores de "Decisiones tomadas con Juan" tal cual ("Aprobar así", 2026-12-25), con la dependencia `multer` y los archivos en el disco del servidor (preguntas A y B). La pregunta C (cobrar o limitar el espacio por clínica) sigue abierta y no bloquea la fase. Se implementa en la fase 12, bloque D.
+`Aceptado` el 2026-12-25: Juan aprobó los valores de "Decisiones tomadas con Juan" tal cual ("Aprobar así", 2026-12-25), con la dependencia `multer` y los archivos en el disco del servidor (preguntas A y B). La pregunta C (cobrar o limitar el espacio por clínica) sigue abierta y no bloquea la fase. Implementado en la fase 12, bloque D, el 2026-12-25 (servidor, cliente y e2e).
 
 ## Fecha
 
@@ -240,7 +240,7 @@ Fase 12, bloque D, en [`docs/plan-v1.md`](../../docs/plan-v1.md).
 
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
-| 2026-12-25 | Alta: adjuntos, foto de la mascota, limpieza y espacio por clínica (fase 12, bloque D) | [`2026-12-25-alta/`](0020-attachments/2026-12-25-alta/01-implementacion.md) | Servidor implementado; cliente y e2e pendientes |
+| 2026-12-25 | Alta: adjuntos, foto de la mascota, limpieza y espacio por clínica (fase 12, bloque D) | [`2026-12-25-alta/`](0020-attachments/2026-12-25-alta/01-implementacion.md) | Terminado |
 
 ## ADR relacionados
 

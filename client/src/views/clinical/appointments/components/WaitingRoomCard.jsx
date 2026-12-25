@@ -1,10 +1,10 @@
-// Tarjeta de una cita en la sala de espera (ADR-0022, decisión 5): la mascota (con su inicial hasta que
-// llegue la foto, ADR-0020), el propietario, el veterinario, el tipo y el motivo; la hora según la columna
+// Tarjeta de una cita en la sala de espera (ADR-0022, decisión 5): la mascota (con su foto, ADR-0020, o su
+// inicial si no tiene), el propietario, el veterinario, el tipo y el motivo; la hora según la columna
 // (cita, llegada y espera, desde cuándo en atención) y las marcas de urgente y sin cita. Las acciones las
 // decide la página con los permisos y las que el servidor permite.
 import PropTypes from 'prop-types';
 import { Box, Button, Chip, Link, Paper, Stack, Typography } from '@mui/material';
-import UserAvatar from 'ui-component/display/UserAvatar';
+import PetAvatar from 'views/clinical/pets/components/PetAvatar';
 import { STATE_LABELS, timeOf, TYPE_LABELS, URGENT_LABEL, WALK_IN_LABEL, waitText } from '../appointmentTerms';
 
 const timeLine = (apt, column) => {
@@ -19,7 +19,7 @@ export default function WaitingRoomCard({ apt, column, actions = [], onOpen }) {
   return (
     <Paper component="article" aria-label={apt.petName} variant="outlined" sx={{ p: 1.5, borderColor: urgent ? 'error.main' : undefined }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-        <UserAvatar name={apt.petName ?? ''} />
+        <PetAvatar petId={apt.petId} photoAttId={apt.petPhotoAttId ?? null} name={apt.petName ?? ''} />
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Link component="button" type="button" variant="subtitle1" underline="hover" onClick={onOpen} sx={{ textAlign: 'left', fontWeight: 600 }}>
             {apt.petName}

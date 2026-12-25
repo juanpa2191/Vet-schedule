@@ -63,4 +63,9 @@ describe('UserAvatar', () => {
     renderWithProviders(<UserAvatar name="María" lastname="Pérez" />);
     expect(screen.getByText('MP')).toBeInTheDocument();
   });
+
+  it('con src muestra la foto con el nombre como texto alternativo', () => {
+    renderWithProviders(<UserAvatar name="Lucas" src="blob:foto" />);
+    expect(screen.getByRole('img', { name: 'Lucas' })).toHaveAttribute('src', 'blob:foto');
+  });
 });

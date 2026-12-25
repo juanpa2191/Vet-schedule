@@ -11,7 +11,15 @@ export const STATE_LABELS = { OPEN: 'En elaboración', CLOSED: 'Cerrado', VOIDED
 
 export const STATE_COLORS = { OPEN: 'warning', CLOSED: 'success', VOIDED: 'default' };
 
-export const ACTION_LABELS = { CREATE: 'Creado', EDIT: 'Editado', CLOSE: 'Cerrado', CORRECT: 'Corregido', VOID: 'Anulado' };
+export const ACTION_LABELS = {
+  CREATE: 'Creado',
+  EDIT: 'Editado',
+  CLOSE: 'Cerrado',
+  CORRECT: 'Corregido',
+  VOID: 'Anulado',
+  ATTACH: 'Adjunto agregado',
+  DETACH: 'Adjunto anulado'
+};
 
 export const REASON_MIN = 10;
 export const REASON_MAX = 500;
@@ -24,6 +32,7 @@ const FIELD_LABELS = {
   pet_id: 'Mascota',
   use_id_vet: 'Veterinario responsable',
   motivo: 'Motivo del cambio',
+  adjunto: 'Adjunto',
   ...CONSULTATION_FIELD_LABELS,
   ...VACCINATION_FIELD_LABELS,
   ...DEWORMING_FIELD_LABELS,

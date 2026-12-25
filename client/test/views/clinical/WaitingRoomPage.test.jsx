@@ -16,7 +16,7 @@ const appointments = vi.hoisted(() => ({
   walkInAppointmentAPI: vi.fn(),
   cancelAppointmentAPI: vi.fn()
 }));
-const pets = vi.hoisted(() => ({ paginationPetsAPI: vi.fn() }));
+const pets = vi.hoisted(() => ({ paginationPetsAPI: vi.fn(), getPetPhotoAPI: vi.fn() }));
 const permissions = vi.hoisted(() => ({ allowed: new Set() }));
 const navigate = vi.hoisted(() => vi.fn());
 const detail = vi.hoisted(() => ({ open: vi.fn() }));

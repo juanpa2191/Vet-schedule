@@ -1,6 +1,7 @@
 // Ficha de la mascota (ADR-0008): datos, propietario, edad calculada por el servidor y la historia
 // clínica (ADR-0009) con sus registros nuevos (consulta, vacuna, desparasitación, fórmula), el carnet de
-// vacunas (ADR-0011) con su descarga en PDF, las desparasitaciones (ADR-0021) y las próximas citas (ADR-0013). Con permiso se registra, corrige o quita el fallecimiento.
+// vacunas (ADR-0011) con su descarga en PDF, las desparasitaciones (ADR-0021), las próximas citas (ADR-0013),
+// la foto y los archivos de la mascota (ADR-0020). Con permiso se registra, corrige o quita el fallecimiento.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -22,6 +23,8 @@ import DewormingDialog from 'views/clinical/dewormings/components/DewormingDialo
 import PrescriptionDialog from 'views/clinical/prescriptions/components/PrescriptionDialog';
 import UpcomingAppointments from 'views/clinical/appointments/components/UpcomingAppointments';
 import ReminderStatusList from 'views/clinical/reminders/components/ReminderStatusList';
+import AttachmentsSection from 'views/clinical/attachments/components/AttachmentsSection';
+import PetPhoto from './PetPhoto';
 import { fDateOnly } from 'utils/formatDate';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import { ageLabel, optionLabel, REPRODUCTIVE_OPTIONS, SEX_OPTIONS } from '../petTerms';
@@ -48,8 +51,8 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
   const reloadHistory = () => setHistoryKey((key) => key + 1);
   const methods = useForm({ defaultValues: { deceasedAt: null } });
 
-  const load = async (petId) => {
-    setLoading(true);
+  const load = async (petId, { quiet = false } = {}) => {
+    if (!quiet) setLoading(true);
     try {
       const { data } = await getPetAPI(petId);
       setPet(data);
@@ -126,6 +129,13 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
     >
       {pet && (
         <Stack spacing={2}>
+          <PetPhoto
+            pet={pet}
+            onSaved={() => {
+              load(pet.petId, { quiet: true });
+              onChanged.current?.();
+            }}
+          />
           {pet.deceasedAt && <Chip color="default" label={`Falleció el ${fDateOnly(pet.deceasedAt)}`} sx={{ alignSelf: 'flex-start' }} />}
           <Grid container spacing={2}>
             <Grid size={HALF}>
@@ -192,6 +202,7 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
           )}
           {canDo('clinical.vaccinations.view') && <VaccinationCard petId={pet.petId} reloadKey={historyKey} action={<VaccinationCardPdfButton pet={pet} />} />}
           {canDo('clinical.dewormings.view') && <DewormingCard petId={pet.petId} reloadKey={historyKey} />}
+          <AttachmentsSection petId={pet.petId} title="Archivos" reloadKey={historyKey} />
           {canDo('clinical.pets.deceased') && (
             <SubCard title="Fallecimiento">
               {editingDeath ? (

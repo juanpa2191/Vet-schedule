@@ -2,7 +2,8 @@
 // por qué y qué cambió en cada paso, y la anulación con motivo. Las acciones salen de `allowedActions`
 // del servidor cruzadas con los permisos (STATE_MACHINE). Cada tipo (consulta ADR-0010, vacunación
 // ADR-0011, desparasitación ADR-0021, fórmula ADR-0012) trae su contenido, su diálogo para editar y corregir, y su cierre; la
-// fórmula cerrada además se imprime en PDF.
+// fórmula cerrada además se imprime en PDF. Consulta, vacunación y desparasitación reciben adjuntos
+// (ADR-0020), también cerradas; un registro anulado no.
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { Alert, Button, Chip, Grid, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
@@ -35,6 +36,8 @@ import DewormingSummary from 'views/clinical/dewormings/components/DewormingSumm
 import PrescriptionDialog from 'views/clinical/prescriptions/components/PrescriptionDialog';
 import PrescriptionSummary from 'views/clinical/prescriptions/components/PrescriptionSummary';
 import { blobErrorMessage } from 'views/clinical/prescriptions/prescriptionTerms';
+import AttachmentsSection from 'views/clinical/attachments/components/AttachmentsSection';
+import { ATTACHABLE_RECORD_TYPES } from 'views/clinical/attachments/attachmentsTerms';
 import {
   ACTION_LABELS,
   changeSide,
@@ -121,8 +124,9 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
   const [controlVetId, controlStart] = useWatch({ control: controlForm.control, name: ['vetId', 'start'] });
 
   // Cada tipo trae la base y su contenido en una sola llamada.
-  const load = async (clrId, type) => {
-    setLoading(true);
+  // `quiet`: recarga sin el indicador de carga (después de un adjunto, solo cambia el historial).
+  const load = async (clrId, type, { quiet = false } = {}) => {
+    if (!quiet) setLoading(true);
     try {
       // Sin el tipo (por ejemplo, desde la agenda), la base dice cuál es y se pide su contenido.
       let { data } = SUBTYPES[type] ? await SUBTYPES[type].load(clrId) : await getClinicalRecordAPI(clrId);
@@ -293,6 +297,17 @@ const ClinicalRecordDialog = forwardRef(function ClinicalRecordDialog(_props, re
                 </Stack>
               )}
             </SubCard>
+          )}
+
+          {record.state !== 'VOIDED' && ATTACHABLE_RECORD_TYPES.includes(record.type) && (
+            <AttachmentsSection
+              petId={record.petId}
+              clrId={record.clrId}
+              onChanged={() => {
+                load(record.clrId, record.type, { quiet: true });
+                onChanged.current?.();
+              }}
+            />
           )}
 
           {scheduling && (
