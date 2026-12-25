@@ -25,6 +25,7 @@ Los adjuntos de la historia clínica y la foto de la mascota son fotos y PDF de 
 
 ## Qué implica
 
+- La CSP de la app (helmet, `server/app.js`) permite `img-src blob:`: el cliente muestra las fotos y los adjuntos con una URL `blob:` creada a partir de la respuesta con la sesión. No se abre ninguna otra fuente.
 - Un módulo nuevo que guarde archivos usa `fileStorage.service` y `upload.middleware`, arma la clave con `buildStorageKey` y escribe su fila después del archivo.
 - Un despliegue crea `FILES_DIR` con permisos solo para el usuario del servidor y la incluye en el respaldo.
 - Los tests usan una carpeta temporal (`FILES_DIR` en `test/helpers/setupEnv.js` y `test/isolation/setupEnv.js`).

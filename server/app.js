@@ -27,7 +27,9 @@ export const createApp = () => {
   // Detrás de un proxy (nginx), req.ip debe ser la IP del cliente para el rate limit y la bitácora.
   app.set("trust proxy", 1);
 
-  app.use(helmet());
+  // CSP por defecto de helmet, más `blob:` en img-src: las fotos y adjuntos se piden con la sesión y se
+  // muestran con una URL blob: (ADR-0020, decisión 10; DEC-049). Sin esto el navegador las bloquea.
+  app.use(helmet({ contentSecurityPolicy: { directives: { "img-src": ["'self'", "data:", "blob:"] } } }));
   app.use(httpLogger);
   app.use(cors(corsOptions));
   app.use(express.json({ limit: "1mb" }));
