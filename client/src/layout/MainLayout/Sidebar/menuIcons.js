@@ -24,6 +24,7 @@ import Settings from '@mui/icons-material/Settings';
 import Store from '@mui/icons-material/Store';
 import SwapVert from '@mui/icons-material/SwapVert';
 import Vaccines from '@mui/icons-material/Vaccines';
+import WhatsApp from '@mui/icons-material/WhatsApp';
 
 const MENU_ICONS = {
   Badge,
@@ -49,7 +50,8 @@ const MENU_ICONS = {
   Settings,
   Store,
   SwapVert,
-  Vaccines
+  Vaccines,
+  WhatsApp
 };
 
 export const menuIcon = (name) => MENU_ICONS[name] ?? Folder;

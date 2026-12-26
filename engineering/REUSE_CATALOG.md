@@ -186,6 +186,7 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `useConfirm` | `hooks/useConfirm.js` | Confirmación antes de una acción destructiva | `const confirm = useConfirm(); if (await confirm({ title, confirmText, tone })) …`; en tablas, mejor `confirm` de `TableActions` |
 | `useAuth` | `hooks/useAuth.js` | Usuario y sesión actuales | `const { user, logout } = useAuth()` |
 | `useAuthorizedFile` | `hooks/useAuthorizedFile.js` | Archivo que la API sirve solo con la sesión (adjuntos, foto de la mascota; [ADR-0020](adr/0020-attachments.md), decisión 10): lo pide como Blob y da una URL `blob:` que revoca al cambiar o desmontar; `enabled: false` espera (cargar al verse) | `const { url, loading, error } = useAuthorizedFile(attId, (id) => getAttachmentFileAPI(id), { enabled: seen })`; `fetchFile` devuelve la respuesta de la API |
+| `usePolling` | `hooks/usePolling.js` | Refresco periódico sin tiempo real ([ADR-0023](adr/0023-conversations.md), decisión 9): llama cada `intervalMs` con la pestaña a la vista, se detiene al ocultarla o al desmontar, y al volver llama enseguida y retoma. No hace la primera carga (la hace el efecto de la pantalla) | `useEffect(() => { load(); }, [load]); usePolling(load, 30_000)`; ver `views/clinical/conversations/ConversationsPage.jsx` |
 
 ### Componentes
 

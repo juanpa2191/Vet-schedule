@@ -1,6 +1,7 @@
 // Propietarios (ADR-0007): listado sobre MasterPage (DEC-021) con su diálogo propio (el alta pide la
 // autorización de datos) y la ficha con consentimientos y mascotas.
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Chip } from '@mui/material';
 import PeopleIcon from '@mui/icons-material/People';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -27,6 +28,15 @@ const FILTER_FIELDS = [{ key: 'search', label: 'Documento, nombre o móvil', typ
 
 export default function OwnersPage() {
   const detail = useRef(null);
+  const [params, setParams] = useSearchParams();
+
+  // Llegada desde un enlace (la bandeja de WhatsApp): `?ownId=` abre la ficha de ese propietario.
+  useEffect(() => {
+    const ownId = params.get('ownId');
+    if (!ownId) return;
+    detail.current?.open({ ownId });
+    setParams({}, { replace: true });
+  }, [params, setParams]);
   const extraActions = useCallback(
     (row, reload) => [
       {

@@ -18,6 +18,7 @@ import WeightCurve from 'views/clinical/consultations/components/WeightCurve';
 import VaccinationCard from 'views/clinical/vaccinations/components/VaccinationCard';
 import VaccinationDialog from 'views/clinical/vaccinations/components/VaccinationDialog';
 import VaccinationCardPdfButton from 'views/clinical/vaccinations/components/VaccinationCardPdfButton';
+import ConversationLinkButton from 'views/clinical/conversations/components/ConversationLinkButton';
 import DewormingCard from 'views/clinical/dewormings/components/DewormingCard';
 import DewormingDialog from 'views/clinical/dewormings/components/DewormingDialog';
 import PrescriptionDialog from 'views/clinical/prescriptions/components/PrescriptionDialog';
@@ -178,6 +179,7 @@ const PetDetailDialog = forwardRef(function PetDetailDialog(_props, ref) {
                 <LabelValue label="Móvil" value={pet.ownerMobile} />
               </Grid>
             </Grid>
+            <ConversationLinkButton petId={pet.petId} sx={{ mt: 1.5 }} />
           </SubCard>
           {canDo('clinical.appointments.view') && <UpcomingAppointments pet={pet} reloadKey={historyKey} onChanged={reloadHistory} />}
           {canDo('clinical.reminders.view') && <ReminderStatusList petId={pet.petId} reloadKey={historyKey} title="Recordatorios recientes" />}

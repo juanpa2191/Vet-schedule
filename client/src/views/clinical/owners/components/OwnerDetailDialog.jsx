@@ -14,6 +14,7 @@ import RadioGroupField from 'ui-component/forms/RadioGroupField';
 import SubCard from 'ui-component/cards/SubCard';
 import { fDateOnly, fDateTime } from 'utils/formatDate';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
+import ConversationLinkButton from 'views/clinical/conversations/components/ConversationLinkButton';
 import { CONSENT_METHOD_OPTIONS, consentSummary, DOCUMENT_TYPE_OPTIONS, methodLabel } from '../ownerTerms';
 
 const HALF = { xs: 12, sm: 6 };
@@ -152,6 +153,7 @@ const OwnerDetailDialog = forwardRef(function OwnerDetailDialog(_props, ref) {
               <LabelValue label="Contacto autorizado" value={[owner.contactName, owner.contactPhone].filter(Boolean).join(' · ')} />
             </Grid>
           </Grid>
+          <ConversationLinkButton ownId={owner.ownId} />
 
           <SubCard title="Autorización de datos">
             <Stack

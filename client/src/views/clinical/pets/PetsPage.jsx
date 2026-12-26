@@ -1,6 +1,7 @@
 // Mascotas (ADR-0008): listado sobre MasterPage (DEC-021) con su diálogo propio y la ficha. Busca por
 // nombre, número de historia (#12), microchip o propietario. Cada fila lleva la foto de la mascota (ADR-0020).
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Stack, Typography } from '@mui/material';
 import PetsIcon from '@mui/icons-material/Pets';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -45,6 +46,15 @@ const FILTER_FIELDS = [
 
 export default function PetsPage() {
   const detail = useRef(null);
+  const [params, setParams] = useSearchParams();
+
+  // Llegada desde un enlace (la bandeja de WhatsApp): `?petId=` abre la ficha de ese mascota.
+  useEffect(() => {
+    const petId = params.get('petId');
+    if (!petId) return;
+    detail.current?.open({ petId });
+    setParams({}, { replace: true });
+  }, [params, setParams]);
   const extraActions = useCallback(
     (row, reload) => [
       {

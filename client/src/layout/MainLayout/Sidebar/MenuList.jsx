@@ -1,11 +1,14 @@
 // Menú armado desde GET /app/get_menu (tbl_pages filtradas por permiso). Estilo Dandelion: títulos
-// de grupo en mayúscula pequeña y ítems con el borde derecho redondeado.
+// de grupo en mayúscula pequeña y ítems con el borde derecho redondeado. Algunas páginas muestran un
+// contador junto al ícono (menuBadges.js), por ejemplo las conversaciones de WhatsApp sin leer.
 import PropTypes from 'prop-types';
 import { NavLink } from 'react-router-dom';
-import { List, ListItemButton, ListItemIcon, ListItemText, ListSubheader } from '@mui/material';
+import { Badge, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader } from '@mui/material';
+import { useMenuBadges } from './menuBadges';
 import { menuIcon } from './menuIcons';
 
 export default function MenuList({ menu, collapsed, onNavigate }) {
+  const badges = useMenuBadges(menu);
   return (
     <nav aria-label="Menú principal">
       {menu.map((group) => (
@@ -35,6 +38,7 @@ export default function MenuList({ menu, collapsed, onNavigate }) {
         >
           {group.children.map((item) => {
             const Icon = menuIcon(item.icon);
+            const badge = badges[item.url];
             return (
               <ListItemButton
                 key={item.id}
@@ -42,6 +46,7 @@ export default function MenuList({ menu, collapsed, onNavigate }) {
                 to={item.url}
                 onClick={onNavigate}
                 title={collapsed ? item.title : undefined}
+                aria-label={badge ? `${item.title}, ${badge.label}` : undefined}
                 sx={(theme) => ({
                   my: 0.5,
                   mr: 1.5,
@@ -58,7 +63,13 @@ export default function MenuList({ menu, collapsed, onNavigate }) {
                 })}
               >
                 <ListItemIcon sx={{ minWidth: 40 }}>
-                  <Icon fontSize="small" />
+                  {badge ? (
+                    <Badge color="error" badgeContent={badge.count} max={99}>
+                      <Icon fontSize="small" />
+                    </Badge>
+                  ) : (
+                    <Icon fontSize="small" />
+                  )}
                 </ListItemIcon>
                 {!collapsed && <ListItemText primary={item.title} slotProps={{ primary: { noWrap: true } }} />}
               </ListItemButton>

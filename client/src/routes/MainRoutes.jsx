@@ -22,6 +22,7 @@ const AppointmentsPage = Loadable(lazy(() => import('views/clinical/appointments
 const WaitingRoomPage = Loadable(lazy(() => import('views/clinical/appointments/WaitingRoomPage')));
 const SchedulesPage = Loadable(lazy(() => import('views/clinical/schedules/SchedulesPage')));
 const RemindersPage = Loadable(lazy(() => import('views/clinical/reminders/RemindersPage')));
+const ConversationsPage = Loadable(lazy(() => import('views/clinical/conversations/ConversationsPage')));
 const ProductsPage = Loadable(lazy(() => import('views/inventory/products/ProductsPage')));
 const EntriesPage = Loadable(lazy(() => import('views/inventory/entries/EntriesPage')));
 const MovementsPage = Loadable(lazy(() => import('views/inventory/movements/MovementsPage')));
@@ -66,6 +67,7 @@ const MainRoutes = {
     { path: 'clinical/waitingRoom', element: guarded('clinical.appointments.view', <WaitingRoomPage />), handle: { title: 'Sala de espera' } },
     { path: 'clinical/schedules', element: guarded('clinical.schedules.view', <SchedulesPage />), handle: { title: 'Horarios' } },
     { path: 'clinical/reminders', element: guarded('clinical.reminders.view', <RemindersPage />), handle: { title: 'Recordatorios' } },
+    { path: 'clinical/conversations', element: guarded('clinical.conversations.view', <ConversationsPage />), handle: { title: 'WhatsApp' } },
     { path: 'inventory/products', element: guarded('inventory.products.view', <ProductsPage />), handle: { title: 'Productos' } },
     { path: 'inventory/entries', element: guarded('inventory.movements.view', <EntriesPage />), handle: { title: 'Entradas' } },
     { path: 'inventory/movements', element: guarded('inventory.movements.view', <MovementsPage />), handle: { title: 'Movimientos' } },

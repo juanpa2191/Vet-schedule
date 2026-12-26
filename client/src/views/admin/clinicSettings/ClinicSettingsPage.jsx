@@ -13,6 +13,7 @@ import Loader from 'ui-component/extended/Loader';
 import ErrorState from 'ui-component/display/ErrorState';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import ReminderSettingsCard from 'views/clinical/reminders/components/ReminderSettingsCard';
+import WhatsappSettingsCard from 'views/clinical/conversations/components/WhatsappSettingsCard';
 import { CLINIC_EMPTY, CLINIC_FIELDS } from './clinicFields';
 
 // Solo de "Datos de la clínica" (ADR-0016, decisión 10): con cuántos días de anticipación un lote del
@@ -120,6 +121,7 @@ export default function ClinicSettingsPage() {
           </Stack>
         </form>
       )}
+      {status === 'ready' && canDo('clinical.conversations.view') && <WhatsappSettingsCard canManage={canDo('clinical.conversations.settings')} />}
       {status === 'ready' && canDo('clinical.reminders.settings') && <ReminderSettingsCard />}
     </MainCard>
   );
