@@ -887,7 +887,7 @@ describe("Bandeja de WhatsApp: el webhook escribe solo en la clínica del númer
       const detail = expectStatus(await client.get("/clinical/conversations/get_conversation", { cnvId: clinic.cnvId }), 200, "conversación");
       return detail.messages.find((message) => message.cmsId === clinic.replyCmsId)?.state;
     };
-    expect(await stateOf(clients.B, clinics.B)).toBe("SENT");
+    expect(await stateOf(clients.B, clinics.B)).toBe("DELIVERED");
     expect(await stateOf(clients.A, clinics.A)).toBe("READ");
   });
 

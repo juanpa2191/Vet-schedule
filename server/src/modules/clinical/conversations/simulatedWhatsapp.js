@@ -3,7 +3,8 @@
 // recordatorios (simulatedChannel.js), las credenciales de prueba eligen la respuesta:
 //   { "simulate": "reject" }  el proveedor rechaza el envío (falla definitiva: FAILED)
 //   { "simulate": "error" }   el proveedor no responde (lanza: FAILED con "Reintentar")
-//   sin credenciales, o cualquier otro valor: aceptado, con el id de prueba SIM-<cms_id>.
+//   sin credenciales, o cualquier otro valor: aceptado, con el id de prueba SIM-<cms_id> y ya entregado
+//   (state "DELIVERED"; decisión 10: no hay un teléfono real que confirme la entrega por el webhook).
 // downloadMedia devuelve un archivo mínimo válido según el id: "…pdf…" un PDF, "…audio…" un OGG y
 // cualquier otro una foto PNG de 1×1 píxel.
 export const SIMULATED = "SIMULATED";
@@ -26,7 +27,7 @@ export const simulatedWhatsapp = Object.freeze({
     const simulate = mode(account);
     if (simulate === "error") throw new Error("El servicio de WhatsApp simulado no respondió.");
     if (simulate === "reject") return { status: "REJECTED", message: "Rechazo simulado: el número no recibe mensajes de WhatsApp." };
-    return { status: "ACCEPTED", providerId: `SIM-${message.cmsId}` };
+    return { status: "ACCEPTED", providerId: `SIM-${message.cmsId}`, state: "DELIVERED" };
   },
 
   async downloadMedia(mediaId, account) {

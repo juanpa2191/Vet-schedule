@@ -1,6 +1,7 @@
 // Reglas puras de la bandeja de WhatsApp (ADR-0023): ventana de 24 horas, plantilla, número E.164, vista
 // previa, avance de estados sin retroceder, tipo de archivo por el contenido y el proveedor simulado.
 import {
+  acceptedState,
   detectMediaMime,
   e164ToWaId,
   isAllowedMedia,
@@ -73,6 +74,14 @@ describe("números y textos", () => {
   });
 });
 
+describe("estado de un saliente aceptado", () => {
+  it("DELIVERED solo si el proveedor ya confirma la entrega; si no, SENT", () => {
+    expect(acceptedState({ status: "ACCEPTED", providerId: "x", state: "DELIVERED" })).toBe("DELIVERED");
+    expect(acceptedState({ status: "ACCEPTED", providerId: "x" })).toBe("SENT");
+    expect(acceptedState({ status: "ACCEPTED", providerId: "x", state: "READ" })).toBe("SENT");
+  });
+});
+
 describe("estados de un saliente: nunca retroceden", () => {
   it.each([
     ["PENDING", "sent", "SENT"],
@@ -132,8 +141,8 @@ describe("proveedor simulado (decisión 10)", () => {
     expect(whatsappProviderFor("OTRO")).toBeNull();
   });
 
-  it("acepta con SIM-<cms_id>, rechaza o cae según las credenciales de prueba", async () => {
-    await expect(simulatedWhatsapp.send({ cmsId: "m1" }, { credentials: null })).resolves.toEqual({ status: "ACCEPTED", providerId: "SIM-m1" });
+  it("acepta con SIM-<cms_id> ya entregado, rechaza o cae según las credenciales de prueba", async () => {
+    await expect(simulatedWhatsapp.send({ cmsId: "m1" }, { credentials: null })).resolves.toEqual({ status: "ACCEPTED", providerId: "SIM-m1", state: "DELIVERED" });
     await expect(simulatedWhatsapp.send({ cmsId: "m1" }, { credentials: { simulate: "reject" } })).resolves.toEqual(expect.objectContaining({ status: "REJECTED" }));
     await expect(simulatedWhatsapp.send({ cmsId: "m1" }, { credentials: { simulate: "error" } })).rejects.toThrow("no respondió");
   });

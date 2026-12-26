@@ -109,7 +109,7 @@ describe("contestar (ficha 13.9)", () => {
     await expect(send()).rejects.toMatchObject({ statusCode: 404, message: "No se encontró la conversación." });
   });
 
-  it("aceptado: crea PENDING con autor y clave, y después del commit queda SENT con el id de WhatsApp", async () => {
+  it("aceptado: crea PENDING con autor y clave, y después del commit queda con el id de WhatsApp (el simulado: DELIVERED)", async () => {
     const result = await send();
     const created = prismaMock.tbl_conversation_messages.create.mock.calls[0][0].data;
     expect(created).toEqual(
@@ -117,9 +117,9 @@ describe("contestar (ficha 13.9)", () => {
     );
     expect(prismaMock.tbl_conversation_messages.updateMany).toHaveBeenCalledWith({
       where: { cms_id: created.cms_id, cli_id: CLINIC, cms_state: "PENDING" },
-      data: { cms_state: "SENT", cms_provider_id: `SIM-${created.cms_id}`, cms_error: null },
+      data: { cms_state: "DELIVERED", cms_provider_id: `SIM-${created.cms_id}`, cms_error: null },
     });
-    expect(result).toEqual({ message: "Mensaje enviado.", cmsId: created.cms_id, state: "SENT", error: null });
+    expect(result).toEqual({ message: "Mensaje enviado.", cmsId: created.cms_id, state: "DELIVERED", error: null });
     expect(prismaMock.tbl_conversations.update.mock.calls[0][0].data).toEqual(expect.objectContaining({ cnv_last_preview: "Sí, hasta las 6." }));
   });
 
@@ -159,7 +159,13 @@ describe("reintentar", () => {
     prismaMock.tbl_conversation_messages.findFirst.mockResolvedValue(failed());
     const result = await service.retryMessage({ cmsId: CMS, ctx });
     expect(prismaMock.tbl_conversation_messages.updateMany.mock.calls[0][0]).toEqual({ where: { cms_id: CMS, cli_id: CLINIC, cms_state: "FAILED" }, data: { cms_state: "PENDING", cms_error: null } });
-    expect(result).toEqual(expect.objectContaining({ cmsId: CMS, state: "SENT" }));
+    expect(result).toEqual(expect.objectContaining({ cmsId: CMS, state: "DELIVERED" }));
+  });
+
+  it("un recordatorio fallido no se reintenta desde la bandeja (se reenvía desde Recordatorios)", async () => {
+    prismaMock.tbl_conversation_messages.findFirst.mockResolvedValue(failed({ cms_type: "TEMPLATE", rem_id: testId(60) }));
+    await expect(service.retryMessage({ cmsId: CMS, ctx })).rejects.toMatchObject({ statusCode: 409, message: "Este mensaje es un recordatorio: reenvíalo desde Recordatorios." });
+    expect(prismaMock.tbl_conversation_messages.updateMany).not.toHaveBeenCalled();
   });
 
   it("algo que no falló responde 409; un mensaje de otra clínica, 404", async () => {
@@ -202,7 +208,7 @@ describe("plantilla 'Retomar la conversación'", () => {
     expect(created).toEqual(
       expect.objectContaining({ cms_type: "TEMPLATE", cms_text: "Hola Laura, te escribimos de Clínica Norte sobre tu mensaje. Responde este mensaje para seguir hablando." })
     );
-    expect(result.state).toBe("SENT");
+    expect(result.state).toBe("DELIVERED");
   });
 });
 

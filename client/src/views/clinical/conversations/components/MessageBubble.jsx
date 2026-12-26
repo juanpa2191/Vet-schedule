@@ -1,8 +1,9 @@
 // Un mensaje de la conversación (ADR-0023, decisión 9): los del propietario a la izquierda y los de la
 // clínica a la derecha, con su hora; los salientes con su estado (enviado, entregado, leído o "No se
-// envió" con "Reintentar"), quién del equipo lo escribió, "Desde el celular" o "Recordatorio", y la
-// etiqueta "Plantilla". Los archivos se piden con la sesión (useAuthorizedFile): la foto en miniatura que
-// abre un visor, el PDF en una pestaña nueva y la nota de voz con su reproductor.
+// envió" con "Reintentar", salvo un recordatorio, que se reenvía desde Recordatorios), quién del equipo
+// lo escribió, "Desde el celular" o "Recordatorio", y la etiqueta "Plantilla". Los archivos se piden con
+// la sesión (useAuthorizedFile): la foto en miniatura que abre un visor, el PDF en una pestaña nueva y la
+// nota de voz con su reproductor.
 import PropTypes from 'prop-types';
 import { useState } from 'react';
 import { Box, Button, ButtonBase, Chip, CircularProgress, Paper, Stack, Typography } from '@mui/material';
@@ -208,7 +209,7 @@ export default function MessageBubble({ message, onRetry, canRetry, retrying }) 
           )}
         </Stack>
       </Paper>
-      {failed && canRetry && (
+      {failed && canRetry && !message.remId && !message.fromPhone && (
         <Button size="small" color="error" onClick={() => onRetry(message)} disabled={retrying} sx={{ mt: 0.5, minHeight: 44 }}>
           {retrying ? 'Reintentando…' : 'Reintentar'}
         </Button>

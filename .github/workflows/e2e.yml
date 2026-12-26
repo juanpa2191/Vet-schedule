@@ -1,7 +1,8 @@
 # Recorrido en el navegador (Playwright, e2e/): con la app real servida por el servidor (el build del
 # cliente en el mismo origen, server/app.js) y una base MySQL nueva, recorre la plataforma y dos
 # clínicas como lo haría una persona: clínicas, primer ingreso, usuarios, perfiles, propietarios,
-# mascotas, consulta, vacunación, fórmula con PDF, agenda, el aislamiento entre clínicas y el inventario.
+# mascotas, consulta, vacunación, fórmula con PDF, agenda, el aislamiento entre clínicas, el inventario
+# y la bandeja de WhatsApp con el proveedor simulado.
 # Las capturas de cada pantalla, el reporte y las trazas de los fallos quedan en el artefacto
 # "e2e-recorrido" de la ejecución. Las credenciales son de un solo uso y solo existen en esta BD.
 name: E2E · navegador
@@ -53,6 +54,10 @@ jobs:
       SEED_PLATFORM_PASSWORD: e2e-only-password-2
       # Todo el recorrido sale de una IP en pocos minutos: sube solo aquí el tope general de /api (DEC-011).
       API_RATE_LIMIT: '5000'
+      # Webhook de WhatsApp (ADR-0023): el servidor verifica la firma con este secreto y el archivo
+      # 14-conversations.spec.js firma con él la entrega de un mensaje viejo (ventana de 24 horas cerrada).
+      WHATSAPP_APP_SECRET: e2e-only-whatsapp-app-secret-000000
+      WHATSAPP_VERIFY_TOKEN: e2e-only-whatsapp-verify-token-000000
     steps:
       - uses: actions/checkout@v4
 

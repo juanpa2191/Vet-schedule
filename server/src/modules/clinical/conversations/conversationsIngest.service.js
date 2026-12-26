@@ -19,6 +19,7 @@ import { decryptSecret, MESSAGING_KEY } from "../../../common/utils/secrets.util
 import { cleanOriginalName } from "../attachments/attachmentsTerms.js";
 import { whatsappProviderFor } from "./whatsappProviders.js";
 import {
+  ACCOUNT_STATES,
   CONVERSATION_STATES,
   detectMediaMime,
   DIRECTIONS,
@@ -51,6 +52,10 @@ export const toProviderAccount = (row) => ({
   credentials: row.wac_credentials_enc ? JSON.parse(decryptSecret(row.wac_credentials_enc, MESSAGING_KEY)) : null,
 });
 
+/** Cuenta ACTIVE de la clínica, o null (sin número conectado, desconectado o suspendido). */
+export const activeWhatsappAccount = (client, ctx) =>
+  client.tbl_whatsapp_accounts.findFirst({ where: { cli_id: ctx.cliId, wac_state: ACCOUNT_STATES.ACTIVE } });
+
 /** La única mascota activa del propietario, o null si tiene ninguna o varias (decisión 4). */
 export const singleActivePetId = async (client, ownId, ctx) => {
   const pets = await client.tbl_pets.findMany({ where: { cli_id: ctx.cliId, own_id: ownId, sta_id: ACTIVE_STATUS, pet_deceased_at: null }, select: { pet_id: true }, take: 2 });
@@ -69,12 +74,14 @@ export const autoLinkFor = async (client, contact, ctx) => {
 
 /**
  * Conversación del contacto, creada si no existe. Un mensaje recibido sube los no leídos, mueve la
- * ventana y reabre una conversación cerrada; un eco del celular solo mueve el último mensaje.
+ * ventana y reabre una conversación cerrada; un eco del celular o un recordatorio solo mueve el último
+ * mensaje. Una conversación nueva se liga con `link` si viene (recordatorio) o con el ligado automático
+ * si es un recibido; una que ya existe conserva su ligado.
  */
-const touchConversation = async (tx, { contact, contactName, at, inbound, preview }, ctx) => {
+const touchConversation = async (tx, { contact, contactName, at, inbound, preview, link: givenLink }, ctx) => {
   const existing = await tx.tbl_conversations.findFirst({ where: { cli_id: ctx.cliId, cnv_contact: contact } });
   if (!existing) {
-    const link = inbound ? await autoLinkFor(tx, contact, ctx) : { own_id: null, pet_id: null };
+    const link = givenLink ?? (inbound ? await autoLinkFor(tx, contact, ctx) : { own_id: null, pet_id: null });
     return tx.tbl_conversations.create({
       data: {
         cnv_id: newId(),
@@ -272,4 +279,36 @@ export const downloadPendingMedia = async (media, account, ctx) => {
     if (await downloadOne(item, provider, account, ctx)) saved += 1;
   }
   return saved;
+};
+
+/**
+ * Recordatorio enviado por la cuenta de WhatsApp de la clínica (ficha 13.14, ADR-0023 decisión 2): lo
+ * deja como saliente TEMPLATE con `rem_id` en la conversación del celular del propietario, dentro de la
+ * transacción `tx` que también cierra el aviso. Si la conversación no existe se crea ligada al
+ * propietario y a la mascota del aviso; una que existe conserva su ligado. Mueve el último mensaje y la
+ * vista previa, nunca los no leídos ni la ventana de 24 horas (no es un mensaje del propietario).
+ * `state`: SENT o DELIVERED con `providerId`, o FAILED con `error`.
+ */
+export const recordReminderMessage = async (tx, { cmsId, contact, ownId, petId, remId, text, state, providerId, error, at = new Date() }, ctx) => {
+  const conversation = await touchConversation(
+    tx,
+    { contact, contactName: null, at, inbound: false, preview: previewOf(text), link: { own_id: ownId ?? null, pet_id: petId ?? null } },
+    ctx
+  );
+  await tx.tbl_conversation_messages.create({
+    data: {
+      cms_id: cmsId,
+      cli_id: ctx.cliId,
+      cnv_id: conversation.cnv_id,
+      cms_direction: DIRECTIONS.OUT,
+      cms_type: MESSAGE_TYPES.TEMPLATE,
+      cms_text: text,
+      cms_provider_id: providerId ? String(providerId).slice(0, 128) : null,
+      cms_state: state,
+      cms_error: error ? shortError(error) : null,
+      rem_id: remId,
+      cms_at: at,
+    },
+  });
+  return conversation.cnv_id;
 };

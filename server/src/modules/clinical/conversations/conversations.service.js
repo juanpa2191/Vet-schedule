@@ -22,6 +22,7 @@ import { ingestChange, singleActivePetId, toProviderAccount } from "./conversati
 import { SIMULATED } from "./simulatedWhatsapp.js";
 import { whatsappProviderFor, whatsappProviderOptions } from "./whatsappProviders.js";
 import {
+  acceptedState,
   ACCOUNT_STATES,
   CONVERSATION_STATES,
   DIRECTIONS,
@@ -373,8 +374,9 @@ export const dispatchMessage = async ({ cmsId, contact, type, text, template }, 
     return outcome(cmsId, MESSAGE_STATES.FAILED, error);
   }
   if (result?.status === "ACCEPTED" && result.providerId) {
-    await finish(cmsId, { cms_state: MESSAGE_STATES.SENT, cms_provider_id: String(result.providerId).slice(0, 128), cms_error: null }, ctx);
-    return outcome(cmsId, MESSAGE_STATES.SENT, null);
+    const state = acceptedState(result);
+    await finish(cmsId, { cms_state: state, cms_provider_id: String(result.providerId).slice(0, 128), cms_error: null }, ctx);
+    return outcome(cmsId, state, null);
   }
   const error = shortError(result?.message ?? "WhatsApp rechazó el mensaje.");
   await finish(cmsId, { cms_state: MESSAGE_STATES.FAILED, cms_error: error }, ctx);
@@ -458,16 +460,18 @@ export const sendResumeTemplate = ({ cnvId, ctx, idempotencyKey }) =>
   });
 
 /**
- * Reintenta un saliente FAILED (no uno del celular): vuelve a PENDING con una actualización condicionada
+ * Reintenta un saliente FAILED (no uno del celular ni un recordatorio): vuelve a PENDING con una actualización condicionada
  * (dos clics: sale una vez) y sale de nuevo. Un texto libre exige la ventana abierta; la plantilla no.
  */
 export const retryMessage = async ({ cmsId, ctx }) => {
   const prepared = await withTransaction(async (tx) => {
     const message = await tx.tbl_conversation_messages.findFirst({
       where: { cms_id: cmsId, cli_id: ctx.cliId },
-      select: { cms_id: true, cms_direction: true, cms_state: true, cms_type: true, cms_text: true, cms_from_phone: true, cnv_id: true },
+      select: { cms_id: true, cms_direction: true, cms_state: true, cms_type: true, cms_text: true, cms_from_phone: true, cnv_id: true, rem_id: true },
     });
     if (!message) throw notFound(MESSAGES.messageNotFound);
+    // Un recordatorio fallido se reenvía desde Recordatorios (ADR-0018), con su propio aviso.
+    if (message.rem_id) throw httpError(409, MESSAGES.retryReminder);
     if (message.cms_direction !== DIRECTIONS.OUT || message.cms_from_phone || message.cms_state !== MESSAGE_STATES.FAILED) throw httpError(409, MESSAGES.retryNotFailed);
     const account = await activeAccount(tx, ctx);
     const conversation = await loadConversation(tx, message.cnv_id, ctx, { cnv_id: true, cnv_contact: true, cnv_last_inbound_at: true, own_id: true, tbl_owners: { select: { own_name: true } } });

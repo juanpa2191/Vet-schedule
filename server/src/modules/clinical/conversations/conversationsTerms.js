@@ -19,6 +19,9 @@ export const MESSAGES_PER_CONVERSATION = 200;
 export const MEDIA_MAX_BYTES = 16 * 1024 * 1024;
 export const RESUME_TEMPLATE_NAME = "retomar_conversacion";
 
+/** Plantilla de utilidad de cada tipo de recordatorio (ADR-0023, decisión 2; se crean en la WABA al conectar). */
+export const REMINDER_TEMPLATE_NAMES = Object.freeze({ APPOINTMENT: "recordatorio_cita", VACCINE_DUE: "recordatorio_vacuna", DEWORMING_DUE: "recordatorio_desparasitacion" });
+
 /** Mensajes exactos del desglose (2026-12-26-alta). */
 export const MESSAGES = Object.freeze({
   conversationNotFound: "No se encontró la conversación.",
@@ -38,6 +41,7 @@ export const MESSAGES = Object.freeze({
   petMissing: "La mascota no existe.",
   userMissing: "El usuario no existe o está inactivo.",
   echoUnsupported: "Mensaje enviado desde el celular; míralo allí.",
+  retryReminder: "Este mensaje es un recordatorio: reenvíalo desde Recordatorios.",
 });
 
 /** Id del número de la cuenta simulada de una clínica (único en toda la base, como el de Meta). */
@@ -87,6 +91,9 @@ export const nextOutboundState = (current, providerStatus) => {
   if (target === MESSAGE_STATES.FAILED) return RANK[current] <= RANK.SENT ? target : null;
   return RANK[target] > RANK[current] ? target : null;
 };
+
+/** Estado de un saliente que el proveedor aceptó: DELIVERED si ya confirma la entrega (el simulado), si no SENT. */
+export const acceptedState = (result) => (result?.state === MESSAGE_STATES.DELIVERED ? MESSAGE_STATES.DELIVERED : MESSAGE_STATES.SENT);
 
 /** Estados desde los que `target` es un avance (para la actualización condicionada). */
 export const statesBefore = (target) => {

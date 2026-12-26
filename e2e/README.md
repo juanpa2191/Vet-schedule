@@ -21,6 +21,7 @@ siguiente necesita (las clínicas creadas y sus contraseñas de prueba).
 | `11-dewormings.spec.js` | Desparasitación de A (ADR-0021): la administradora crea un antiparasitario con un lote; la veterinaria desparasita con ese lote (interna, 1 tableta), la guarda y la cierra en un paso, el stock baja y la ficha muestra la sección; la revisión de recordatorios crea el aviso de la próxima desparasitación con el envío simulado; la administradora descarga el carnet de vacunas y desparasitación en PDF desde la ficha |
 | `12-waiting-room.spec.js` | Sala de espera de A (ADR-0022): la administradora agenda una cita para hoy (marcada fuera de horario, para no depender del día ni de la hora del CI; cerca de la medianoche de Bogotá esas pruebas se saltan), la marca "Llegó" y la ve en "En sala" con la hora de llegada, la deshace; registra una llegada sin cita urgente, ve la tarjeta del inicio, la atiende desde la sala (abre la consulta) y la ve "En atención"; la cita de hoy llega y "se fue" (se cancela con el motivo prellenado) |
 | `13-attachments.spec.js` | Adjuntos de A (ADR-0020): la veterinaria abre la desparasitación cerrada (archivo 11), sube una foto PNG (el navegador la reduce a JPEG) y un PDF generados en el test, los ve en la galería, abre la foto en el visor y el PDF en una pestaña nueva (pedido con la sesión, con `nosniff`), anula el PDF con motivo y ve las líneas "Adjunto agregado" y "Adjunto anulado" en el historial; en la ficha ve la sección Archivos (con los anulados) y sube la foto de la mascota, que sale en la ficha y en el listado; con la sesión de B, la API responde 404 al listar, descargar, pedir la foto y anular lo de A |
+| `14-conversations.spec.js` | Bandeja de WhatsApp de A (ADR-0023) con el proveedor simulado: la administradora conecta el número en Datos de la clínica; simula un mensaje del celular de la propietaria del archivo 02 (queda ligado a ella y a su mascota) y lo contesta ("Entregado"); un número desconocido queda en "Sin identificar" y se liga; cerrar y reabrir; un mensaje de hace dos días entra por el webhook firmado con `WHATSAPP_APP_SECRET` y la conversación queda con la ventana de 24 horas cerrada (caja bloqueada; la plantilla "Retomar la conversación" sale solo ligada a la propietaria, que autorizó WhatsApp); la ficha del propietario lleva a su conversación; la bandeja en 375 px (lista y conversación en pantallas separadas); con la sesión de B, la pantalla no muestra nada de A y la API responde 404 |
 
 Cada pantalla importante queda en `screenshots/` (página completa, con nombre descriptivo). El
 reporte HTML queda en `playwright-report/` y las trazas de los fallos en `test-results/`. En el CI
@@ -59,6 +60,10 @@ dentro (`POST /api/auth/refresh` → 401). Por eso cada archivo abre la app una 
 usuario cerrando sesión sin recargar, y el intento con la clínica suspendida va por la API. Si se
 repite el recorrido varias veces seguidas, esperar 15 minutos o reiniciar el servidor (el límite
 vive en memoria). Anotado en `engineering/debt/TECHNICAL_DEBT.md`.
+
+Webhook de WhatsApp (`14-conversations.spec.js`): la entrega del mensaje viejo se firma con
+`WHATSAPP_APP_SECRET`. El test la toma del entorno (el workflow la define) o, en local, de
+`server/.env` (el aprovisionador de desarrollo la genera); sin ninguna de las dos, esa prueba se salta.
 
 Límite general de `/api` (1000 peticiones cada 5 minutos por IP, DEC-011): el recorrido completo
 lo supera, así que el workflow lo sube con `API_RATE_LIMIT=5000`. Para correrlo en local, definir

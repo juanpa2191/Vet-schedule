@@ -1,5 +1,6 @@
 // Utilidades del recorrido: estado compartido entre archivos, inicio de sesión, capturas y los
 // campos de la app que no son un input simple (selector con buscador, fechas de MUI X, acciones por fila).
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -288,4 +289,33 @@ export const signaturePng = () => {
     chunk('IDAT', zlib.deflateSync(raw)),
     chunk('IEND', Buffer.alloc(0))
   ]);
+};
+
+// ---------------------------------------------------------------------------------------------
+// Webhook de WhatsApp (ADR-0023): una entrega firmada como la haría Meta, con WHATSAPP_APP_SECRET.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Secreto con el que el servidor verifica la firma del webhook: la variable de entorno (el workflow la
+ * define) o, en local, la de server/.env (el aprovisionador de desarrollo la genera). null si no está.
+ */
+export const whatsappAppSecret = () => {
+  if (process.env.WHATSAPP_APP_SECRET) return process.env.WHATSAPP_APP_SECRET;
+  const envFile = path.join(ROOT, '..', 'server', '.env');
+  if (!fs.existsSync(envFile)) return null;
+  const line = fs
+    .readFileSync(envFile, 'utf8')
+    .split(/\r?\n/)
+    .find((text) => text.startsWith('WHATSAPP_APP_SECRET='));
+  return line?.slice('WHATSAPP_APP_SECRET='.length).trim() || null;
+};
+
+/**
+ * Entrega al webhook (`/api/app/whatsappWebhook`) un cambio `messages` con cuerpo crudo y la firma
+ * X-Hub-Signature-256. `request`: el APIRequestContext de la página (la ruta no usa la sesión).
+ */
+export const postWhatsappWebhook = async (request, value, secret = whatsappAppSecret()) => {
+  const raw = Buffer.from(JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: 'WABA', changes: [{ field: 'messages', value }] }] }));
+  const signature = `sha256=${crypto.createHmac('sha256', secret).update(raw).digest('hex')}`;
+  return request.post('/api/app/whatsappWebhook', { data: raw, headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': signature } });
 };

@@ -13,6 +13,10 @@ import { addDaysToDateOnly, dateOnlyToDate, toDateOnly, zonedParts } from "../..
 import { httpError, notFound } from "../../../common/utils/httpError.utils.js";
 import { newId } from "../../../common/utils/id.utils.js";
 import { decryptSecret, encryptSecret, MESSAGING_KEY } from "../../../common/utils/secrets.utils.js";
+import { isUniqueViolation } from "../../../common/utils/dbErrors.utils.js";
+import { activeWhatsappAccount, recordReminderMessage, toProviderAccount } from "../conversations/conversationsIngest.service.js";
+import { acceptedState, MESSAGE_STATES, REMINDER_TEMPLATE_NAMES } from "../conversations/conversationsTerms.js";
+import { whatsappProviderFor } from "../conversations/whatsappProviders.js";
 import { channelProviderFor, channelProviderOptions } from "./channels.js";
 import { SIMULATED } from "./simulatedChannel.js";
 import {
@@ -325,6 +329,7 @@ const SEND_SELECT = Object.freeze({
   apt_id: true,
   clr_id: true,
   own_id: true,
+  pet_id: true,
   tbl_owners: { select: { own_name: true, own_email: true, own_mobile: true, sta_id: true } },
   tbl_pets: { select: { pet_name: true, sta_id: true, pet_deceased_at: true } },
   tbl_appointments: { select: { apt_state: true, apt_start: true, apt_type: true, vet_user: USER_NAME_SELECT } },
@@ -379,11 +384,67 @@ const messageFor = (reminder, clinic, timezone) => {
 };
 
 /** Cierra un aviso solo si sigue PENDING (un envío y un "No enviar" a la vez: gana uno). */
-const finish = (remId, data, ctx) =>
-  prisma.tbl_reminders.updateMany({ where: { rem_id: remId, cli_id: ctx.cliId, rem_state: PENDING }, data: { ...data, rem_update_by: ctx.useId ?? null } });
+const finish = (remId, data, ctx, client = prisma) =>
+  client.tbl_reminders.updateMany({ where: { rem_id: remId, cli_id: ctx.cliId, rem_state: PENDING }, data: { ...data, rem_update_by: ctx.useId ?? null } });
+
+/**
+ * Por la cuenta de WhatsApp de la clínica (ADR-0023, decisión 2; ficha 13.14): el aviso sale por el puerto
+ * de WhatsApp de la bandeja con la plantilla del tipo y su texto ya armado, después del commit como los
+ * demás (decisión 8). El resultado se guarda en una transacción: el aviso (condicionado a PENDING) y el
+ * mensaje saliente TEMPLATE con `rem_id` en la conversación del celular del propietario. El mensaje se
+ * guarda aunque el aviso ya no esté PENDING (salió). Una falla pasajera no deja mensaje: el aviso sigue
+ * PENDING y el reintento lo manda de nuevo; al tercer intento queda FAILED con su mensaje fallido.
+ */
+const sendByClinicWhatsapp = async (reminder, { account, destination, text, common, attempts }, ctx) => {
+  const cmsId = newId();
+  let reminderData;
+  let messageData = null;
+  let state;
+  try {
+    const provider = whatsappProviderFor(account.wac_provider);
+    if (!provider) throw new Error("El proveedor de WhatsApp no está disponible.");
+    const result = await provider.send(
+      { cmsId, to: destination, type: "TEMPLATE", text, template: { name: REMINDER_TEMPLATE_NAMES[reminder.rem_type], text } },
+      toProviderAccount(account)
+    );
+    if (result?.status === "ACCEPTED" && result.providerId) {
+      state = SENT;
+      reminderData = { ...common, rem_state: SENT, rem_provider_ref: String(result.providerId).slice(0, 128), rem_sent_at: new Date(), rem_last_error: null };
+      messageData = { state: acceptedState(result), providerId: result.providerId };
+    } else {
+      state = FAILED;
+      const error = shortError(result?.message ?? "WhatsApp rechazó el mensaje.");
+      reminderData = { ...common, rem_state: FAILED, rem_last_error: error };
+      messageData = { state: MESSAGE_STATES.FAILED, error };
+    }
+  } catch (err) {
+    state = attempts >= MAX_ATTEMPTS ? FAILED : PENDING;
+    reminderData = { ...common, rem_state: state, rem_last_error: shortError(err.message) };
+    if (state === FAILED) messageData = { state: MESSAGE_STATES.FAILED, error: shortError(err.message) };
+  }
+  const save = () =>
+    withTransaction(
+      async (tx) => {
+        if (messageData) {
+          await recordReminderMessage(tx, { cmsId, contact: destination, ownId: reminder.own_id, petId: reminder.pet_id, remId: reminder.rem_id, text, ...messageData }, ctx);
+        }
+        await finish(reminder.rem_id, reminderData, ctx, tx);
+      },
+      { idempotent: true }
+    );
+  try {
+    await save();
+  } catch (err) {
+    // Dos escrituras crearon a la vez la conversación del mismo celular (UNIQUE cli_id + contacto): la
+    // segunda vuelta ya la encuentra.
+    if (!isUniqueViolation(err)) throw err;
+    await save();
+  }
+  return state;
+};
 
 /** Envía un aviso pendiente y guarda el resultado. Devuelve el estado final o PENDING si se reintentará. */
-const sendOne = async (reminder, { settings, row, clinic, timezone, now }, ctx) => {
+const sendOne = async (reminder, { settings, row, clinic, timezone, now, whatsappAccount }, ctx) => {
   const stale = stalenessOf(reminder, now);
   if (stale) {
     await finish(reminder.rem_id, { rem_state: stale.state, rem_reason: stale.reason }, ctx);
@@ -398,6 +459,9 @@ const sendOne = async (reminder, { settings, row, clinic, timezone, now }, ctx) 
   const text = choice.channel === CHANNELS.EMAIL ? `${message.subject}\n\n${message.text}` : message.text;
   const attempts = reminder.rem_attempts + 1;
   const common = { rem_channel: choice.channel, rem_destination: choice.destination, rem_message: text, rem_attempts: attempts };
+  if (choice.channel === CHANNELS.WHATSAPP && whatsappAccount) {
+    return sendByClinicWhatsapp(reminder, { account: whatsappAccount, destination: choice.destination, text, common, attempts }, ctx);
+  }
   try {
     const result = await channelProviderFor(settings.provider).send({ channel: choice.channel, to: choice.destination, ...message, reference: reminder.rem_id }, credentialsOf(row));
     if (result.status === "ACCEPTED") {
@@ -425,8 +489,11 @@ export const dispatchDueReminders = async (settings, row, now, ctx) => {
     orderBy: [{ rem_scheduled_at: "asc" }, { rem_id: "asc" }],
     take: DISPATCH_BATCH,
   });
+  // Con la cuenta de WhatsApp de la clínica activa, el canal WhatsApp sale por ella (ADR-0023); sin cuenta
+  // o desconectada, por el proveedor de los recordatorios, como siempre.
+  const whatsappAccount = due.length ? await activeWhatsappAccount(prisma, ctx) : null;
   for (const reminder of due) {
-    const state = await sendOne(reminder, { settings, row, clinic, timezone, now }, ctx);
+    const state = await sendOne(reminder, { settings, row, clinic, timezone, now, whatsappAccount }, ctx);
     counts[state] += 1;
   }
   return counts;

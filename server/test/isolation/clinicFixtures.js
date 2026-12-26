@@ -375,7 +375,7 @@ export const seedClinicData = async (client, label) => {
     await client.post("/clinical/conversations/send_message", { cnvId: whatsappIn.cnvId, text: `Respuesta de la clínica ${label}` }, { idempotencyKey: key("whatsappReply") }),
     `respuesta de WhatsApp de ${label}`
   );
-  if (whatsappReply.state !== "SENT") throw new Error(`La respuesta de WhatsApp de ${label} no salió: ${JSON.stringify(whatsappReply)}`);
+  if (whatsappReply.state !== "DELIVERED") throw new Error(`La respuesta de WhatsApp de ${label} no salió: ${JSON.stringify(whatsappReply)}`);
   const mainConversation = expectStatus(await client.get("/clinical/conversations/get_conversation", { cnvId: whatsappIn.cnvId }), 200, `conversación de ${label}`);
   const photo = await postWhatsappWebhook(
     client.baseUrl,

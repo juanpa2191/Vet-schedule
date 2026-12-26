@@ -1,6 +1,7 @@
 // Puerto de WhatsApp de la bandeja (ADR-0023, decisiones 2 y 10). Cada proveedor es un adaptador con:
-//   send(message, account) → { status: "ACCEPTED", providerId } | { status: "REJECTED", message }; lanza
-//     si el servicio no responde. message: { cmsId, to (E.164), type ("TEXT" | "TEMPLATE"), text, template? }.
+//   send(message, account) → { status: "ACCEPTED", providerId, state? } | { status: "REJECTED", message };
+//     lanza si el servicio no responde. `state` opcional: "DELIVERED" si el proveedor ya confirma la
+//     entrega (el simulado); si no, el saliente queda SENT y el webhook lo avanza. message: { cmsId, to (E.164), type ("TEXT" | "TEMPLATE"), text, template? }.
 //   downloadMedia(mediaId, account) → { buffer, mime }; lanza si no se pudo.
 // account: { phoneNumberId, wabaId, credentials (descifradas) }. El adaptador real de Meta (o de un
 // intermediario) se agrega aquí cuando Juan elija el proveedor (preguntas A a D del ADR); el valor de

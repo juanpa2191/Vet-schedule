@@ -178,6 +178,99 @@ describe("corrida", () => {
   });
 });
 
+describe("por la cuenta de WhatsApp de la clínica (ADR-0023, ficha 13.14)", () => {
+  const PET = testId(63);
+  const CNV = testId(66);
+  const account = (extra = {}) => ({ wac_id: testId(67), cli_id: CLINIC, wac_provider: "SIMULATED", wac_phone_number_id: `SIM-${CLINIC}`, wac_waba_id: null, wac_state: "ACTIVE", wac_credentials_enc: null, ...extra });
+  const withAccount = (row) => prismaMock.tbl_whatsapp_accounts.findFirst.mockResolvedValue(row);
+  const sentMessage = () => prismaMock.tbl_conversation_messages.create.mock.calls[0]?.[0].data;
+
+  beforeEach(() => {
+    prismaMock.tbl_reminders.findMany.mockResolvedValue([pending({ pet_id: PET })]);
+    prismaMock.tbl_conversations.findFirst.mockResolvedValue(null);
+    prismaMock.tbl_conversations.create.mockResolvedValue({ cnv_id: CNV });
+    prismaMock.tbl_conversations.update.mockResolvedValue({ cnv_id: CNV });
+    prismaMock.tbl_conversation_messages.create.mockResolvedValue({});
+  });
+  afterEach(() => prismaMock.tbl_whatsapp_accounts.findFirst.mockReset());
+
+  it("sale por la cuenta ACTIVE y queda como TEMPLATE con rem_id en una conversación nueva ligada al propietario y la mascota", async () => {
+    withAccount(account());
+    await expect(service.runClinicReminders(ctx, NOW)).resolves.toMatchObject({ sent: 1, failed: 0 });
+    expect(prismaMock.tbl_whatsapp_accounts.findFirst.mock.calls[0][0]).toEqual({ where: { cli_id: CLINIC, wac_state: "ACTIVE" } });
+    const message = sentMessage();
+    expect(message).toEqual(
+      expect.objectContaining({ cli_id: CLINIC, cnv_id: CNV, cms_direction: "OUT", cms_type: "TEMPLATE", rem_id: REM, cms_provider_id: `SIM-${message.cms_id}`, cms_state: "DELIVERED", cms_error: null })
+    );
+    expect(message.cms_text).toContain("Clínica Norte te recuerda la cita de consulta de Toby");
+    expect(message.use_id_author).toBeUndefined();
+    const conversation = prismaMock.tbl_conversations.create.mock.calls[0][0].data;
+    expect(conversation).toEqual(
+      expect.objectContaining({ cli_id: CLINIC, cnv_contact: "+573001112233", own_id: OWNER, pet_id: PET, cnv_state: "OPEN", cnv_last_inbound_at: null, cnv_unread: 0 })
+    );
+    expect(conversation.cnv_last_preview).toContain("Clínica Norte te recuerda");
+    const sent = prismaMock.tbl_reminders.updateMany.mock.calls[0][0];
+    expect(sent.where).toEqual({ rem_id: REM, cli_id: CLINIC, rem_state: "PENDING" });
+    expect(sent.data).toMatchObject({ rem_state: "SENT", rem_channel: "WHATSAPP", rem_provider_ref: `SIM-${message.cms_id}`, rem_attempts: 1 });
+  });
+
+  it("en una conversación que ya existe conserva el ligado y no toca los no leídos ni la ventana", async () => {
+    withAccount(account());
+    const lastInbound = new Date(Date.now() - 60 * 60 * 1000);
+    prismaMock.tbl_conversations.findFirst.mockResolvedValue({ cnv_id: CNV, own_id: testId(90), pet_id: null, cnv_last_message_at: lastInbound, cnv_last_inbound_at: lastInbound, cnv_unread: 3 });
+    await service.runClinicReminders(ctx, NOW);
+    expect(prismaMock.tbl_conversations.create).not.toHaveBeenCalled();
+    const { where, data } = prismaMock.tbl_conversations.update.mock.calls[0][0];
+    expect(where).toEqual({ cnv_id: CNV, cli_id: CLINIC });
+    expect(Object.keys(data).sort()).toEqual(["cnv_last_message_at", "cnv_last_preview"]);
+    expect(sentMessage()).toMatchObject({ cnv_id: CNV, rem_id: REM });
+  });
+
+  it("rechazado: el aviso y el mensaje quedan FAILED con el error", async () => {
+    withAccount(account({ wac_credentials_enc: (await import("../../../../src/common/utils/secrets.utils.js")).encryptSecret(JSON.stringify({ simulate: "reject" }), MESSAGING_KEY) }));
+    await expect(service.runClinicReminders(ctx, NOW)).resolves.toMatchObject({ sent: 0, failed: 1 });
+    expect(sentMessage()).toMatchObject({ cms_type: "TEMPLATE", cms_state: "FAILED", cms_provider_id: null, rem_id: REM });
+    expect(sentMessage().cms_error).toContain("Rechazo simulado");
+    expect(prismaMock.tbl_reminders.updateMany.mock.calls[0][0].data).toMatchObject({ rem_state: "FAILED", rem_attempts: 1 });
+  });
+
+  it("servicio caído: se reintenta sin dejar mensaje; al tercer intento queda FAILED con su mensaje fallido", async () => {
+    withAccount(account({ wac_credentials_enc: (await import("../../../../src/common/utils/secrets.utils.js")).encryptSecret(JSON.stringify({ simulate: "error" }), MESSAGING_KEY) }));
+    prismaMock.tbl_reminders.findMany.mockResolvedValue([pending({ pet_id: PET }), pending({ rem_id: testId(65), pet_id: PET, rem_attempts: 2 })]);
+    await service.runClinicReminders(ctx, NOW);
+    expect(prismaMock.tbl_reminders.updateMany.mock.calls.map((call) => [call[0].data.rem_state, call[0].data.rem_attempts])).toEqual([
+      ["PENDING", 1],
+      ["FAILED", 3],
+    ]);
+    expect(prismaMock.tbl_conversation_messages.create).toHaveBeenCalledTimes(1);
+    expect(sentMessage()).toMatchObject({ rem_id: testId(65), cms_state: "FAILED" });
+  });
+
+  it("una carrera al crear la conversación del mismo celular (UNIQUE) se resuelve en la segunda vuelta", async () => {
+    withAccount(account());
+    const duplicate = Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
+    prismaMock.tbl_conversations.create.mockRejectedValueOnce(duplicate);
+    await expect(service.runClinicReminders(ctx, NOW)).resolves.toMatchObject({ sent: 1 });
+    expect(prismaMock.tbl_conversations.create).toHaveBeenCalledTimes(2);
+    expect(prismaMock.tbl_conversation_messages.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("sin cuenta activa (nunca conectada o desconectada) sale por el proveedor de los recordatorios, sin mensaje en la bandeja", async () => {
+    withAccount(null);
+    await expect(service.runClinicReminders(ctx, NOW)).resolves.toMatchObject({ sent: 1 });
+    expect(prismaMock.tbl_reminders.updateMany.mock.calls[0][0].data).toMatchObject({ rem_state: "SENT", rem_provider_ref: `SIM-${REM}` });
+    expect(prismaMock.tbl_conversation_messages.create).not.toHaveBeenCalled();
+  });
+
+  it("un aviso por correo no usa la cuenta de WhatsApp", async () => {
+    withAccount(account());
+    prismaMock.tbl_reminder_settings.findFirst.mockResolvedValue(settingsRow({ rst_preferred_channel: "EMAIL" }));
+    await service.runClinicReminders(ctx, NOW);
+    expect(prismaMock.tbl_reminders.updateMany.mock.calls[0][0].data).toMatchObject({ rem_state: "SENT", rem_channel: "EMAIL", rem_provider_ref: `SIM-${REM}` });
+    expect(prismaMock.tbl_conversation_messages.create).not.toHaveBeenCalled();
+  });
+});
+
 describe("desde la agenda y la pantalla", () => {
   it("cancelar los avisos de una cita toca solo los pendientes de esa cita y clínica", async () => {
     await service.cancelAppointmentReminders(prismaMock, APT, "La cita se canceló.", ctx);

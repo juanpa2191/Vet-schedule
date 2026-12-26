@@ -100,7 +100,8 @@ const DETAIL = {
     message('m-2', { direction: 'OUT', text: 'Sí, a las 10.', state: 'READ', authorName: 'Vera Vet' }),
     message('m-3', { direction: 'OUT', text: 'Te confirmo.', state: 'FAILED', error: 'Número no válido', authorName: 'Vera Vet' }),
     message('m-4', { direction: 'OUT', type: 'TEMPLATE', text: 'Recordatorio de cita', state: 'DELIVERED', remId: 'r-1' }),
-    message('m-5', { direction: 'OUT', text: 'Respondido en el celular', state: 'SENT', fromPhone: true })
+    message('m-5', { direction: 'OUT', text: 'Respondido en el celular', state: 'SENT', fromPhone: true }),
+    message('m-6', { direction: 'OUT', type: 'TEMPLATE', text: 'Recordatorio de vacuna', state: 'FAILED', error: 'Rechazo', remId: 'r-2' })
   ]
 };
 
@@ -158,7 +159,7 @@ describe('ConversationsPage (ADR-0023)', () => {
     expect(within(panel).getByRole('link', { name: 'Olga Ruiz' })).toHaveAttribute('href', '/clinical/owners?ownId=o-1');
     expect(within(panel).getByRole('link', { name: 'Luna' })).toHaveAttribute('href', '/clinical/pets?petId=p-1');
     const bubbles = within(panel).getAllByTestId('message-bubble');
-    expect(bubbles.map((bubble) => bubble.dataset.direction)).toEqual(['IN', 'OUT', 'OUT', 'OUT', 'OUT']);
+    expect(bubbles.map((bubble) => bubble.dataset.direction)).toEqual(['IN', 'OUT', 'OUT', 'OUT', 'OUT', 'OUT']);
     expect(within(bubbles[1]).getByText('Leído')).toBeInTheDocument();
     expect(within(bubbles[1]).getByText('Vera Vet')).toBeInTheDocument();
     expect(within(bubbles[2]).getByText('No se envió')).toBeInTheDocument();
@@ -194,10 +195,12 @@ describe('ConversationsPage (ADR-0023)', () => {
     await waitFor(() => expect(api.closeConversationAPI).toHaveBeenCalledWith('c-1'));
   });
 
-  it('"Reintentar" vuelve a enviar el mensaje que no salió', async () => {
+  it('"Reintentar" vuelve a enviar el mensaje que no salió; un recordatorio fallido no lo ofrece', async () => {
     api.retryMessageAPI.mockResolvedValue({ data: { message: 'Mensaje enviado.', cmsId: 'm-3', state: 'SENT', error: null } });
     setup('/clinical/conversations?cnvId=c-1');
-    await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    await screen.findByText('Recordatorio de vacuna');
+    expect(screen.getAllByRole('button', { name: 'Reintentar' })).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     await waitFor(() => expect(api.retryMessageAPI).toHaveBeenCalledWith('m-3'));
     expect(toast.showSuccess).toHaveBeenCalledWith('Mensaje enviado.');
   });
