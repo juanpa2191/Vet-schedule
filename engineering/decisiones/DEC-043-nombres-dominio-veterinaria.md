@@ -57,6 +57,9 @@ Todas con clave primaria `<pre>_id char(36)`, UUID versión 7 generado por `newI
 | `clinical/schedules` | `tbl_clinic_closures` | `ccl` | `cclId` | (sin bloqueo: alta y borrado lógico) | 0019 |
 | `clinical/schedules` | `tbl_vet_hours` | `vhr` | — | `USUARIO` (el del veterinario) | 0019 |
 | `clinical/schedules` | `tbl_vet_absences` | `vab` | `vabId` | `USUARIO` (el del veterinario) | 0019 |
+| `clinical/conversations` | `tbl_whatsapp_accounts` | `wac` | — | `CLINICA` (conectar y desconectar) | 0023 |
+| `clinical/conversations` | `tbl_conversations` | `cnv` | `cnvId` | (sin bloqueo: `UNIQUE` y actualizaciones condicionadas) | 0023 |
+| `clinical/conversations` | `tbl_conversation_messages` | `cms` | `cmsId` | (sin bloqueo: `UNIQUE` y actualizaciones condicionadas) | 0023 |
 
 ### Orden de bloqueo propuesto (`LOCK_ORDER`)
 
@@ -87,6 +90,7 @@ Los módulos del dominio empiezan en 100 (`0002_seed_pages_permissions.sql`).
 | 300–309 | `clinical/appointments` (307: agendar fuera de horario, ADR-0019; 308: registrar llegadas a la sala de espera y página 309 "Sala de espera", visible con el 300, ADR-0022) |
 | 310–319 | `clinical/reminders` (página 310) |
 | 320–329 | `clinical/schedules` (página 320) |
+| 330–339 | `clinical/conversations` (página 330 "WhatsApp" en el grupo Pacientes; 330 ver, 331 contestar, 332 gestionar, 333 conectar el número; ADR-0023) |
 | 400–409 | `inventory/products` (grupo de menú 400) |
 | 410–419 | `inventory/stockMovements` (415: carga desde Excel, fase 11) |
 | 500–504 | `admin/services` (página 502; grupo de menú Caja 500) |

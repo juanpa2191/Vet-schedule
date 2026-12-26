@@ -31,7 +31,7 @@ Cómo está construido un sistema que sigue esta plantilla. **Estado verificado 
 (*) al agregar
 ```
 
-Monolito sobre una sola base de datos: la atomicidad se resuelve con transacciones locales, sin sagas ni compensaciones ([ADR-0004](adr/0004-integridad-transaccional.md)). Integraciones externas (correo, almacenamiento de archivos, colas): se listan aquí **solo** las que existen en el código. Hoy: el proveedor tecnológico de factura electrónica, detrás de un adaptador (`billing/electronicDocuments/providers.js`); solo existe el simulado, el real queda por elegir ([ADR-0017](adr/0017-billing.md), decisión 11). Sus credenciales se guardan cifradas con `BILLING_SECRETS_KEY`. Y el canal de los recordatorios al propietario (correo o WhatsApp), también detrás de un adaptador (`clinical/reminders/channels.js`); solo existe el simulado, que guarda el mensaje sin enviarlo, y el real espera la elección de Juan ([ADR-0018](adr/0018-reminders.md), decisión 9). Sus credenciales se cifran con `MESSAGING_SECRETS_KEY`.
+Monolito sobre una sola base de datos: la atomicidad se resuelve con transacciones locales, sin sagas ni compensaciones ([ADR-0004](adr/0004-integridad-transaccional.md)). Integraciones externas (correo, almacenamiento de archivos, colas): se listan aquí **solo** las que existen en el código. Hoy: el proveedor tecnológico de factura electrónica, detrás de un adaptador (`billing/electronicDocuments/providers.js`); solo existe el simulado, el real queda por elegir ([ADR-0017](adr/0017-billing.md), decisión 11). Sus credenciales se guardan cifradas con `BILLING_SECRETS_KEY`. Y el canal de los recordatorios al propietario (correo o WhatsApp), también detrás de un adaptador (`clinical/reminders/channels.js`); solo existe el simulado, que guarda el mensaje sin enviarlo, y el real espera la elección de Juan ([ADR-0018](adr/0018-reminders.md), decisión 9). Sus credenciales se cifran con `MESSAGING_SECRETS_KEY`. Y WhatsApp de la clínica (bandeja y recordatorios), detrás del puerto `clinical/conversations/whatsappProviders.js` (`send(message, account)` y `downloadMedia(mediaId, account)`); solo existe el simulado (`simulatedWhatsapp.js`), y el adaptador real de Meta o de un intermediario espera las preguntas A a D de [ADR-0023](adr/0023-conversations.md). La cuenta de cada clínica (`tbl_whatsapp_accounts`) guarda sus credenciales cifradas con la misma `MESSAGING_SECRETS_KEY`; con la cuenta activa, los recordatorios por WhatsApp salen por este puerto y no por el canal de los recordatorios.
 
 ## Camino de una petición
 
@@ -45,7 +45,9 @@ service: regla de negocio; escribe en withTransaction / withLockedTransaction,
 error.middleware: traduce el error a HTTP (400/403/404/409/422/503/500)
 ```
 
-El pipeline del router es obligatorio: [`ENDPOINT_STANDARD.md`](standards/ENDPOINT_STANDARD.md). El manejador de errores (`createErrorMiddleware`, con los mensajes de `modules/main.uniques.js`) va siempre al final de `app.js`. Una ruta `/api/*` inexistente responde 404 JSON antes del fallback de la SPA.
+El pipeline del router es obligatorio: [`ENDPOINT_STANDARD.md`](standards/ENDPOINT_STANDARD.md).
+
+**La única escritura sin sesión: el webhook de WhatsApp** (`/api/app/whatsappWebhook`, módulo `app/whatsappWebhook`, [ADR-0023](adr/0023-conversations.md), decisión 5). `app.js` le deja el cuerpo crudo (`express.raw`, 1 MB) antes de los parsers generales; tiene su propio límite de peticiones (600 por minuto por IP) y no cuenta en el general de `/api`. `GET` responde la verificación de Meta con `WHATSAPP_VERIFY_TOKEN`; `POST` verifica `X-Hub-Signature-256` (HMAC SHA-256 del cuerpo crudo con `WHATSAPP_APP_SECRET`, comparación de tiempo constante) **antes** de interpretar el cuerpo: sin firma válida, 401 sin escribir nada. La clínica sale del id del número (`wac_phone_number_id`), la única lectura entre clínicas (`runWithoutClinicScope`); el resto corre en `runInClinicScope` de esa clínica. Un número desconocido o una cuenta que no está activa se descarta con 200 y un evento de seguridad. Los mensajes y estados se guardan en una transacción por cambio y responde 200 después del commit; los archivos se descargan después. Meta solo entrega a una dirección HTTPS pública: el webhook real exige que la app esté desplegada (pregunta D del ADR). El manejador de errores (`createErrorMiddleware`, con los mensajes de `modules/main.uniques.js`) va siempre al final de `app.js`. Una ruta `/api/*` inexistente responde 404 JSON antes del fallback de la SPA.
 
 ## Servicios transversales (`server/src/common/`)
 
@@ -81,6 +83,9 @@ Los que trae la plantilla full-stack antes del dominio:
 | `app/general` (menú) | layout, `dashboard/` | — |
 | `app/notifications` *(al agregar)* | campana del encabezado | CRUD simple, de autoservicio |
 | `app/health` | — | Público ([DEC-030](decisiones/DEC-030-ci-health-check.md)) |
+| `app/whatsappWebhook` (webhook de WhatsApp, ADR-0023) | — | Público con firma (única escritura sin sesión) |
+
+Los módulos del dominio veterinario (áreas `admin`, `clinical`, `inventory`, `billing` y `platform`) están en [`PROJECT_STATE.md`](PROJECT_STATE.md), fila "Módulos"; el último es `clinical/conversations` (bandeja de WhatsApp, [ADR-0023](adr/0023-conversations.md)).
 
 ## Varias clínicas (ADR-0015)
 

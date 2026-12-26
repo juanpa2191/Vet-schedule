@@ -94,7 +94,7 @@ Propuestas el 2026-12-24 y aprobadas por Juan el 2026-12-25.
 | 5 | Textos | Fijos en el código, con variables, iguales para todas las clínicas | 5 |
 | 6 | Horario de envío | De 8:00 a 20:00 hora de la clínica | 6 |
 | 7 | Cómo se envía | Tarea cada 15 minutos, después del commit, hasta 3 intentos; un mismo aviso no se crea dos veces | 7, 8 |
-| 8 | Respuestas del propietario | No se leen: el mensaje es informativo | — |
+| 8 | Respuestas del propietario | No se leen: el mensaje es informativo. *Reemplazada el 2026-12-26 por [ADR-0023](0023-conversations.md): lo que el propietario conteste llega a la bandeja de WhatsApp* | — |
 | 9 | Activación | Apagado por defecto; la clínica lo activa después de una prueba de envío | 10 |
 | 10 | Matriz de permisos | La de "Autorización" | — |
 
@@ -275,6 +275,7 @@ Fase 11, bloque D, en [`docs/plan-v1.md`](../../docs/plan-v1.md).
 | Fecha | Cambio | Carpeta | Estado |
 | --- | --- | --- | --- |
 | 2026-12-25 | Alta: avisos de cita y de vacuna con consentimiento, configuración, tarea programada y canal simulado (fase 11, bloque D) | [`0018-reminders/2026-12-25-alta/`](0018-reminders/2026-12-25-alta/01-implementacion.md) | Terminado con el canal simulado; el canal real espera las preguntas A, B y C |
+| 2026-12-26 | Con la cuenta de WhatsApp de la clínica conectada ([ADR-0023](0023-conversations.md), decisión 2), el canal WhatsApp sale por el puerto de la bandeja y cada aviso queda como plantilla en la conversación del propietario; sin cuenta activa, por el canal de los recordatorios. La decisión 8 de la tabla ("Respuestas del propietario no se leen") queda reemplazada: las respuestas llegan a la bandeja | [`0023-conversations/2026-12-26-alta/`](0023-conversations/2026-12-26-alta/01-implementacion.md) | Terminado con el proveedor simulado |
 
 ## ADR relacionados
 

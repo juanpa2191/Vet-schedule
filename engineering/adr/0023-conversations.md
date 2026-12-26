@@ -4,6 +4,8 @@
 
 `Aceptado` el 2026-12-26: Juan aprobó los valores de "Decisiones con valor por defecto" tal cual ("Aprobar así", 2026-12-26). Siguen abiertas las preguntas de "Decisiones que solo toma Juan". Como [ADR-0017](0017-billing.md) y [ADR-0018](0018-reminders.md), la fase 13 se construye y se prueba con un **proveedor simulado**; la conexión real con WhatsApp espera esas respuestas y el trámite con Meta.
 
+Implementado el 2026-12-26 en la fase 13 con el proveedor simulado (ver "Cambios" y "Desvíos de la implementación").
+
 ## Fecha
 
 2026-12-25
@@ -281,6 +283,21 @@ Unas 20 fichas en cuatro bloques: (A) tablas, permisos y cuenta de WhatsApp con 
 | --- | --- | --- |
 | 2026-12-25 | Propuesto | — |
 | 2026-12-26 | Aceptado; fase 13 (alta del módulo con el proveedor simulado) | [`0023-conversations/2026-12-26-alta/`](0023-conversations/2026-12-26-alta/desglose.md) |
+| 2026-12-26 | Implementado con el proveedor simulado: servidor, pantalla, recordatorios por la cuenta de la clínica, recorrido e2e y documentación (fichas 13.1 a 13.16) | [`0023-conversations/2026-12-26-alta/01-implementacion.md`](0023-conversations/2026-12-26-alta/01-implementacion.md) |
+
+### Desvíos de la implementación (2026-12-26)
+
+Respecto del desglose y de este ADR; ninguno cambia una regla de negocio:
+
+- `tbl_conversation_messages` tiene además `cms_idempotency_hash` (la huella del cuerpo que pide `runIdempotent`, [DEC-016](../decisiones/DEC-016-idempotencia-por-clave.md)) y `UNIQUE (cms_file_key)` (como `uq_attachments_storage_key`: un archivo, un mensaje).
+- Endpoint extra `get_assignees_select` (usuarios activos de la clínica para "Asignar"), con el permiso de ver (330).
+- `get_account` va con el permiso de ver (330) y no con el de conectar (333): la bandeja necesita saber si hay número conectado y si es el simulado. Las credenciales nunca vuelven.
+- `link_conversation` y `assign_conversation` aceptan `null` para quitar el propietario o la asignación.
+- **No se construyó** crear un propietario desde la bandeja (decisión 4): se liga a uno existente; crearlo queda pendiente.
+- El simulado devuelve los envíos aceptados ya **entregados** (`DELIVERED`, decisión 10), con un `state` opcional en la respuesta del puerto; no simula "leído", para que la pantalla no muestre como leído algo que nadie vio.
+- Recordatorios (decisión 2): con la cuenta `ACTIVE`, el aviso por WhatsApp sale por el puerto de la bandeja y queda como saliente `TEMPLATE` con `rem_id`; **desconectar la cuenta no apaga el canal WhatsApp de los recordatorios** (decisión 8): vuelve a salir por el canal de los recordatorios, como antes de la fase 13. Un recordatorio fallido no se reintenta desde la bandeja (se reenvía desde Recordatorios, con su propio aviso).
+- **No se construyó** la columna "WhatsApp conectado" en el listado de clínicas de la plataforma (decisión 8); queda pendiente.
+
 
 ## Fuentes
 

@@ -38,6 +38,9 @@ Migraciones que deben ir antes, junto con, o una sola vez respecto del código q
 | Baja | Volver del modo de factura electrónica al recibo interno no tiene pantalla en la plataforma | `platform/clinics` | Hoy solo por SQL; la clínica no puede hacerlo a propósito (ADR-0017, decisión 9) | ADR-0017 |
 | Baja | El selector de municipio busca con el listado (`pagination_municipalities`), porque el selector estándar de catálogos tiene tope fijo y no busca | `client/src/api/requests/municipalitiesApi.js`, `common/services/master.service.js` | Con la lista DANE completa (~1.100) el selector estándar no alcanzaría; falta búsqueda en `select` de `defineMaster` | ADR-0017 |
 | Baja | Reportes de caja (ventas, IVA por período, cierres) a Excel | `billing/` | Hoy se ven en pantalla y en el PDF de cada cierre | ADR-0017, DEC-027 |
+| Media | Adaptador real de WhatsApp (Cloud API de Meta o un intermediario): hoy solo existe el simulado; espera las preguntas A a D de ADR-0023 y el trámite de Tech Provider con Meta. Con él, crear las plantillas de los recordatorios (`recordatorio_cita`, `recordatorio_vacuna`, `recordatorio_desparasitacion`) y "Retomar la conversación" en la WABA de cada clínica | `server/src/modules/clinical/conversations/whatsappProviders.js` | Sin él la bandeja y los recordatorios por WhatsApp no salen del servidor | ADR-0023 |
+| Baja | Crear un propietario desde la bandeja de WhatsApp (decisión 4 de ADR-0023): hoy una conversación "Sin identificar" solo se liga a un propietario existente | `client/src/views/clinical/conversations/components/LinkDialog.jsx` | Quien atiende tiene que ir a Propietarios, crearlo y volver a ligar | ADR-0023 |
+| Baja | El listado de clínicas de la plataforma no muestra si cada clínica tiene WhatsApp conectado (decisión 8 de ADR-0023) | `platform/clinics` | La plataforma no ve qué clínicas usan la bandeja | ADR-0023 |
 
 ## Deriva entre código y documentos
 
@@ -51,6 +54,8 @@ Migraciones que deben ir antes, junto con, o una sola vez respecto del código q
 | --- | --- | --- | --- | --- |
 | Media | El cliente no tiene runner de tests | `client/` | La verificación del cliente es lint, build y prueba manual | TESTING_STANDARD |
 | Baja | El recorrido en el navegador (`e2e/`) no cubre aún: catálogos (especies, razas, vacunas), editar los datos de la clínica, revocar un consentimiento, fallecimiento, anular un registro, atender con vacuna, inasistencia, la vista de teléfono (375 px) ni el modo oscuro | `e2e/tests/` | Esas pantallas solo tienen pruebas de componentes y de la API | CI_STANDARD |
+| Baja | La conversación de WhatsApp creada por la recepción o por un recordatorio puede chocar con `uq_conversations_clinic_contact` si dos escrituras del mismo celular coinciden: el recordatorio repite su transacción una vez; el webhook responde con error (no 200) y Meta reintenta la entrega (el `UNIQUE` del id hace inofensivo el reintento) | `server/src/modules/clinical/conversations/conversationsIngest.service.js` | Solo un reintento de más; no pierde ni duplica mensajes | ADR-0023 |
+| Baja | El recorrido `e2e/tests/14-conversations.spec.js` se escribió sin correrlo en local (no hubo navegador en la máquina de desarrollo); lo valida el CI. Su flujo de servidor se probó por la API | `e2e/` | Un selector puede necesitar ajuste en la primera corrida del CI | Fase 13 |
 | Baja | Bundle principal del cliente de ~780 kB (250 kB gzip) | `client/vite.config.js` | Primera carga más lenta; separar vendor (`manualChunks`) si crece | — |
 
 ## Limpieza

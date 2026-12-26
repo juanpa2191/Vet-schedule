@@ -82,11 +82,21 @@ O por separado, en dos terminales: `cd server && npm run dev` (http://localhost:
 
 Los adjuntos de la historia clínica y la foto de la mascota se guardan en la carpeta de `FILES_DIR` ([DEC-049](engineering/decisiones/DEC-049-almacenamiento-archivos.md)). En desarrollo es `server/storage/` (fuera de git): el primer arranque la escribe en `server/.env` y, si tu `.env` es anterior y no tiene la línea, el servidor usa esa misma carpeta.
 
+### WhatsApp de la clínica
+
+La bandeja de WhatsApp ([ADR-0023](engineering/adr/0023-conversations.md)) funciona hoy con el **proveedor simulado**: en Datos de la clínica, sección WhatsApp, se conecta el número en un clic, y en la pantalla WhatsApp el botón "Simular mensaje del propietario" crea un mensaje entrante (solo fuera de producción). Ningún mensaje sale a WhatsApp. El primer arranque de desarrollo escribe en `server/.env` los valores de prueba de `WHATSAPP_APP_SECRET` y `WHATSAPP_VERIFY_TOKEN`; si tu `.env` es anterior y no los tiene, el webhook responde 401 a toda entrega (la bandeja y el simulado siguen funcionando).
+
 ## Despliegue: archivos y respaldo
 
 - En producción, `FILES_DIR` es una ruta absoluta **fuera de la carpeta de la aplicación** (por ejemplo `/var/lib/veterinaria/archivos`), que un despliegue no borra, con permisos solo para el usuario que corre el servidor.
 - **Se respalda junto con la base de datos, a la misma hora.** Un respaldo de la base sin la carpeta pierde los archivos (la app los mostrará como "Archivo no disponible."); uno de la carpeta sin la base deja archivos sin fila, que la tarea `attachments-cleanup` borra a las 24 horas.
 - La tarea `attachments-cleanup` corre a las 8:00 UTC (3:00 en Colombia); el horario se cambia con `CRON_ATTACHMENTS_CLEANUP`.
+
+## Despliegue: WhatsApp real
+
+- Meta entrega los mensajes al webhook `https://<dominio>/api/app/whatsappWebhook`: la app tiene que estar publicada en una dirección **HTTPS pública** fija (pregunta D de [ADR-0023](engineering/adr/0023-conversations.md)).
+- `WHATSAPP_APP_SECRET` es el secreto de la app de Meta y `WHATSAPP_VERIFY_TOKEN` el token que se escribe al suscribir el webhook en Meta; los dos van en `server/.env` de producción, nunca los generados de desarrollo.
+- El adaptador real (Cloud API de Meta o un intermediario) aún no existe: espera las preguntas A a D del ADR y el trámite de Tech Provider con Meta.
 
 ## Comandos útiles
 

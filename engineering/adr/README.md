@@ -68,6 +68,6 @@ Se numeran desde `0005`. Sugerencia de orden: un ADR por catálogo o módulo, y 
 | [0020](0020-attachments.md) | Adjuntos de la historia clínica (fotos, exámenes, documentos) en el disco del servidor y foto de la mascota | Aceptado (2026-12-25), por implementar en la fase 12 |
 | [0021](0021-dewormings.md) | Desparasitación interna y externa, con inventario, recordatorio, cobro y cita | Aceptado (2026-12-25), por implementar en la fase 12 |
 | [0022](0022-waitingRoom.md) | Sala de espera: estado "En sala", llegada sin cita y "en atención" deducido del registro | Aceptado (2026-12-25), por implementar en la fase 12 |
-| [0023](0023-conversations.md) | Bandeja de WhatsApp de la clínica: leer y contestar desde la app, un número por clínica para la bandeja y los recordatorios, con proveedor simulado | Aceptado (2026-12-26), en construcción en la fase 13 con el proveedor simulado |
+| [0023](0023-conversations.md) | Bandeja de WhatsApp de la clínica: leer y contestar desde la app, un número por clínica para la bandeja y los recordatorios, con proveedor simulado | Aceptado e implementado (2026-12-26) con el proveedor simulado |
 
 Plan de construcción y orden: [`docs/plan-v1.md`](../../docs/plan-v1.md).
