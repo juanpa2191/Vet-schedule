@@ -2,7 +2,7 @@
 
 ## Estado
 
-`Propuesto` el 2026-12-25. Espera la aprobación de Juan de "Decisiones con valor por defecto" y sus respuestas a "Decisiones que solo toma Juan". Como [ADR-0017](0017-billing.md) y [ADR-0018](0018-reminders.md), la fase se construiría y se probaría con un **proveedor simulado**; la conexión real con WhatsApp espera esas respuestas y el trámite con Meta. No hay código de esta decisión todavía.
+`Aceptado` el 2026-12-26: Juan aprobó los valores de "Decisiones con valor por defecto" tal cual ("Aprobar así", 2026-12-26). Siguen abiertas las preguntas de "Decisiones que solo toma Juan". Como [ADR-0017](0017-billing.md) y [ADR-0018](0018-reminders.md), la fase 13 se construye y se prueba con un **proveedor simulado**; la conexión real con WhatsApp espera esas respuestas y el trámite con Meta.
 
 ## Fecha
 
@@ -90,7 +90,7 @@ Juan pidió poder contestar los mensajes de WhatsApp desde la aplicación (2026-
 
 ### Decisiones con valor por defecto
 
-Se proponen para que Juan las apruebe o las cambie.
+Propuestas el 2026-12-25 y aprobadas por Juan tal cual el 2026-12-26.
 
 | # | Pregunta | Valor por defecto | Decisión |
 | --- | --- | --- | --- |
@@ -280,6 +280,7 @@ Unas 20 fichas en cuatro bloques: (A) tablas, permisos y cuenta de WhatsApp con 
 | Fecha | Cambio | Carpeta |
 | --- | --- | --- |
 | 2026-12-25 | Propuesto | — |
+| 2026-12-26 | Aceptado; fase 13 (alta del módulo con el proveedor simulado) | [`0023-conversations/2026-12-26-alta/`](0023-conversations/2026-12-26-alta/desglose.md) |
 
 ## Fuentes
 
