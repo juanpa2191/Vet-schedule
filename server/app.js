@@ -1,5 +1,5 @@
 // Pipeline global de Express, en el orden de DEC-011:
-// helmet → logger HTTP → CORS → body parsers → cookie-parser → compression → limpieza de entrada
+// helmet → logger HTTP → CORS → body parsers (crudo solo en el webhook de WhatsApp) → cookie-parser → compression → limpieza de entrada
 // → estáticos de la SPA → rate limit → /api → 404 JSON de /api → fallback de la SPA → manejador de errores.
 import fs from "node:fs";
 import path from "node:path";
@@ -32,6 +32,9 @@ export const createApp = () => {
   app.use(helmet({ contentSecurityPolicy: { directives: { "img-src": ["'self'", "data:", "blob:"] } } }));
   app.use(httpLogger);
   app.use(cors(corsOptions));
+  // Webhook de WhatsApp (ADR-0023, decisión 5): cuerpo crudo para verificar la firma antes de leerlo.
+  // Va antes de express.json, que así no lo toca.
+  app.use("/api/app/whatsappWebhook", express.raw({ type: "application/json", limit: "1mb" }));
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: false, limit: "1mb" }));
   app.use(cookieParser());

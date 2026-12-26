@@ -32,6 +32,8 @@ export const AUDIT_ENTITIES = Object.freeze({
   REMINDER_SETTINGS: "CONFIGURACION_RECORDATORIOS",
   REMINDER: "RECORDATORIO",
   ATTACHMENT: "ADJUNTO",
+  WHATSAPP_ACCOUNT: "CUENTA_WHATSAPP",
+  CONVERSATION: "CONVERSACION",
 });
 
 export const AUDIT_OPERATIONS = Object.freeze({
@@ -54,6 +56,9 @@ export const AUDIT_OPERATIONS = Object.freeze({
   URGENT: "URGENTE",
   ATTACH: "ADJUNTAR",
   DETACH: "ANULAR_ADJUNTO",
+  REOPEN: "REABRIR",
+  // Entrega del webhook de WhatsApp descartada: número desconocido o cuenta no activa (ADR-0023, decisión 5).
+  WEBHOOK_DISCARDED: "WEBHOOK_DESCARTADO",
   LOGIN: "LOGIN",
   LOGIN_FAILED: "LOGIN_FALLIDO",
   ACCOUNT_LOCKED: "CUENTA_BLOQUEADA",

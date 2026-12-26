@@ -52,6 +52,9 @@ export const ENV = Object.freeze({
   accessTtlMs: parseDuration(process.env.JWT_EXPIRES_IN || "15m", "JWT_EXPIRES_IN"),
   refreshTtlMs: parseDuration(process.env.JWT_REFRESH_EXPIRES_IN || "7d", "JWT_REFRESH_EXPIRES_IN"),
   filesDir: resolveFilesDir(),
+  // Webhook de WhatsApp (ADR-0023, decisión 5). Vacíos: el webhook rechaza todo (falla cerrado).
+  whatsappAppSecret: (process.env.WHATSAPP_APP_SECRET || "").trim(),
+  whatsappVerifyToken: (process.env.WHATSAPP_VERIFY_TOKEN || "").trim(),
   corsOrigins: (process.env.CORS_ORIGINS || "")
     .split(",")
     .map((origin) => origin.trim())

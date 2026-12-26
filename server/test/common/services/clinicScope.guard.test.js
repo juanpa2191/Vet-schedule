@@ -32,12 +32,13 @@ describe("alcance de clínica central (ADR-0015)", () => {
     expect([...CLINIC_SCOPED_MODELS].sort()).toEqual(withClinic);
   });
 
-  it("runWithoutClinicScope solo en el área platform, el login, el arranque y las tareas programadas", () => {
+  it("runWithoutClinicScope solo en el área platform, el login, el arranque, las tareas programadas y el webhook de WhatsApp", () => {
     // src/cron/: un job sin petición lista las clínicas y trabaja dentro de runInClinicScope de cada una.
+    // El webhook de WhatsApp (ADR-0023) busca la clínica por el id del número y sigue en su alcance.
     const allowed = (file) =>
       file.startsWith("src/modules/platform/") ||
       file.startsWith("src/cron/") ||
-      ["src/modules/auth/auth.service.js", "prisma/seed.js", "src/common/services/clinicScope.service.js"].includes(file);
+      ["src/modules/auth/auth.service.js", "prisma/seed.js", "src/common/services/clinicScope.service.js", "src/modules/app/whatsappWebhook/whatsappWebhook.service.js"].includes(file);
     const offenders = ALL_SOURCES.map(rel).filter((file) => !allowed(file) && read(join(SERVER, file)).includes("runWithoutClinicScope"));
     expect(offenders).toEqual([]);
   });

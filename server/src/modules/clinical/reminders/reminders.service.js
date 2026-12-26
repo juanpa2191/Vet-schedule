@@ -355,7 +355,8 @@ const stalenessOf = (reminder, now) => {
   return null;
 };
 
-const latestConsent = async (ownId) => {
+/** Consentimiento vigente (el último) del propietario; lo usa también la plantilla de la bandeja (ADR-0023). */
+export const latestConsent = async (ownId) => {
   const row = await prisma.tbl_data_consents.findFirst({
     where: { own_id: ownId },
     orderBy: [{ dco_create_at: "desc" }, { dco_id: "desc" }],

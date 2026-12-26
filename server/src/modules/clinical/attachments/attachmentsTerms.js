@@ -54,7 +54,17 @@ export const isValidVoidReason = (reason) => {
   return length >= VOID_REASON_MIN && length <= VOID_REASON_MAX;
 };
 
-const EXTENSIONS = Object.freeze({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", [PDF_MIME]: "pdf" });
+// Las notas de voz son de la bandeja de WhatsApp (ADR-0023), que entrega sus archivos con estos mismos encabezados.
+const EXTENSIONS = Object.freeze({
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  [PDF_MIME]: "pdf",
+  "audio/ogg": "ogg",
+  "audio/mpeg": "mp3",
+  "audio/aac": "aac",
+  "audio/mp4": "m4a",
+});
 
 /**
  * Nombre original que se guarda para mostrar: sin carpeta, sin caracteres de control ni separadores de

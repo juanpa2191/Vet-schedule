@@ -245,6 +245,10 @@ model tbl_users {
   tbl_clinics_created                 tbl_clinics[]                 @relation("ClinicCreatedBy")
   tbl_clinics_deleted                 tbl_clinics[]                 @relation("ClinicDeletedBy")
   tbl_clinics_updated                 tbl_clinics[]                 @relation("ClinicUpdatedBy")
+  tbl_conversation_messages_authored  tbl_conversation_messages[]   @relation("ConversationMessageAuthor")
+  tbl_conversations_assigned          tbl_conversations[]           @relation("ConversationAssigned")
+  tbl_conversations_created           tbl_conversations[]           @relation("ConversationCreatedBy")
+  tbl_conversations_updated           tbl_conversations[]           @relation("ConversationUpdatedBy")
   tbl_credit_notes                    tbl_credit_notes[]
   tbl_data_consents_created           tbl_data_consents[]           @relation("DataConsentCreatedBy")
   tbl_data_consents_revoked           tbl_data_consents[]           @relation("DataConsentRevokedBy")
@@ -309,6 +313,8 @@ model tbl_users {
   vet_absences                        tbl_vet_absences[]            @relation("VetAbsenceVet")
   tbl_vet_hours_created               tbl_vet_hours[]               @relation("VetHourCreatedBy")
   vet_hours                           tbl_vet_hours[]               @relation("VetHourVet")
+  tbl_whatsapp_accounts_created       tbl_whatsapp_accounts[]       @relation("WhatsappAccountCreatedBy")
+  tbl_whatsapp_accounts_updated       tbl_whatsapp_accounts[]       @relation("WhatsappAccountUpdatedBy")
 
   @@index([use_email], map: "idx_users_email")
   @@index([pro_id, sta_id], map: "idx_users_profile")
@@ -321,27 +327,27 @@ model tbl_users {
 }
 
 model tbl_clinics {
-  cli_id                    String                     @id @db.Char(36)
-  cli_name                  String                     @db.VarChar(150)
-  cli_tax_id                String                     @db.VarChar(20)
-  cli_address               String                     @db.VarChar(200)
-  cli_city                  String                     @db.VarChar(100)
-  cli_phone                 String                     @db.VarChar(30)
-  cli_email                 String?                    @db.VarChar(150)
-  cli_timezone              String                     @default("America/Bogota") @db.VarChar(64)
-  cli_inventory_expiry_days Int                        @default(60) @db.SmallInt
-  cli_deworm_internal_days  Int                        @default(90) @db.SmallInt
-  cli_deworm_external_days  Int                        @default(30) @db.SmallInt
-  cli_hours_reviewed_at     DateTime?                  @db.Timestamp(0)
-  sta_id                    Int                        @default(1)
-  cli_create_by             String?                    @db.Char(36)
-  cli_create_at             DateTime?                  @default(now()) @db.Timestamp(0)
-  cli_update_by             String?                    @db.Char(36)
-  cli_update_at             DateTime?                  @default(now()) @db.Timestamp(0)
-  cli_delete_by             String?                    @db.Char(36)
-  cli_delete_at             DateTime?                  @db.Timestamp(0)
-  cli_idempotency_key       String?                    @unique(map: "uq_clinics_idempotency_key") @db.Char(36)
-  cli_idempotency_hash      String?                    @db.Char(64)
+  cli_id                    String                      @id @db.Char(36)
+  cli_name                  String                      @db.VarChar(150)
+  cli_tax_id                String                      @db.VarChar(20)
+  cli_address               String                      @db.VarChar(200)
+  cli_city                  String                      @db.VarChar(100)
+  cli_phone                 String                      @db.VarChar(30)
+  cli_email                 String?                     @db.VarChar(150)
+  cli_timezone              String                      @default("America/Bogota") @db.VarChar(64)
+  cli_inventory_expiry_days Int                         @default(60) @db.SmallInt
+  cli_deworm_internal_days  Int                         @default(90) @db.SmallInt
+  cli_deworm_external_days  Int                         @default(30) @db.SmallInt
+  cli_hours_reviewed_at     DateTime?                   @db.Timestamp(0)
+  sta_id                    Int                         @default(1)
+  cli_create_by             String?                     @db.Char(36)
+  cli_create_at             DateTime?                   @default(now()) @db.Timestamp(0)
+  cli_update_by             String?                     @db.Char(36)
+  cli_update_at             DateTime?                   @default(now()) @db.Timestamp(0)
+  cli_delete_by             String?                     @db.Char(36)
+  cli_delete_at             DateTime?                   @db.Timestamp(0)
+  cli_idempotency_key       String?                     @unique(map: "uq_clinics_idempotency_key") @db.Char(36)
+  cli_idempotency_hash      String?                     @db.Char(64)
   tbl_appointments          tbl_appointments[]
   tbl_attachments           tbl_attachments[]
   tbl_billing_settings      tbl_billing_settings?
@@ -349,26 +355,29 @@ model tbl_clinics {
   tbl_clinic_closures       tbl_clinic_closures[]
   tbl_clinic_hours          tbl_clinic_hours[]
   tbl_clinical_records      tbl_clinical_records[]
-  created_by_user           tbl_users?                 @relation("ClinicCreatedBy", fields: [cli_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_create_by")
-  deleted_by_user           tbl_users?                 @relation("ClinicDeletedBy", fields: [cli_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_delete_by")
-  tbl_status                tbl_status                 @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_sta_id")
-  updated_by_user           tbl_users?                 @relation("ClinicUpdatedBy", fields: [cli_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_update_by")
+  created_by_user           tbl_users?                  @relation("ClinicCreatedBy", fields: [cli_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_create_by")
+  deleted_by_user           tbl_users?                  @relation("ClinicDeletedBy", fields: [cli_delete_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_delete_by")
+  tbl_status                tbl_status                  @relation(fields: [sta_id], references: [sta_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_sta_id")
+  updated_by_user           tbl_users?                  @relation("ClinicUpdatedBy", fields: [cli_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_clinics_update_by")
+  tbl_conversation_messages tbl_conversation_messages[]
+  tbl_conversations         tbl_conversations[]
   tbl_electronic_documents  tbl_electronic_documents[]
   tbl_invoice_resolutions   tbl_invoice_resolutions[]
   tbl_owners                tbl_owners[]
   tbl_pets                  tbl_pets[]
   tbl_prescriptions         tbl_prescriptions[]
   tbl_products              tbl_products[]
-  tbl_profiles              tbl_profiles[]             @relation("ProfileClinic")
+  tbl_profiles              tbl_profiles[]              @relation("ProfileClinic")
   tbl_reminder_settings     tbl_reminder_settings?
   tbl_reminders             tbl_reminders[]
   tbl_sales                 tbl_sales[]
   tbl_services              tbl_services[]
   tbl_stock_entries         tbl_stock_entries[]
-  tbl_users                 tbl_users[]                @relation("UserClinic")
+  tbl_users                 tbl_users[]                 @relation("UserClinic")
   tbl_vaccines              tbl_vaccines[]
   tbl_vet_absences          tbl_vet_absences[]
   tbl_vet_hours             tbl_vet_hours[]
+  tbl_whatsapp_accounts     tbl_whatsapp_accounts?
 
   @@index([cli_create_by], map: "tbl_clinics_create_by")
   @@index([cli_delete_by], map: "tbl_clinics_delete_by")
@@ -538,6 +547,7 @@ model tbl_owners {
   own_delete_at              DateTime?           @db.Timestamp(0)
   own_idempotency_key        String?             @unique(map: "uq_owners_idempotency_key") @db.Char(36)
   own_idempotency_hash       String?             @db.Char(64)
+  tbl_conversations          tbl_conversations[]
   tbl_data_consents          tbl_data_consents[]
   tbl_clinics                tbl_clinics         @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_owners_cli_id")
   created_by_user            tbl_users?          @relation("OwnerCreatedBy", fields: [own_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_owners_create_by")
@@ -594,6 +604,7 @@ model tbl_pets {
   tbl_appointments         tbl_appointments[]
   tbl_attachments          tbl_attachments[]      @relation("AttachmentPet")
   tbl_clinical_records     tbl_clinical_records[]
+  tbl_conversations        tbl_conversations[]
   tbl_breeds               tbl_breeds?            @relation(fields: [spe_id, bre_id], references: [spe_id, bre_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_breed")
   tbl_clinics              tbl_clinics            @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_cli_id")
   created_by_user          tbl_users?             @relation("PetCreatedBy", fields: [pet_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_pets_create_by")
@@ -1514,42 +1525,44 @@ model tbl_reminder_settings {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model tbl_reminders {
-  rem_id               String                @id @db.Char(36)
-  cli_id               String                @db.Char(36)
-  rem_type             String                @db.VarChar(20)
-  apt_id               String?               @db.Char(36)
-  clr_id               String?               @db.Char(36)
-  rem_source_id        String                @db.Char(36)
-  rem_target_at        DateTime              @db.Timestamp(0)
-  rem_resend_seq       Int                   @default(0) @db.TinyInt
-  rem_resent_from      String?               @unique(map: "uq_reminders_resent_from") @db.Char(36)
-  own_id               String                @db.Char(36)
-  pet_id               String                @db.Char(36)
-  rem_scheduled_at     DateTime              @db.Timestamp(0)
-  rem_state            String                @default("PENDING") @db.VarChar(10)
-  rem_channel          String?               @db.VarChar(10)
-  rem_destination      String?               @db.VarChar(160)
-  rem_message          String?               @db.VarChar(2000)
-  rem_attempts         Int                   @default(0) @db.TinyInt
-  rem_last_error       String?               @db.VarChar(300)
-  rem_reason           String?               @db.VarChar(300)
-  rem_provider_ref     String?               @db.VarChar(120)
-  rem_sent_at          DateTime?             @db.Timestamp(0)
-  rem_create_by        String?               @db.Char(36)
-  rem_create_at        DateTime?             @default(now()) @db.Timestamp(0)
-  rem_update_by        String?               @db.Char(36)
-  rem_update_at        DateTime?             @default(now()) @db.Timestamp(0)
-  tbl_appointments     tbl_appointments?     @relation(fields: [cli_id, apt_id], references: [cli_id, apt_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_appointment")
-  tbl_clinics          tbl_clinics           @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_cli_id")
-  created_by_user      tbl_users?            @relation("ReminderCreatedBy", fields: [rem_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_create_by")
-  tbl_owners           tbl_owners            @relation(fields: [cli_id, own_id], references: [cli_id, own_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_owner")
-  tbl_pets             tbl_pets              @relation(fields: [cli_id, pet_id], references: [cli_id, pet_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_pet")
-  tbl_clinical_records tbl_clinical_records? @relation(fields: [cli_id, clr_id], references: [cli_id, clr_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_record")
-  resent_from_reminder tbl_reminders?        @relation("ReminderResentFrom", fields: [rem_resent_from], references: [rem_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_resent_from")
-  resend_reminder      tbl_reminders?        @relation("ReminderResentFrom")
-  updated_by_user      tbl_users?            @relation("ReminderUpdatedBy", fields: [rem_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_update_by")
+  rem_id                    String                      @id @db.Char(36)
+  cli_id                    String                      @db.Char(36)
+  rem_type                  String                      @db.VarChar(20)
+  apt_id                    String?                     @db.Char(36)
+  clr_id                    String?                     @db.Char(36)
+  rem_source_id             String                      @db.Char(36)
+  rem_target_at             DateTime                    @db.Timestamp(0)
+  rem_resend_seq            Int                         @default(0) @db.TinyInt
+  rem_resent_from           String?                     @unique(map: "uq_reminders_resent_from") @db.Char(36)
+  own_id                    String                      @db.Char(36)
+  pet_id                    String                      @db.Char(36)
+  rem_scheduled_at          DateTime                    @db.Timestamp(0)
+  rem_state                 String                      @default("PENDING") @db.VarChar(10)
+  rem_channel               String?                     @db.VarChar(10)
+  rem_destination           String?                     @db.VarChar(160)
+  rem_message               String?                     @db.VarChar(2000)
+  rem_attempts              Int                         @default(0) @db.TinyInt
+  rem_last_error            String?                     @db.VarChar(300)
+  rem_reason                String?                     @db.VarChar(300)
+  rem_provider_ref          String?                     @db.VarChar(120)
+  rem_sent_at               DateTime?                   @db.Timestamp(0)
+  rem_create_by             String?                     @db.Char(36)
+  rem_create_at             DateTime?                   @default(now()) @db.Timestamp(0)
+  rem_update_by             String?                     @db.Char(36)
+  rem_update_at             DateTime?                   @default(now()) @db.Timestamp(0)
+  tbl_conversation_messages tbl_conversation_messages[]
+  tbl_appointments          tbl_appointments?           @relation(fields: [cli_id, apt_id], references: [cli_id, apt_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_appointment")
+  tbl_clinics               tbl_clinics                 @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_cli_id")
+  created_by_user           tbl_users?                  @relation("ReminderCreatedBy", fields: [rem_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_create_by")
+  tbl_owners                tbl_owners                  @relation(fields: [cli_id, own_id], references: [cli_id, own_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_owner")
+  tbl_pets                  tbl_pets                    @relation(fields: [cli_id, pet_id], references: [cli_id, pet_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_pet")
+  tbl_clinical_records      tbl_clinical_records?       @relation(fields: [cli_id, clr_id], references: [cli_id, clr_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_record")
+  resent_from_reminder      tbl_reminders?              @relation("ReminderResentFrom", fields: [rem_resent_from], references: [rem_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_resent_from")
+  resend_reminder           tbl_reminders?              @relation("ReminderResentFrom")
+  updated_by_user           tbl_users?                  @relation("ReminderUpdatedBy", fields: [rem_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_reminders_update_by")
 
   @@unique([cli_id, rem_type, rem_source_id, rem_target_at, rem_resend_seq], map: "uq_reminders_source")
+  @@unique([cli_id, rem_id], map: "uq_reminders_clinic_reminder")
   @@index([cli_id, apt_id], map: "idx_reminders_clinic_appointment")
   @@index([cli_id, rem_create_at], map: "idx_reminders_clinic_created")
   @@index([cli_id, pet_id, rem_create_at], map: "idx_reminders_clinic_pet")
@@ -1619,4 +1632,97 @@ model tbl_attachments {
   @@index([att_create_by], map: "tbl_attachments_create_by")
   @@index([att_update_by], map: "tbl_attachments_update_by")
   @@index([att_voided_by], map: "tbl_attachments_voided_by")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_conversation_messages {
+  cms_id               String            @id @db.Char(36)
+  cli_id               String            @db.Char(36)
+  cnv_id               String            @db.Char(36)
+  cms_direction        String            @db.VarChar(3)
+  cms_type             String            @db.VarChar(12)
+  cms_text             String?           @db.Text
+  cms_file_key         String?           @unique(map: "uq_conversation_messages_file_key") @db.VarChar(200)
+  cms_file_mime        String?           @db.VarChar(40)
+  cms_file_name        String?           @db.VarChar(255)
+  cms_file_size        Int?
+  cms_provider_id      String?           @unique(map: "uq_conversation_messages_provider_id") @db.VarChar(128)
+  cms_state            String            @db.VarChar(10)
+  cms_error            String?           @db.VarChar(300)
+  use_id_author        String?           @db.Char(36)
+  rem_id               String?           @db.Char(36)
+  cms_idempotency_key  String?           @unique(map: "uq_conversation_messages_idempotency_key") @db.Char(36)
+  cms_idempotency_hash String?           @db.Char(64)
+  cms_from_phone       Boolean           @default(false)
+  cms_at               DateTime          @default(now()) @db.Timestamp(3)
+  cms_create_at        DateTime          @default(now()) @db.Timestamp(3)
+  cms_update_at        DateTime?         @default(now()) @db.Timestamp(3)
+  author_user          tbl_users?        @relation("ConversationMessageAuthor", fields: [use_id_author], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_conversation_messages_author")
+  tbl_clinics          tbl_clinics       @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_conversation_messages_cli_id")
+  tbl_conversations    tbl_conversations @relation(fields: [cli_id, cnv_id], references: [cli_id, cnv_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_conversation_messages_conversation")
+  tbl_reminders        tbl_reminders?    @relation(fields: [cli_id, rem_id], references: [cli_id, rem_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_conversation_messages_reminder")
+
+  @@index([cli_id, cnv_id, cms_at], map: "idx_conversation_messages_clinic_conversation_at")
+  @@index([cli_id, rem_id], map: "idx_conversation_messages_clinic_reminder")
+  @@index([use_id_author], map: "tbl_conversation_messages_author")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_conversations {
+  cnv_id                    String                      @id @db.Char(36)
+  cli_id                    String                      @db.Char(36)
+  cnv_contact               String                      @db.VarChar(16)
+  cnv_contact_name          String?                     @db.VarChar(150)
+  own_id                    String?                     @db.Char(36)
+  pet_id                    String?                     @db.Char(36)
+  use_id_assigned           String?                     @db.Char(36)
+  cnv_state                 String                      @default("OPEN") @db.VarChar(6)
+  cnv_last_inbound_at       DateTime?                   @db.Timestamp(3)
+  cnv_last_message_at       DateTime                    @db.Timestamp(3)
+  cnv_last_preview          String?                     @db.VarChar(200)
+  cnv_unread                Int                         @default(0)
+  cnv_create_by             String?                     @db.Char(36)
+  cnv_create_at             DateTime                    @default(now()) @db.Timestamp(3)
+  cnv_update_by             String?                     @db.Char(36)
+  cnv_update_at             DateTime?                   @default(now()) @db.Timestamp(0)
+  tbl_conversation_messages tbl_conversation_messages[]
+  assigned_user             tbl_users?                  @relation("ConversationAssigned", fields: [use_id_assigned], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_conversations_assigned")
+  tbl_clinics               tbl_clinics                 @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_conversations_cli_id")
+  created_by_user           tbl_users?                  @relation("ConversationCreatedBy", fields: [cnv_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_conversations_create_by")
+  tbl_owners                tbl_owners?                 @relation(fields: [cli_id, own_id], references: [cli_id, own_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_conversations_owner")
+  tbl_pets                  tbl_pets?                   @relation(fields: [cli_id, pet_id], references: [cli_id, pet_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_conversations_pet")
+  updated_by_user           tbl_users?                  @relation("ConversationUpdatedBy", fields: [cnv_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_conversations_update_by")
+
+  @@unique([cli_id, cnv_contact], map: "uq_conversations_clinic_contact")
+  @@unique([cli_id, cnv_id], map: "uq_conversations_clinic_conversation")
+  @@index([cli_id, own_id], map: "idx_conversations_clinic_owner")
+  @@index([cli_id, pet_id], map: "idx_conversations_clinic_pet")
+  @@index([cli_id, cnv_state, cnv_last_message_at], map: "idx_conversations_clinic_state_last")
+  @@index([use_id_assigned], map: "tbl_conversations_assigned")
+  @@index([cnv_create_by], map: "tbl_conversations_create_by")
+  @@index([cnv_update_by], map: "tbl_conversations_update_by")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tbl_whatsapp_accounts {
+  wac_id              String      @id @db.Char(36)
+  cli_id              String      @unique(map: "uq_whatsapp_accounts_clinic") @db.Char(36)
+  wac_provider        String      @default("SIMULATED") @db.VarChar(20)
+  wac_display_phone   String      @db.VarChar(16)
+  wac_phone_number_id String      @unique(map: "uq_whatsapp_accounts_phone_number") @db.VarChar(64)
+  wac_waba_id         String?     @db.VarChar(64)
+  wac_credentials_enc String?     @db.VarChar(4000)
+  wac_coexistence     Boolean     @default(false)
+  wac_state           String      @default("ACTIVE") @db.VarChar(12)
+  wac_connected_at    DateTime?   @db.Timestamp(0)
+  wac_create_by       String?     @db.Char(36)
+  wac_create_at       DateTime?   @default(now()) @db.Timestamp(0)
+  wac_update_by       String?     @db.Char(36)
+  wac_update_at       DateTime?   @default(now()) @db.Timestamp(0)
+  tbl_clinics         tbl_clinics @relation(fields: [cli_id], references: [cli_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_whatsapp_accounts_cli_id")
+  created_by_user     tbl_users?  @relation("WhatsappAccountCreatedBy", fields: [wac_create_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_whatsapp_accounts_create_by")
+  updated_by_user     tbl_users?  @relation("WhatsappAccountUpdatedBy", fields: [wac_update_by], references: [use_id], onDelete: NoAction, onUpdate: NoAction, map: "tbl_whatsapp_accounts_update_by")
+
+  @@index([wac_create_by], map: "tbl_whatsapp_accounts_create_by")
+  @@index([wac_update_by], map: "tbl_whatsapp_accounts_update_by")
 }

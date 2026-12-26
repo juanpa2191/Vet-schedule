@@ -2,7 +2,8 @@
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 const clean = (value, depth = 0) => {
-  if (!value || typeof value !== "object" || depth > 20) return value;
+  // El cuerpo crudo del webhook de WhatsApp (Buffer, ADR-0023) no tiene claves que limpiar.
+  if (!value || typeof value !== "object" || Buffer.isBuffer(value) || depth > 20) return value;
   for (const key of Object.keys(value)) {
     if (FORBIDDEN_KEYS.has(key)) delete value[key];
     else clean(value[key], depth + 1);

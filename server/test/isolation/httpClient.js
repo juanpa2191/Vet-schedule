@@ -56,6 +56,7 @@ export const createClient = (baseUrl, label = "cliente") => {
 
   return {
     label,
+    baseUrl,
     request,
     get: (path, query) => request("GET", path, { query }),
     post: (path, body, options = {}) => request("POST", path, { body, ...options }),

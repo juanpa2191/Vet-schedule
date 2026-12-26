@@ -13,6 +13,9 @@ process.env.SEED_ADMIN_EMAIL = "admin@aislamiento.test";
 process.env.SEED_ADMIN_PASSWORD = "Admin12345";
 process.env.SEED_PLATFORM_EMAIL = "plataforma@aislamiento.test";
 process.env.SEED_PLATFORM_PASSWORD = "Plataforma12345";
+// Webhook de WhatsApp (ADR-0023): valores fijos de prueba.
+process.env.WHATSAPP_APP_SECRET = "secreto-de-la-app-de-meta-de-pruebas";
+process.env.WHATSAPP_VERIFY_TOKEN = "token-de-verificacion-de-pruebas";
 // Archivos subidos (DEC-049): una carpeta temporal por corrida, nunca server/storage.
 process.env.FILES_DIR = path.join(os.tmpdir(), `vet-files-isolation-${process.pid}`);
 // Pocas conexiones: las pruebas corren en serie.

@@ -8,9 +8,17 @@ const limited = (message) => (_req, res) => res.status(429).json({ success: fals
 // todas sus peticiones desde una sola IP y en pocos minutos; en desarrollo y producción no se define.
 const apiLimit = () => Number.parseInt(process.env.API_RATE_LIMIT ?? "", 10) || 1000;
 
+/** El webhook de WhatsApp (ADR-0023) tiene su propio límite (whatsappWebhook.routes.js): Meta entrega desde pocas IPs. */
+const WHATSAPP_WEBHOOK_PATH = "/api/app/whatsappWebhook";
+const isWhatsappWebhook = (req) => {
+  const path = (req.originalUrl ?? "").split("?")[0];
+  return path === WHATSAPP_WEBHOOK_PATH || path === `${WHATSAPP_WEBHOOK_PATH}/`;
+};
+
 export const apiRateLimit = rateLimit({
   windowMs: 5 * 60 * 1000,
   limit: apiLimit,
+  skip: isWhatsappWebhook,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   handler: limited("Demasiadas peticiones. Espera unos minutos."),
@@ -34,3 +42,4 @@ export const authRateLimit = rateLimit({
   legacyHeaders: false,
   handler: limited("Demasiados intentos. Espera unos minutos antes de volver a intentar."),
 });
+

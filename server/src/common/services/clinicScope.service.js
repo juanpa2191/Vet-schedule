@@ -42,6 +42,9 @@ export const CLINIC_SCOPED_MODELS = Object.freeze([
   "tbl_reminder_settings",
   "tbl_reminders",
   "tbl_attachments",
+  "tbl_whatsapp_accounts",
+  "tbl_conversations",
+  "tbl_conversation_messages",
 ]);
 
 const SCOPED = new Set(CLINIC_SCOPED_MODELS);

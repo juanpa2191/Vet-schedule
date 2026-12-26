@@ -1,7 +1,7 @@
 // Datos de las pruebas de aislamiento, creados por la API como lo haría cada clínica: la plataforma da
 // de alta la clínica y su primer administrador, y ese administrador registra datos en cada módulo.
 // Así cada fila nace con el cli_id que pone el servidor, nunca uno escrito a mano en la BD.
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { nitCheckDigit } from "../../src/common/utils/taxId.utils.js";
 import { isColombianHoliday } from "../../src/common/utils/colombianHolidays.utils.js";
 import { expectStatus } from "./httpClient.js";
@@ -68,6 +68,29 @@ export const createClinicThroughPlatform = async (platform, label, taxBase) => {
 };
 
 const created = (res, what) => expectStatus(res, [200, 201], what);
+
+/**
+ * Entrega firmada al webhook de WhatsApp (ADR-0023), como la haría Meta: cuerpo crudo y
+ * X-Hub-Signature-256 con WHATSAPP_APP_SECRET. Con `signed: false` va sin firma. Fetch directo: no pasa
+ * por el tarro de cookies ni cuenta en el límite general de /api (el webhook tiene el suyo).
+ */
+export const postWhatsappWebhook = async (baseUrl, value, { signed = true, field = "messages" } = {}) => {
+  const raw = Buffer.from(JSON.stringify({ object: "whatsapp_business_account", entry: [{ id: "WABA", changes: [{ field, value }] }] }));
+  const headers = { "Content-Type": "application/json" };
+  if (signed) headers["X-Hub-Signature-256"] = `sha256=${createHmac("sha256", process.env.WHATSAPP_APP_SECRET).update(raw).digest("hex")}`;
+  const res = await fetch(new URL("/api/app/whatsappWebhook", baseUrl), { method: "POST", headers, body: raw });
+  return { status: res.status, body: await res.json().catch(() => null) };
+};
+
+/** Mensajes de WhatsApp de un número para el webhook (`value` de Meta). */
+export const whatsappInbound = (phoneNumberId, { from, id, name = null, ...message }) => ({
+  messaging_product: "whatsapp",
+  metadata: { display_phone_number: "573000000000", phone_number_id: phoneNumberId },
+  contacts: [{ profile: { name }, wa_id: from }],
+  messages: [{ from, id, timestamp: String(Math.floor(Date.now() / 1000)), ...message }],
+});
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * El administrador de una clínica (ya con su contraseña definitiva) registra un dato en cada módulo.
@@ -340,6 +363,37 @@ export const seedClinicData = async (client, label) => {
     `foto de la mascota de ${label}`
   );
 
+  // Bandeja de WhatsApp (ADR-0023): número simulado; un mensaje del celular del propietario (queda ligado a
+  // él y a su única mascota), la respuesta, y una foto de un número desconocido entregada por el webhook.
+  const { cliId } = expectStatus(await client.get("/admin/clinicSettings/get_clinic_settings"), 200, `datos de ${label}`);
+  created(await client.post("/clinical/conversations/connect_account", { displayPhone: label === "A" ? "3001110001" : "3001110002" }), `conectar WhatsApp de ${label}`);
+  const whatsappIn = created(
+    await client.post("/clinical/conversations/simulate_inbound", { from: "3001234567", name: `WhatsApp ${label}`, text: `Hola, soy el propietario de ${label}` }),
+    `mensaje simulado de ${label}`
+  );
+  const whatsappReply = created(
+    await client.post("/clinical/conversations/send_message", { cnvId: whatsappIn.cnvId, text: `Respuesta de la clínica ${label}` }, { idempotencyKey: key("whatsappReply") }),
+    `respuesta de WhatsApp de ${label}`
+  );
+  if (whatsappReply.state !== "SENT") throw new Error(`La respuesta de WhatsApp de ${label} no salió: ${JSON.stringify(whatsappReply)}`);
+  const mainConversation = expectStatus(await client.get("/clinical/conversations/get_conversation", { cnvId: whatsappIn.cnvId }), 200, `conversación de ${label}`);
+  const photo = await postWhatsappWebhook(
+    client.baseUrl,
+    whatsappInbound(`SIM-${cliId}`, { from: label === "A" ? "573151110001" : "573151110002", id: `wamid.FOTO-${label}-${randomUUID()}`, name: `Desconocido ${label}`, type: "image", image: { id: "media-foto", mime_type: "image/png", caption: `Foto de ${label}` } })
+  );
+  if (photo.status !== 200) throw new Error(`El webhook de ${label} respondió ${photo.status}.`);
+  const unidentified = expectStatus(await client.post("/clinical/conversations/pagination_conversations", { tab: "unidentified" }), 200, `conversaciones sin identificar de ${label}`);
+  const fileCnvId = unidentified.results[0]?.cnvId;
+  if (!fileCnvId) throw new Error(`La foto del webhook de ${label} no creó la conversación.`);
+  // La descarga corre después de responder al webhook: espera a que el archivo quede en el mensaje.
+  let fileMessage = null;
+  for (let attempt = 0; attempt < 10 && !fileMessage; attempt += 1) {
+    if (attempt) await sleep(100);
+    const detail = expectStatus(await client.get("/clinical/conversations/get_conversation", { cnvId: fileCnvId }), 200, `conversación de la foto de ${label}`);
+    fileMessage = detail.messages.find((message) => message.file);
+  }
+  if (!fileMessage) throw new Error(`La foto del webhook de ${label} no se descargó.`);
+
   const vaccines = expectStatus(await client.get("/admin/vaccines/get_vaccines_select"), 200, `vacunas de ${label}`);
   const adminProfile = profiles.find((item) => item.value === session.proId);
 
@@ -382,6 +436,12 @@ export const seedClinicData = async (client, label) => {
     attId: attachment.attId,
     petAttId: petAttachment.attId,
     photoAttId: petPhoto.attId,
+    cnvId: whatsappIn.cnvId,
+    cnvOwnerLinked: mainConversation.ownId === owner.ownId && mainConversation.petId === pet.petId,
+    inCmsId: mainConversation.messages.find((message) => message.direction === "IN")?.cmsId,
+    replyCmsId: whatsappReply.cmsId,
+    fileCnvId,
+    fileCmsId: fileMessage.cmsId,
     // Lo que la clínica trae de base al crearse (perfiles y vacunas), también suyo.
     baseProfileIds: profiles.map((item) => item.value),
     baseVaccineIds: vaccines.map((item) => item.value),
@@ -426,6 +486,11 @@ export const allIdsOf = (clinic) => [
       clinic.attId,
       clinic.petAttId,
       clinic.photoAttId,
+      clinic.cnvId,
+      clinic.inCmsId,
+      clinic.replyCmsId,
+      clinic.fileCnvId,
+      clinic.fileCmsId,
       ...clinic.baseProfileIds,
       ...clinic.baseVaccineIds,
     ].filter(Boolean)

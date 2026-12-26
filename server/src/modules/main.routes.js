@@ -3,6 +3,7 @@ import express from "express";
 import authRoutes from "./auth/auth.routes.js";
 import healthRoutes from "./app/health/health.routes.js";
 import generalRoutes from "./app/general/general.routes.js";
+import whatsappWebhookRoutes from "./app/whatsappWebhook/whatsappWebhook.routes.js";
 import usersRoutes from "./security/users/users.routes.js";
 import profilesRoutes from "./security/profiles/profiles.routes.js";
 import permissionsRoutes from "./security/permissions/permissions.routes.js";
@@ -21,6 +22,7 @@ import prescriptionsRoutes from "./clinical/prescriptions/prescriptions.routes.j
 import appointmentsRoutes from "./clinical/appointments/appointments.routes.js";
 import schedulesRoutes from "./clinical/schedules/schedules.routes.js";
 import remindersRoutes from "./clinical/reminders/reminders.routes.js";
+import conversationsRoutes from "./clinical/conversations/conversations.routes.js";
 import productsRoutes from "./inventory/products/products.routes.js";
 import stockMovementsRoutes from "./inventory/stockMovements/stockMovements.routes.js";
 import clinicsRoutes from "./platform/clinics/clinics.routes.js";
@@ -36,6 +38,8 @@ const router = express.Router();
 
 router.use("/auth", authRoutes);
 router.use("/app/health", healthRoutes);
+// Única escritura sin sesión (ADR-0023): antes de /app, con su propio límite y su firma.
+router.use("/app/whatsappWebhook", whatsappWebhookRoutes);
 router.use("/app", generalRoutes);
 router.use("/security/users", usersRoutes);
 router.use("/security/profiles", profilesRoutes);
@@ -55,6 +59,7 @@ router.use("/clinical/prescriptions", prescriptionsRoutes);
 router.use("/clinical/appointments", appointmentsRoutes);
 router.use("/clinical/schedules", schedulesRoutes);
 router.use("/clinical/reminders", remindersRoutes);
+router.use("/clinical/conversations", conversationsRoutes);
 router.use("/inventory/products", productsRoutes);
 router.use("/inventory/stockMovements", stockMovementsRoutes);
 router.use("/platform/clinics", clinicsRoutes);

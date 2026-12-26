@@ -12,6 +12,8 @@ import {
   TINY_PNG,
   allIdsOf,
   clinicBody,
+  postWhatsappWebhook,
+  whatsappInbound,
   createClinicThroughPlatform,
   TINY_JPEG,
   TINY_PNG_FILE,
@@ -179,6 +181,17 @@ const LISTS = [
     call: (c, X) => c.get("/clinical/attachments/list_attachments", { petId: X.petId, category: "PET_PHOTO", includeVoided: true }),
     own: ["photoAttId"],
   },
+  // Bandeja de WhatsApp (ADR-0023)
+  { name: "conversaciones de WhatsApp", call: (c) => c.post("/clinical/conversations/pagination_conversations", {}), own: ["cnvId", "fileCnvId", "ownId", "petId"] },
+  { name: "conversaciones sin identificar", call: (c) => c.post("/clinical/conversations/pagination_conversations", { tab: "unidentified" }), own: ["fileCnvId"] },
+  {
+    name: "conversaciones buscando el propietario",
+    call: (c, X) => c.post("/clinical/conversations/pagination_conversations", { search: `Propietario ${X.label}` }),
+    own: ["cnvId"],
+  },
+  { name: "no leídos de WhatsApp", call: (c) => c.get("/clinical/conversations/unread_count"), own: [] },
+  { name: "cuenta de WhatsApp", call: (c) => c.get("/clinical/conversations/get_account"), own: [] },
+  { name: "usuarios para asignar una conversación", call: (c) => c.get("/clinical/conversations/get_assignees_select"), own: ["adminUseId", "vetUseId"] },
 ];
 
 describe("Control positivo: cada clínica ve lo suyo", () => {
@@ -242,6 +255,12 @@ const DETAILS = [
   { name: "archivo de un adjunto de la mascota", call: (c, X) => c.get("/clinical/attachments/get_attachment_file", { attId: X.petAttId, download: true }), ownStatus: 200 },
   { name: "foto de la mascota (archivo)", call: (c, X) => c.get("/clinical/attachments/get_attachment_file", { attId: X.photoAttId }), ownStatus: 200 },
   { name: "foto de la mascota", call: (c, X) => c.get("/clinical/pets/get_pet_photo", { petId: X.petId }), ownStatus: 200 },
+  // Bandeja de WhatsApp (ADR-0023)
+  { name: "conversación de WhatsApp", call: (c, X) => c.get("/clinical/conversations/get_conversation", { cnvId: X.cnvId }) },
+  { name: "conversación de WhatsApp sin identificar", call: (c, X) => c.get("/clinical/conversations/get_conversation", { cnvId: X.fileCnvId }) },
+  { name: "conversación de WhatsApp de la mascota", call: (c, X) => c.get("/clinical/conversations/find_conversation", { petId: X.petId }) },
+  { name: "conversación de WhatsApp del propietario", call: (c, X) => c.get("/clinical/conversations/find_conversation", { ownId: X.ownId }) },
+  { name: "archivo de un mensaje de WhatsApp", call: (c, X) => c.get("/clinical/conversations/message_file", { cmsId: X.fileCmsId }), ownStatus: 200 },
   { name: "usuario veterinario", call: (c, X) => c.get("/security/users/get_user", { useId: X.vetUseId }) },
   { name: "usuario administrador", call: (c, X) => c.get("/security/users/get_user", { useId: X.adminUseId }) },
   { name: "firma del usuario", call: (c, X) => c.get("/security/users/get_user_signature", { useId: X.vetUseId }) },
@@ -353,6 +372,16 @@ const MUTATIONS = [
   // Horario (ADR-0019)
   { name: "quitar el cierre", call: (c, own, t) => c.put("/clinical/schedules/delete_closure", { cclId: t.cclId }) },
   { name: "quitar la ausencia", call: (c, own, t) => c.put("/clinical/schedules/delete_absence", { vabId: t.vabId }) },
+  // Bandeja de WhatsApp (ADR-0023)
+  { name: "contestar la conversación", call: (c, own, t) => c.post("/clinical/conversations/send_message", { cnvId: t.cnvId, text: "Desde otra clínica" }, { idempotencyKey: true }) },
+  { name: "enviar la plantilla", call: (c, own, t) => c.post("/clinical/conversations/send_resume_template", { cnvId: t.cnvId }, { idempotencyKey: true }) },
+  { name: "reintentar un mensaje", call: (c, own, t) => c.put("/clinical/conversations/retry_message", { cmsId: t.replyCmsId }) },
+  { name: "reintentar un mensaje recibido", call: (c, own, t) => c.put("/clinical/conversations/retry_message", { cmsId: t.inCmsId }) },
+  { name: "ligar la conversación", call: (c, own, t) => c.put("/clinical/conversations/link_conversation", { cnvId: t.fileCnvId, ownId: own.ownId }) },
+  { name: "quitar el propietario de la conversación", call: (c, own, t) => c.put("/clinical/conversations/link_conversation", { cnvId: t.cnvId, ownId: null }) },
+  { name: "asignar la conversación", call: (c, own, t) => c.put("/clinical/conversations/assign_conversation", { cnvId: t.cnvId, useId: own.adminUseId }) },
+  { name: "cerrar la conversación", call: (c, own, t) => c.put("/clinical/conversations/close_conversation", { cnvId: t.cnvId }) },
+  { name: "reabrir la conversación", call: (c, own, t) => c.put("/clinical/conversations/reopen_conversation", { cnvId: t.fileCnvId }) },
   // Recordatorios (ADR-0018)
   { name: "reenviar un recordatorio", call: (c, own, t) => c.put("/clinical/reminders/resend_reminder", { remId: t.remId }) },
   { name: "no enviar un recordatorio", call: (c, own, t) => c.put("/clinical/reminders/skip_reminder", { remId: t.remId }) },
@@ -471,6 +500,10 @@ const MUTATIONS = [
 
 // Crear en A con una referencia a B: el servidor la rechaza (400 o 404) y no crea nada.
 const CROSS_REFERENCES = [
+  // Bandeja de WhatsApp (ADR-0023): una conversación de A no se liga ni se asigna a nada de B.
+  { name: "conversación ligada al propietario de B", call: (c, own, t) => c.put("/clinical/conversations/link_conversation", { cnvId: own.fileCnvId, ownId: t.ownId }) },
+  { name: "conversación ligada a la mascota de B", call: (c, own, t) => c.put("/clinical/conversations/link_conversation", { cnvId: own.fileCnvId, ownId: own.ownId, petId: t.petId }) },
+  { name: "conversación asignada al veterinario de B", call: (c, own, t) => c.put("/clinical/conversations/assign_conversation", { cnvId: own.fileCnvId, useId: t.vetUseId }) },
   {
     name: "adjunto para una mascota de B",
     call: (c, own, t) => c.upload("POST", "/clinical/attachments/upload_attachment", { petId: t.petId, category: "PHOTO" }, TINY_JPEG, { idempotencyKey: true }),
@@ -827,6 +860,43 @@ describe("Área de la plataforma", () => {
     expect(storage[clinics.A.cliId]).toBeGreaterThan(0);
     expect(storage[clinics.B.cliId]).toBeGreaterThan(0);
     expect(leakedIds(clinicList, [clinics.A.attId, clinics.B.attId, clinics.A.photoAttId, clinics.B.photoAttId])).toEqual([]);
+  });
+});
+
+describe("Bandeja de WhatsApp: el webhook escribe solo en la clínica del número (ADR-0023)", () => {
+  const search = (client, digits) => client.post("/clinical/conversations/pagination_conversations", { search: digits });
+
+  test("el mensaje del celular del propietario quedó ligado a su propietario y su mascota en cada clínica", () => {
+    expect([clinics.A.cnvOwnerLinked, clinics.B.cnvOwnerLinked]).toEqual([true, true]);
+  });
+
+  test("un mensaje que entra por el número de A aparece en A y no en B", async () => {
+    const res = await postWhatsappWebhook(server.baseUrl, whatsappInbound(`SIM-${clinics.A.cliId}`, { from: "573159990001", id: `wamid.SOLO-A-${Date.now()}`, type: "text", text: { body: "Solo para A" } }));
+    expect(res.status).toBe(200);
+    const inA = expectStatus(await search(clients.A, "3159990001"), 200, "búsqueda en A");
+    expect(inA.results.map((item) => item.contact)).toEqual(["+573159990001"]);
+    const inB = expectStatus(await search(clients.B, "3159990001"), 200, "búsqueda en B");
+    expect(inB.results).toEqual([]);
+  });
+
+  test("un estado que entra por el número de A con el id de un mensaje de B no lo cambia; el de A sí", async () => {
+    const statuses = (cmsId) => ({ messaging_product: "whatsapp", metadata: { phone_number_id: `SIM-${clinics.A.cliId}` }, statuses: [{ id: `SIM-${cmsId}`, status: "read", timestamp: String(Math.floor(Date.now() / 1000)) }] });
+    expect((await postWhatsappWebhook(server.baseUrl, statuses(clinics.B.replyCmsId))).status).toBe(200);
+    expect((await postWhatsappWebhook(server.baseUrl, statuses(clinics.A.replyCmsId))).status).toBe(200);
+    const stateOf = async (client, clinic) => {
+      const detail = expectStatus(await client.get("/clinical/conversations/get_conversation", { cnvId: clinic.cnvId }), 200, "conversación");
+      return detail.messages.find((message) => message.cmsId === clinic.replyCmsId)?.state;
+    };
+    expect(await stateOf(clients.B, clinics.B)).toBe("SENT");
+    expect(await stateOf(clients.A, clinics.A)).toBe("READ");
+  });
+
+  test("sin firma responde 401 y un número desconocido se descarta sin crear nada", async () => {
+    const value = whatsappInbound(`SIM-${clinics.B.cliId}`, { from: "573159990002", id: `wamid.SIN-FIRMA-${Date.now()}`, type: "text", text: { body: "Sin firma" } });
+    expect((await postWhatsappWebhook(server.baseUrl, value, { signed: false })).status).toBe(401);
+    const unknown = whatsappInbound("999999999", { from: "573159990002", id: `wamid.DESCONOCIDO-${Date.now()}`, type: "text", text: { body: "Número desconocido" } });
+    expect((await postWhatsappWebhook(server.baseUrl, unknown)).status).toBe(200);
+    for (const client of [clients.A, clients.B]) expect(expectStatus(await search(client, "3159990002"), 200, "búsqueda").results).toEqual([]);
   });
 });
 

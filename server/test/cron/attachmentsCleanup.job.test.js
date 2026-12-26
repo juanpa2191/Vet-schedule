@@ -35,6 +35,7 @@ describe("attachments-cleanup", () => {
     age(orphan, 30);
     age(recentOrphan, 2);
     prismaMock.tbl_attachments.findMany.mockResolvedValue([{ att_storage_key: withRow }]);
+    prismaMock.tbl_conversation_messages.findMany.mockResolvedValue([]);
 
     const result = await attachmentsCleanupJob();
 
@@ -43,5 +44,18 @@ describe("attachments-cleanup", () => {
     expect(await storage.fileExists(orphan)).toBe(false);
     expect(await storage.fileExists(recentOrphan)).toBe(true);
     expect(prismaMock.tbl_attachments.findMany).toHaveBeenCalledWith({ where: { att_storage_key: { in: expect.arrayContaining([withRow, orphan]) } }, select: { att_storage_key: true } });
+  });
+
+  it("no borra el archivo de un mensaje de WhatsApp recibido (ADR-0023): también tiene fila", async () => {
+    const received = keyOf(4);
+    await storage.saveFile({ key: received, buffer: Buffer.from(received) });
+    age(received, 30);
+    prismaMock.tbl_attachments.findMany.mockResolvedValue([]);
+    prismaMock.tbl_conversation_messages.findMany.mockResolvedValue([{ cms_file_key: received }]);
+
+    await attachmentsCleanupJob();
+
+    expect(await storage.fileExists(received)).toBe(true);
+    expect(prismaMock.tbl_conversation_messages.findMany).toHaveBeenCalledWith({ where: { cms_file_key: { in: expect.arrayContaining([received]) } }, select: { cms_file_key: true } });
   });
 });
