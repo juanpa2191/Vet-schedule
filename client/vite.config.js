@@ -15,8 +15,8 @@ const pwa = (env) =>
     injectRegister: false,
     includeAssets: ['favicon.png', 'apple-touch-icon-180x180.png', 'images/*.svg'],
     manifest: {
-      name: env.VITE_APP_NAME || 'Template',
-      short_name: env.VITE_APP_SHORT_NAME || env.VITE_APP_NAME || 'Template',
+      name: env.VITE_APP_NAME || 'Historia Clínica Veterinaria',
+      short_name: env.VITE_APP_SHORT_NAME || env.VITE_APP_NAME || 'Historia Clínica Veterinaria',
       description: env.VITE_APP_DESCRIPTION || '',
       lang: 'es',
       display: 'standalone',

@@ -1,5 +1,5 @@
 // Configuración visual de la plantilla (Dandelion migrado a MUI 7). Los colores viven en themes/palette.js.
-export const APP_NAME = import.meta.env.VITE_APP_NAME || 'Template';
+export const APP_NAME = import.meta.env.VITE_APP_NAME || 'Historia Clínica Veterinaria';
 
 const config = {
   fontFamily: "'Open Sans', sans-serif",
