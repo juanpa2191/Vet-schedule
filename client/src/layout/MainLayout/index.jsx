@@ -1,9 +1,9 @@
 // Layout autenticado (estilo "left-sidebar" de Dandelion): sidebar, header flotante, banda de color
-// y el título de la página con sus migas sobre la banda. El menú sale de GET /app/get_menu.
+// y la página, que muestra su título en su propia tarjeta. El menú sale de GET /app/get_menu.
 // Con contraseña temporal (ADR-0015) no se monta la página: solo el cambio obligatorio de contraseña.
 import { useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useMatches } from 'react-router-dom';
-import { Box, Breadcrumbs, Typography, useMediaQuery } from '@mui/material';
+import { Box, Typography, useMediaQuery } from '@mui/material';
 import { getMenuAPI } from 'api/requests/generalApi';
 import useAuth from 'hooks/useAuth';
 import { apiErrorMessage, showError } from 'services/ToastService';
@@ -13,13 +13,18 @@ import Decoration from './Decoration';
 import Header from './Header/Header';
 import Sidebar from './Sidebar/Sidebar';
 
-const findInMenu = (menu, pathname) => {
-  for (const group of menu) {
-    const item = group.children.find((child) => pathname === child.url || pathname.startsWith(`${child.url}/`));
-    if (item) return { group, item };
-  }
-  return null;
+// El h1 de la página no se ve (el título ya está en la tarjeta), pero lo leen los lectores de pantalla.
+const SCREEN_READER_ONLY = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap'
 };
+
+const findInMenu = (menu, pathname) =>
+  menu.flatMap((group) => group.children).find((child) => pathname === child.url || pathname.startsWith(`${child.url}/`));
 
 export default function MainLayout() {
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('lg'));
@@ -47,8 +52,8 @@ export default function MainLayout() {
   }, []);
 
   const routeTitle = [...matches].reverse().find((match) => match.handle?.title)?.handle.title;
-  const location = useMemo(() => findInMenu(menu, pathname), [menu, pathname]);
-  const title = routeTitle ?? location?.item.title ?? '';
+  const menuItem = useMemo(() => findInMenu(menu, pathname), [menu, pathname]);
+  const title = routeTitle ?? menuItem?.title ?? '';
 
   useEffect(() => {
     document.title = title ? `${title} · ${APP_NAME}` : APP_NAME;
@@ -60,35 +65,10 @@ export default function MainLayout() {
       <Sidebar open={open} onClose={() => setOpen(false)} menu={menu} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Header onToggleSidebar={() => setOpen((v) => !v)} title={title} />
-        <Box component="main" id="main-content" sx={{ px: { xs: 1, sm: 2, lg: 3 }, pb: 4 }}>
-          <Box
-            sx={{
-              display: { lg: 'flex' },
-              justifyContent: 'space-between',
-              alignItems: 'flex-end',
-              px: 1,
-              pt: 1,
-              pb: 3,
-              color: 'brand.contrastText'
-            }}
-          >
-            <Typography variant="h1" sx={{ fontSize: '1.75rem', fontWeight: 700, mb: { xs: 1, lg: 0 } }}>
-              {title}
-            </Typography>
-            {location && (
-              <Breadcrumbs aria-label="Migas de pan" separator="/" sx={{ color: 'inherit', opacity: 0.9 }}>
-                <Typography variant="body2" color="inherit">
-                  {APP_NAME}
-                </Typography>
-                <Typography variant="body2" color="inherit">
-                  {location.group.title}
-                </Typography>
-                <Typography variant="body2" color="inherit" sx={{ fontWeight: 700 }}>
-                  {location.item.title}
-                </Typography>
-              </Breadcrumbs>
-            )}
-          </Box>
+        <Box component="main" id="main-content" sx={{ px: { xs: 1, sm: 2, lg: 3 }, pt: 1, pb: 4 }}>
+          <Typography variant="h1" sx={SCREEN_READER_ONLY}>
+            {title}
+          </Typography>
           {!mustChangePassword && <Outlet />}
         </Box>
       </Box>

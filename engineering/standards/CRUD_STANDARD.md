@@ -97,7 +97,6 @@ En `server/test/modules/<área>/<módulo>/`, con mocks de Prisma y `transactionR
 - Diálogo `components/<X>Dialog.jsx`: `forwardRef` + `useImperativeHandle` con `new<X>()` y `edit<X>(item)`; `BaseDialog`; `react-hook-form` + `GenericFormSection`; clave nueva con `newIdempotencyKey()` al abrir para crear y `null` al editar; `showSuccess` / `showError`.
 - Página `<X>Page.jsx`: `MainCard`; `filterFields` (botón Filtros con `FilterPopper`) y `StatusTabs` con conteo; `DataTable` paginado en el servidor; `StatusChip`; `LastModifiedCell`; acciones con `canDo(perId)` y `confirm` para eliminar; `showError` en todo `catch`.
 - Ruta lazy en `client/src/routes/MainRoutes.jsx`, con el mismo path que `pag_url`.
-- Entrada en `client/src/menu-items/` solo si se quieren migas de pan: el sidebar sale de `tbl_pages`.
 
 Detalle de la anatomía en [`FRONTEND_STANDARD`](FRONTEND_STANDARD.md).
 

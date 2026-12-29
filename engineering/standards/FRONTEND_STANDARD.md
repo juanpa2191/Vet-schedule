@@ -77,7 +77,7 @@ Un agregado que crece (con varias colecciones, cifras y actos) no usa el diálog
 
 - Ruta protegida: hijo lazy (`Loadable(lazy(() => import(...)))`) en `routes/MainRoutes.jsx`, bajo `PrivateRoute` y `MainLayout`. Las públicas, en `AuthenticationRoutes.jsx` bajo `MinimalLayout`.
 - El sidebar sale de `tbl_pages` vía `GET /app/get_menu`: una página nueva necesita su fila en `tbl_pages` y su permiso de página ([`CRUD_STANDARD`](CRUD_STANDARD.md), paso 2).
-- `menu-items/*.js` solo alimenta las migas de pan.
+- No hay migas de pan ni título sobre la banda: cada vista muestra su título en su `MainCard` o `MasterPage`. `MainLayout` deja un `h1` solo para lectores de pantalla, con `handle.title`, que también da el título de la pestaña y el del header al bajar.
 - La base pública de la SPA (`BASE_URL` de Vite) puede venir sin barra final: se normaliza antes de armar redirecciones.
 
 ## Sesión y tiempo real

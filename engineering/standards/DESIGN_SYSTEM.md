@@ -4,7 +4,7 @@ Cómo se ve y se comporta la interfaz. Vale para toda pantalla nueva. El *cómo 
 
 **Base:** diseño de **Dandelion Pro** (paleta Mint, layout "left-sidebar") migrado a MUI 7 ([DEC-038](../decisiones/DEC-038-dandelion-base-visual.md)). El paquete original queda como referencia visual fuera del proyecto; no se copia su código.
 
-**Carácter del producto** (ajustar al adoptar): herramienta interna de gestión, usada a diario. Prioridades, en orden: **exactitud** (importes y estados se leen sin ambigüedad), **densidad legible** (mucha información por pantalla sin apretarla), **accesibilidad** (WCAG 2.1 AA) y **consistencia** (una misma cosa se ve igual en todas partes). Sin animaciones decorativas ni ilustraciones. El único degradado es la banda de marca de Dandelion (detrás del título de la página y en el header al bajar); dentro de las tarjetas, superficies lisas.
+**Carácter del producto** (ajustar al adoptar): herramienta interna de gestión, usada a diario. Prioridades, en orden: **exactitud** (importes y estados se leen sin ambigüedad), **densidad legible** (mucha información por pantalla sin apretarla), **accesibilidad** (WCAG 2.1 AA) y **consistencia** (una misma cosa se ve igual en todas partes). Sin animaciones decorativas ni ilustraciones. El único degradado es la banda de marca de Dandelion (detrás del header y del inicio de la página, y en el header al bajar); dentro de las tarjetas, superficies lisas.
 
 ## Tokens
 

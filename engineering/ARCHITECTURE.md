@@ -107,7 +107,7 @@ Socket.IO con handshake autenticado por el mismo JWT. Cada conexión entra a `us
 
 ## Menú y rutas del cliente
 
-El sidebar se arma en runtime desde `tbl_pages` / `tbl_page_permissions` (`GET /app/get_menu`). Las rutas protegidas se declaran en `client/src/routes/MainRoutes.jsx`, con `handle.title` y envueltas en `RequirePermission` con la ruta del permiso `view`. Las migas de pan salen del mismo menú (grupo / página), sin `menu-items/`.
+El sidebar se arma en runtime desde `tbl_pages` / `tbl_page_permissions` (`GET /app/get_menu`). Las rutas protegidas se declaran en `client/src/routes/MainRoutes.jsx`, con `handle.title` y envueltas en `RequirePermission` con la ruta del permiso `view`.
 
 ## Procesos automáticos
 
