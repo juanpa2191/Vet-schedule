@@ -1,5 +1,6 @@
 // Acciones por fila (DESIGN_SYSTEM): color por `tone`, nunca un hex. Hasta 2 acciones se ven como
-// botones; desde 3, menú ⋮. Una acción con `confirm` pide confirmación antes de ejecutarse.
+// botones; desde 3, menú ⋮ (y siempre en las tarjetas de móvil, con `menu`). Una acción con `confirm`
+// pide confirmación antes de ejecutarse. En móvil los botones tienen el tamaño táctil (44 px).
 import PropTypes from 'prop-types';
 import { useState } from 'react';
 import { IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Stack, Tooltip } from '@mui/material';
@@ -8,7 +9,7 @@ import useConfirm from 'hooks/useConfirm';
 
 const TONE_COLORS = { edit: 'primary', info: 'info', danger: 'error', neutral: 'default', success: 'success' };
 
-export default function TableActions({ actions, row }) {
+export default function TableActions({ actions, row, menu = false }) {
   const confirm = useConfirm();
   const [anchor, setAnchor] = useState(null);
   const visible = actions.filter((action) => !action.hidden);
@@ -20,7 +21,7 @@ export default function TableActions({ actions, row }) {
     action.onClick(row);
   };
 
-  if (visible.length <= 2) {
+  if (visible.length <= 2 && !menu) {
     return (
       <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
         {visible.map((action) => (
@@ -36,8 +37,8 @@ export default function TableActions({ actions, row }) {
 
   return (
     <>
-      <IconButton size="small" onClick={(e) => setAnchor(e.currentTarget)} aria-label="Acciones">
-        <MoreVertIcon fontSize="small" />
+      <IconButton size={menu ? 'medium' : 'small'} onClick={(e) => setAnchor(e.currentTarget)} aria-label="Acciones">
+        <MoreVertIcon fontSize={menu ? 'medium' : 'small'} />
       </IconButton>
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
         {visible.map((action) => (
@@ -53,6 +54,7 @@ export default function TableActions({ actions, row }) {
 
 TableActions.propTypes = {
   row: PropTypes.object.isRequired,
+  menu: PropTypes.bool,
   actions: PropTypes.arrayOf(
     PropTypes.shape({
       label: PropTypes.string.isRequired,

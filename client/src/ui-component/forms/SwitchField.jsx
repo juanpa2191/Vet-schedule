@@ -12,7 +12,13 @@ export default function SwitchField({ name, label, rules, helperText, disabled }
       <FormControlLabel
         label={label}
         control={
-          <Switch name={field.name} inputRef={field.ref} checked={Boolean(field.value)} onChange={(e) => field.onChange(e.target.checked)} onBlur={field.onBlur} />
+          <Switch
+            name={field.name}
+            inputRef={field.ref}
+            checked={Boolean(field.value)}
+            onChange={(e) => field.onChange(e.target.checked)}
+            onBlur={field.onBlur}
+          />
         }
       />
       {(fieldState.error || helperText) && <FormHelperText>{fieldState.error?.message ?? helperText}</FormHelperText>}

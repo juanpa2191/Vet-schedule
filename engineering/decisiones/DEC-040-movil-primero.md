@@ -8,13 +8,13 @@ Las pantallas se diseñaban para escritorio y después se "arreglaban" para el c
 
 ## Decisión
 
-- **Orden de diseño:** cada pantalla se piensa primero a **375 px** (teléfono): qué ve el usuario, en qué orden y qué acción es la principal. Después se amplía a tableta (`md`, 900 px) y escritorio (`lg`, 1200 px). La ficha de una pantalla describe primero la vista móvil.
+- **Orden de diseño:** cada pantalla se piensa primero a **360 y 390 px** (teléfono): qué ve el usuario, en qué orden y qué acción es la principal. Después se amplía a tableta (`md`, 900 px) y escritorio (`lg`, 1200 px). La ficha de una pantalla describe primero la vista móvil.
 - **Orden de código:** los estilos base son los del teléfono y se amplían hacia arriba con los breakpoints de MUI:
   - `sx={{ flexDirection: { xs: 'column', md: 'row' } }}`, `Grid size={{ xs: 12, md: 6 }}`, `theme.breakpoints.up('md')`.
   - No se escribe primero el escritorio y se corrige con `theme.breakpoints.down(...)`.
   - `useMediaQuery` solo cuando cambia **qué componente** se muestra (tabla ↔ tarjetas, diálogo a pantalla completa), no para estilos.
 - **Mínimos del teléfono:** sin scroll horizontal de página; áreas táctiles de al menos 44 × 44 px; la acción principal visible sin desplazarse; listados como tarjetas (`DataTable` ya lo hace por debajo de `md`); diálogos largos a pantalla completa (`BaseDialog fullScreenOnMobile`); texto de al menos 14 px.
-- **Verificación en ese orden:** primero a 375 px, después a 1280 px, en claro y en oscuro ([DESIGN_SYSTEM](../standards/DESIGN_SYSTEM.md), "Antes de entregar una pantalla"). El verificador funcional prueba el flujo primero en 375 px.
+- **Verificación en ese orden:** primero a 360 y 390 px, después a 768 y 1440 px, en claro y en oscuro ([DESIGN_SYSTEM](../standards/DESIGN_SYSTEM.md), "Antes de entregar una pantalla"). El verificador funcional prueba el flujo primero en 360 y 390 px.
 
 ## Descartado
 

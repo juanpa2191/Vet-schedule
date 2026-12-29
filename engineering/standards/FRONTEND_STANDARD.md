@@ -6,14 +6,15 @@ React 19 + Vite, MUI 7 con el diseño de Dandelion Pro ([DEC-038](../decisiones/
 
 Ya existen, y son la referencia ([`REUSE_CATALOG`](../REUSE_CATALOG.md) tiene cada uno con su uso; [DEC-041](../decisiones/DEC-041-biblioteca-componentes.md)):
 
-- **Página y listados:** `MainCard`, `SubCard`, `DataTable` (paginado y ordenado en el servidor, tarjetas bajo `md`), `TableActions` (por `tone`, menú ⋮ desde 3 acciones, `confirm`), `StatusChip`, `StatusTabs`, `LastModifiedCell`, `FilterButton` + `FilterPopper` (texto, lista y rango de fechas), `SearchInput`.
-- **Formularios** (`ui-component/forms/`): `TextInput`, `NumberField`, `MoneyField`, `PercentField`, `SearchSelect`, `CheckboxField`, `SwitchField`, `RadioGroupField`, `DateField`, `DateTimeField`, `DateRangeField`, `FormSection`, `EditableList`, `FileDropzone`; `BaseDialog`; `GenericFormSection` (campos en un arreglo, lo usan usuarios y perfiles).
+- **Página y listados:** `MainCard`, `SubCard`, `DataTable` (paginado y ordenado en el servidor, tarjetas bajo `md`, filas desplegables con `renderExpanded`), `TableActions` (por `tone`, menú ⋮ desde 3 acciones, `confirm`), `StatusChip`, `StatusTabs`, `LastModifiedCell`, filtros en el encabezado (`FilterRow`) y en el teléfono (`FilterButton` + `FilterSheet`), `SearchInput`, `ExportButton`.
+- **Catálogos:** `MasterPage` + `MasterDialog` + `createMasterApi`, contraparte de `defineMaster` y `createMasterRouter` en el servidor (ADR-0006).
+- **Formularios** (`ui-component/forms/`): `TextInput`, `NumberField`, `MoneyField`, `PercentField`, `SearchSelect`, `CheckboxField`, `SwitchField`, `RadioGroupField`, `DateField`, `DateTimeField`, `DateRangeField`, `IntervalField`, `CreatableSelect` y `WithCreateButton` (el "+" para crear lo que falta), `FormSection`, `EditableList`, `FileDropzone`; `BaseDialog`; `GenericFormSection` (campos en un arreglo, lo usan usuarios y perfiles).
 - **Datos y estados** (`ui-component/display/`): `LabelValue`, `EmptyState`, `ErrorState`, `Spinner`, `StatCard`, `UserAvatar`, `AttachmentGallery`; `Loadable`/`Loader`; `PermissionsTree`.
 - **Calendario y gráficos:** `EventCalendar`, `ChartCard`.
-- **Hooks:** `useAuth`, `useCanDo`, `useServerList`, `useListFilters`, `useConfirm`, `useAuthorizedFile` (archivos que solo se sirven con la sesión, ADR-0020), `usePolling` (refresco periódico que se detiene con la pestaña oculta, ADR-0023).
+- **Hooks:** `useAuth`, `useCanDo`, `useServerList`, `useListFilters`, `useFilterOptions`, `useConfirm`, `useLazyDialog`, `useLogout`, `useAuthorizedFile` (archivos que solo se sirven con la sesión, ADR-0020), `usePolling` (refresco periódico que se detiene con la pestaña oculta, ADR-0023).
 - Páginas de referencia: `views/security/profiles/ProfilePage.jsx` y `components/ProfileDialog.jsx`. Muestra de todos los componentes: `/dev/components` (solo con `npm run dev`).
 
-`MasterPage` + `createMasterApi` (catálogos) ya existen (ADR-0006); `exportOptions`, `navigation`, `header` y `renderCard` se agregan cuando un módulo los necesite. Se construyen cuando el primer módulo los necesite, como los describe este estándar: `SelectSocket`, `RouteDialog`, `SocketProvider`, `usePreview`. Mientras no existan, sus reglas aplican igual al código que las reemplace.
+En `MasterPage`, `navigation`, `header` y `renderCard` se agregan cuando un módulo los necesite. Se construyen cuando el primer módulo los necesite, como los describe este estándar: `SelectSocket`, `RouteDialog`, `SocketProvider`, `usePreview`. Mientras no existan, sus reglas aplican igual al código que las reemplace.
 
 ## Reglas
 
@@ -44,15 +45,15 @@ Referencia: `views/security/profiles/ProfilePage.jsx`.
 
 | Pieza | Componente |
 | --- | --- |
-| Contenedor | `ui-component/cards/MainCard` con los botones en `title` |
-| Filtros | `FilterButton` a la izquierda, con el número de filtros activos; abre `FilterPopper` con un campo por filtro. Estado con `hooks/useListFilters`; filtra el servidor, 300 ms después del último cambio |
+| Contenedor | `ui-component/cards/MainCard` con los botones en `actions` y `hideTitleOnMobile` ([DEC-054](../decisiones/DEC-054-titulo-sin-migas.md)) |
+| Filtros | En el encabezado de la tabla, uno por columna (`filterFields` y `filters` de `DataTable`); en el teléfono, `FilterButton` abre `FilterSheet` y se aplican con "Filtrar" ([DEC-051](../decisiones/DEC-051-filtros-en-encabezado.md)). Estado con `hooks/useListFilters`, opciones con `hooks/useFilterOptions`; filtra el servidor |
 | Filtro de estado | `StatusTabs` con los conteos de `statusCounts` |
 | Crear | Botón visible solo si `canCreate` |
-| Tabla | `DataTable`, paginado y ordenado en el servidor (`page`, `rowsPerPage`, `sortField`, `sortOrder`); pasa a tarjetas por debajo de `md` |
+| Tabla | `DataTable`, paginado y ordenado en el servidor (`page`, `rowsPerPage`, `sortField`, `sortOrder`); pasa a tarjetas por debajo de `md`, con el papel de cada columna en `mobile` y el semáforo en `signal` ([DEC-053](../decisiones/DEC-053-campos-visibles-en-movil.md)) |
 | Estado de la fila | `StatusChip` |
 | Autoría | `LastModifiedCell` con `updatedByName` y `updatedAt` ([DEC-014](../decisiones/DEC-014-autor-por-nombre.md)) |
 | Acciones por fila | `actions` de `DataTable` (usa `TableActions`), cada una filtrada con `canDo`; eliminar lleva `confirm`. El color sale de `tone` (`edit`, `info`, `danger`, `neutral`, `success`), nunca de un hex fijo |
-| Exportar | Botón Exportar de `MasterPage` (`exportOptions`), deshabilitado con el listado vacío o cargando ([DEC-027](../decisiones/DEC-027-reportes-listados.md)) |
+| Exportar | Botón Exportar de `MasterPage` (`exportRequest`), deshabilitado con el listado vacío o cargando ([DEC-027](../decisiones/DEC-027-reportes-listados.md)) |
 | Tabla vacía | `emptyMessage` distinto con filtros, con filtro de estado y sin registros; `emptyAction` ofrece crear el primero |
 | Diálogo | Montado una vez, controlado por `ref` |
 
@@ -77,7 +78,7 @@ Un agregado que crece (con varias colecciones, cifras y actos) no usa el diálog
 
 - Ruta protegida: hijo lazy (`Loadable(lazy(() => import(...)))`) en `routes/MainRoutes.jsx`, bajo `PrivateRoute` y `MainLayout`. Las públicas, en `AuthenticationRoutes.jsx` bajo `MinimalLayout`.
 - El sidebar sale de `tbl_pages` vía `GET /app/get_menu`: una página nueva necesita su fila en `tbl_pages` y su permiso de página ([`CRUD_STANDARD`](CRUD_STANDARD.md), paso 2).
-- No hay migas de pan ni título sobre la banda: cada vista muestra su título en su `MainCard` o `MasterPage`. `MainLayout` deja un `h1` solo para lectores de pantalla, con `handle.title`, que también da el título de la pestaña y el del header al bajar.
+- No hay migas de pan ni título sobre la banda: cada vista muestra su título en su `MainCard` o `MasterPage`. `MainLayout` deja un `h1` solo para lectores de pantalla, con `handle.title`, que también da el título de la pestaña y el del header: siempre en el teléfono y al bajar desde `sm` ([DEC-054](../decisiones/DEC-054-titulo-sin-migas.md)).
 - La base pública de la SPA (`BASE_URL` de Vite) puede venir sin barra final: se normaliza antes de armar redirecciones.
 
 ## Sesión y tiempo real

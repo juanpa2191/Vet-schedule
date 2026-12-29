@@ -3,7 +3,10 @@
 import PropTypes from 'prop-types';
 import { useController, useFormContext } from 'react-hook-form';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+import useDateDraft from 'hooks/useDateDraft';
 import { parseDateTime, toIsoDateTime } from 'utils/dateValue';
+
+const toStored = (date) => (date === null ? null : (toIsoDateTime(date) ?? 'invalid'));
 
 export default function DateTimeField({ name, label, rules, helperText, disabled, disableFuture, disablePast }) {
   const { control } = useFormContext();
@@ -15,12 +18,16 @@ export default function DateTimeField({ name, label, rules, helperText, disabled
       validate: { complete: (value) => value !== 'invalid' || 'Escribe una fecha y hora válidas.', ...rules?.validate }
     }
   });
+  const [value, setDraft] = useDateDraft(field.value, toStored, parseDateTime);
 
   return (
     <DateTimePicker
       label={label}
-      value={field.value === 'invalid' ? null : parseDateTime(field.value)}
-      onChange={(date) => field.onChange(date === null ? null : (toIsoDateTime(date) ?? 'invalid'))}
+      value={value}
+      onChange={(date) => {
+        setDraft(date);
+        field.onChange(toStored(date));
+      }}
       inputRef={field.ref}
       ampm={false}
       disableFuture={disableFuture}

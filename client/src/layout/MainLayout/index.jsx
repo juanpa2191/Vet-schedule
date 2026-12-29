@@ -1,5 +1,5 @@
 // Layout autenticado (estilo "left-sidebar" de Dandelion): sidebar, header flotante, banda de color
-// y la página, que muestra su título en su propia tarjeta. El menú sale de GET /app/get_menu.
+// y el título de la página en el header, sin migas de pan (DEC-054). El menú sale de GET /app/get_menu.
 // Con contraseña temporal (ADR-0015) no se monta la página: solo el cambio obligatorio de contraseña.
 import { useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useMatches } from 'react-router-dom';
@@ -8,12 +8,13 @@ import { getMenuAPI } from 'api/requests/generalApi';
 import useAuth from 'hooks/useAuth';
 import { apiErrorMessage, showError } from 'services/ToastService';
 import { APP_NAME } from 'config';
+import OfflineNotice from 'ui-component/extended/OfflineNotice';
 import ForcedPasswordChange from 'views/account/ForcedPasswordChange';
 import Decoration from './Decoration';
 import Header from './Header/Header';
 import Sidebar from './Sidebar/Sidebar';
 
-// El h1 de la página no se ve (el título ya está en la tarjeta), pero lo leen los lectores de pantalla.
+// El h1 de la página no se ve (el título está en el header y en la tarjeta), pero lo leen los lectores de pantalla.
 const SCREEN_READER_ONLY = {
   position: 'absolute',
   width: '1px',
@@ -66,6 +67,7 @@ export default function MainLayout() {
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Header onToggleSidebar={() => setOpen((v) => !v)} title={title} />
         <Box component="main" id="main-content" sx={{ px: { xs: 1, sm: 2, lg: 3 }, pt: 1, pb: 4 }}>
+          <OfflineNotice />
           <Typography variant="h1" sx={SCREEN_READER_ONLY}>
             {title}
           </Typography>

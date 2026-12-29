@@ -4,10 +4,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiErrorMessage, showError } from 'services/ToastService';
 
-export default function useServerList(fetcher, { filters = {}, defaultSort = 'name', rowsPerPage: initialRows = 10 } = {}) {
+export default function useServerList(
+  fetcher,
+  { filters = {}, defaultSort = 'name', defaultOrder = 1, rowsPerPage: initialRows = 10 } = {}
+) {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(initialRows);
-  const [sort, setSort] = useState({ field: defaultSort, order: 1 });
+  const [sort, setSort] = useState({ field: defaultSort, order: defaultOrder });
   const [staId, setStaId] = useState(null);
   const [data, setData] = useState({ results: [], total: 0, statusCounts: {} });
   const [loading, setLoading] = useState(true);
@@ -46,6 +49,8 @@ export default function useServerList(fetcher, { filters = {}, defaultSort = 'na
     rows: data.results,
     total: data.total,
     statusCounts: data.statusCounts ?? {},
+    // Respuesta completa: un listado puede traer datos propios (conteos por estado del workflow, totales).
+    response: data,
     loading,
     page,
     rowsPerPage,

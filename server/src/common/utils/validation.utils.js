@@ -65,6 +65,12 @@ export const optionalText = (field, label, max = 255, location = body) =>
     .isLength({ max })
     .withMessage(`${label} admite hasta ${max} caracteres.`);
 
+/** Filtro de un importe, como se escribe en pantalla: "18.600" o "18.600,50" (DEC-051). */
+export const amountFilterRule = (field, label) =>
+  optionalText(field, label, 25)
+    .matches(/^[\d.$ ]*(,\d{0,2})?$/)
+    .withMessage(`${label} debe ser un número, con coma para los decimales.`);
+
 export const emailRule = (field = "email") =>
   body(field).isString().trim().isEmail().withMessage("Correo inválido.").isLength({ max: 150 }).normalizeEmail({ gmail_remove_dots: false });
 

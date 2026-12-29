@@ -19,28 +19,39 @@ import LastModifiedCell from 'ui-component/extended/LastModifiedCell';
 import StatusChip from 'ui-component/extended/StatusChip';
 import StatusTabs from 'ui-component/extended/StatusTabs';
 import { STATUS } from 'utils/constants';
+import { quiet, statusSignal } from 'utils/signal';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import ProfileDialog from './components/ProfileDialog';
 import ProfilePermissionsDialog from './components/ProfilePermissionsDialog';
 
 // Constantes del módulo: props estables (FRONTEND_STANDARD, regla 13).
 const FILTER_FIELDS = [
-  { key: 'name', label: 'Nombre', type: 'text' },
-  { key: 'description', label: 'Descripción', type: 'text' }
+  { key: 'name', column: 'name', label: 'Nombre', type: 'text' },
+  { key: 'description', column: 'description', label: 'Descripción', type: 'text' }
 ];
 
 const COLUMNS = [
-  { field: 'name', headerName: 'Nombre', sortable: true },
+  { field: 'name', headerName: 'Nombre', sortable: true, mobile: 'title' },
   { field: 'description', headerName: 'Descripción', render: (row) => row.description || '—' },
-  { field: 'usersCount', headerName: 'Usuarios', align: 'right' },
-  { field: 'status', headerName: 'Estado', sortable: true, render: (row) => <StatusChip staId={row.staId} /> },
+  {
+    field: 'usersCount',
+    headerName: 'Usuarios',
+    align: 'right',
+    mobile: 'caption',
+    renderMobile: (row) => `${row.usersCount} ${row.usersCount === 1 ? 'usuario' : 'usuarios'}`
+  },
+  { field: 'status', headerName: 'Estado', sortable: true, mobile: 'summary', render: (row) => <StatusChip staId={row.staId} /> },
   {
     field: 'updatedAt',
     headerName: 'Última modificación',
     sortable: true,
+    mobile: 'footer',
     render: (row) => <LastModifiedCell name={row.updatedByName} date={row.updatedAt} />
   }
 ];
+
+// El estado ya va a la vista: la franja solo pone el color.
+const quietStatusSignal = (row) => quiet(statusSignal(row));
 
 export default function ProfilePage() {
   const canDo = useCanDo();
@@ -119,7 +130,13 @@ export default function ProfilePage() {
   );
 
   return (
-    <MainCard icon={BadgeIcon} title="Perfiles" description="Grupos de permisos que se asignan a los usuarios." actions={createButton}>
+    <MainCard
+      icon={BadgeIcon}
+      title="Perfiles"
+      description="Grupos de permisos que se asignan a los usuarios."
+      actions={createButton}
+      hideTitleOnMobile
+    >
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         spacing={2}
@@ -143,6 +160,9 @@ export default function ProfilePage() {
         onSortChange={list.setSort}
         loading={list.loading}
         actions={actions}
+        signal={quietStatusSignal}
+        filterFields={FILTER_FIELDS}
+        filters={filters}
         emptyMessage={hasFilters ? 'Ningún perfil coincide con los filtros.' : 'Todavía no hay perfiles.'}
         emptyAction={!hasFilters && createButton}
       />

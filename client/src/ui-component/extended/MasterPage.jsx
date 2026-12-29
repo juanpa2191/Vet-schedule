@@ -5,7 +5,10 @@
 // catálogo de permisos ('admin.species'); `filterFields` acepta `loadOptions()` para un 'select'.
 // Extensiones (DEC-021): `dialog`, un diálogo propio con la misma ref (newItem / editItem) y
 // `onSaved`, para un registro que no es catálogo pero comparte el listado; `extraActions(row, reload)`,
-// acciones de la fila antes de las estándar (ver ficha, consentimiento…).
+// acciones de la fila antes de las estándar (ver ficha, consentimiento…); `signal`, semáforo propio de la
+// tarjeta del teléfono (DEC-053); `exportRequest` y `exportFileName`, botón Exportar (DEC-027, permiso
+// `<permissions>.export`); `filterOptionsRequest` (DEC-050): los campos de filtro con `facet: true` toman
+// sus opciones del servidor, según los datos y los demás filtros.
 import PropTypes from 'prop-types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, Stack } from '@mui/material';
@@ -15,25 +18,44 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import ToggleOnIcon from '@mui/icons-material/ToggleOn';
 import ToggleOffIcon from '@mui/icons-material/ToggleOff';
 import useCanDo from 'hooks/useCanDo';
+import useFilterOptions from 'hooks/useFilterOptions';
 import useListFilters from 'hooks/useListFilters';
 import useServerList from 'hooks/useServerList';
 import MainCard from 'ui-component/cards/MainCard';
 import DataTable from 'ui-component/extended/DataTable';
+import ExportButton from 'ui-component/extended/ExportButton';
 import FilterButton from 'ui-component/extended/FilterButton';
 import LastModifiedCell from 'ui-component/extended/LastModifiedCell';
 import MasterDialog from 'ui-component/extended/MasterDialog';
 import StatusChip from 'ui-component/extended/StatusChip';
 import StatusTabs from 'ui-component/extended/StatusTabs';
 import { STATUS } from 'utils/constants';
+import { quiet, statusSignal } from 'utils/signal';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 
-const TRAILING_COLUMNS = [
-  { field: 'status', headerName: 'Estado', sortable: true, render: (row) => <StatusChip staId={row.staId} /> },
-  { field: 'updatedAt', headerName: 'Última modificación', sortable: true, render: (row) => <LastModifiedCell name={row.updatedByName} date={row.updatedAt} /> }
+// Un catálogo sin resumen propio muestra el estado al lado del nombre en la tarjeta del teléfono.
+const trailingColumns = (columns) => [
+  {
+    field: 'status',
+    headerName: 'Estado',
+    sortable: true,
+    mobile: columns.some((c) => c.mobile === 'summary') ? 'badge' : 'summary',
+    render: (row) => <StatusChip staId={row.staId} />
+  },
+  {
+    field: 'updatedAt',
+    headerName: 'Última modificación',
+    sortable: true,
+    mobile: 'footer',
+    render: (row) => <LastModifiedCell name={row.updatedByName} date={row.updatedAt} />
+  }
 ];
 
-// Opciones de los filtros 'select' que se piden al servidor, una vez al montar.
-function useFilterOptions(filterFields) {
+const quietStatusSignal = (row) => quiet(statusSignal(row));
+const NO_FILTERS = [];
+
+// Opciones de los filtros 'select' con `loadOptions`, pedidas una vez al montar.
+function useLoadedOptions(filterFields) {
   const [loaded, setLoaded] = useState({});
   useEffect(() => {
     let active = true;
@@ -56,7 +78,7 @@ export default function MasterPage({
   api,
   permissions,
   columns,
-  filterFields = [],
+  filterFields = NO_FILTERS,
   formFields,
   defaultSort = 'name',
   rowLabel = (row) => row.name,
@@ -64,15 +86,26 @@ export default function MasterPage({
   labelPlural,
   feminine = false,
   dialog: CustomDialog,
-  extraActions
+  extraActions,
+  signal,
+  exportRequest,
+  exportFileName,
+  filterOptionsRequest
 }) {
   const canDo = useCanDo();
   const dialog = useRef(null);
   const filters = useListFilters();
   const list = useServerList(api.pagination, { filters: filters.applied, defaultSort });
   const { reload } = list;
-  const fields = useFilterOptions(filterFields);
-  const allColumns = useMemo(() => [...columns, ...TRAILING_COLUMNS], [columns]);
+  const fields = useFilterOptions({
+    request: filterOptionsRequest,
+    fields: useLoadedOptions(filterFields),
+    params: { ...filters.draft, staId: list.staId },
+    loading: list.loading
+  });
+  const allColumns = useMemo(() => [...columns, ...trailingColumns(columns)], [columns]);
+  // Con el estado a la vista en la tarjeta, la franja no repite la etiqueta.
+  const defaultSignal = columns.some((c) => c.mobile === 'summary') ? statusSignal : quietStatusSignal;
   const the = feminine ? 'la' : 'el';
 
   const run = useCallback(
@@ -132,6 +165,7 @@ export default function MasterPage({
   );
 
   const canCreate = canDo(`${permissions}.create`);
+  const canExport = Boolean(exportRequest) && canDo(`${permissions}.export`);
   const hasFilters = filters.activeCount > 0 || list.staId !== null;
   const newText = `${feminine ? 'Nueva' : 'Nuevo'} ${label}`;
   const none = feminine ? 'Ninguna' : 'Ningún';
@@ -144,9 +178,22 @@ export default function MasterPage({
       ),
     [canCreate, newText]
   );
+  const headerActions = canExport ? (
+    <Stack direction="row" spacing={1}>
+      <ExportButton
+        request={exportRequest}
+        params={{ ...filters.applied, staId: list.staId, sortField: list.sort.field, sortOrder: list.sort.order }}
+        disabled={list.loading || list.total === 0}
+        fileName={exportFileName}
+      />
+      {createButton}
+    </Stack>
+  ) : (
+    createButton
+  );
 
   return (
-    <MainCard icon={icon} title={title} description={description} actions={createButton}>
+    <MainCard icon={icon} title={title} description={description} actions={headerActions} hideTitleOnMobile>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 1 }}>
         <FilterButton fields={fields} filters={filters} />
         <Box sx={{ overflowX: 'auto' }}>
@@ -166,6 +213,9 @@ export default function MasterPage({
         onSortChange={list.setSort}
         loading={list.loading}
         actions={actions}
+        signal={signal ?? defaultSignal}
+        filterFields={fields}
+        filters={filters}
         emptyMessage={hasFilters ? `${none} ${label} coincide con los filtros.` : `Todavía no hay ${labelPlural}.`}
         emptyAction={!hasFilters && createButton}
       />
@@ -200,5 +250,10 @@ MasterPage.propTypes = {
   labelPlural: PropTypes.string.isRequired,
   feminine: PropTypes.bool,
   dialog: PropTypes.elementType,
-  extraActions: PropTypes.func
+  extraActions: PropTypes.func,
+  /** Semáforo propio de la tarjeta (utils/signal.js); por defecto, activo o inactivo. */
+  signal: PropTypes.func,
+  exportRequest: PropTypes.func,
+  exportFileName: PropTypes.string,
+  filterOptionsRequest: PropTypes.func
 };

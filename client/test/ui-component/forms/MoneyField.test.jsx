@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import MeasureField from 'ui-component/forms/MeasureField';
 import MoneyField from 'ui-component/forms/MoneyField';
 import PercentField from 'ui-component/forms/PercentField';
 import { renderInForm } from '../../helpers/render';
@@ -29,6 +30,20 @@ describe('MoneyField (DEC-024)', () => {
     expect(form.values().amount).toBeNull();
     await act(() => form.submit());
     expect(await screen.findByText('Escribe un importe válido, con máximo dos decimales.')).toBeInTheDocument();
+  });
+});
+
+describe('punto decimal al escribir (ADR-0024)', () => {
+  it('12.5 en una medida de tres decimales queda 12.500', async () => {
+    const { form } = renderInForm(<MeasureField name="weight" label="Peso" scale={3} />, { defaultValues: { weight: '' } });
+    await userEvent.type(screen.getByLabelText('Peso'), '12.5');
+    expect(form.values().weight).toBe('12.500');
+  });
+
+  it('1500.50 en un importe queda 1500.50', async () => {
+    const { form } = renderInForm(<MoneyField name="amount" label="Valor" />, { defaultValues: { amount: '' } });
+    await userEvent.type(screen.getByLabelText('Valor'), '1500.50');
+    expect(form.values().amount).toBe('1500.50');
   });
 });
 

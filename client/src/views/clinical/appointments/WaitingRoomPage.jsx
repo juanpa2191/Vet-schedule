@@ -186,6 +186,7 @@ export default function WaitingRoomPage() {
 
   return (
     <MainCard
+      hideTitleOnMobile
       icon={EventSeatIcon}
       title="Sala de espera"
       description="Las citas de hoy: quién llegó, cuánto lleva esperando y quién está en atención. Se actualiza cada 30 segundos."

@@ -77,7 +77,7 @@ Por cada criterio de aceptación de las fichas, más los que apliquen:
 | Id ajeno o inexistente | 404 o 403, nunca datos de otro registro |
 | Reintento | La misma petición con el mismo `Idempotency-Key`: un solo registro ([DEC-016](decisiones/DEC-016-idempotencia-por-clave.md)) |
 | Concurrencia (si la ficha bloquea) | Dos peticiones simultáneas sobre el mismo registro: una gana, la otra recibe el error esperado |
-| Pantalla (si hay cliente) | El flujo en el navegador en `http://localhost:3002`, **primero a 375 px** y después a 1280 px ([DEC-040](decisiones/DEC-040-movil-primero.md)); si el verificador no tiene navegador, la API que usa la pantalla, y el reporte lo dice |
+| Pantalla (si hay cliente) | El flujo en el navegador en `http://localhost:3002`, **primero a 360 y 390 px** y después a 768 y 1440 px ([DEC-040](decisiones/DEC-040-movil-primero.md)); si el verificador no tiene navegador, la API que usa la pantalla, y el reporte lo dice |
 | Auditoría | La operación dejó su fila en `tbl_audit_log` |
 
 ## Dónde se guarda cada cambio: el ADR de su módulo

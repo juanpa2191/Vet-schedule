@@ -8,6 +8,7 @@ import WidgetsIcon from '@mui/icons-material/Widgets';
 import PeopleIcon from '@mui/icons-material/People';
 import PaidIcon from '@mui/icons-material/Paid';
 import EventIcon from '@mui/icons-material/Event';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import { addDays, setHours, startOfDay } from 'date-fns';
 import MainCard from 'ui-component/cards/MainCard';
 import SubCard from 'ui-component/cards/SubCard';
@@ -23,6 +24,13 @@ import DateField from 'ui-component/forms/DateField';
 import DateTimeField from 'ui-component/forms/DateTimeField';
 import DateRangeField from 'ui-component/forms/DateRangeField';
 import FormSection from 'ui-component/forms/FormSection';
+import IntervalField from 'ui-component/forms/IntervalField';
+import WithCreateButton from 'ui-component/forms/WithCreateButton';
+import DataTable from 'ui-component/extended/DataTable';
+import FilterButton from 'ui-component/extended/FilterButton';
+import StatusChip from 'ui-component/extended/StatusChip';
+import StatusTabs from 'ui-component/extended/StatusTabs';
+import useListFilters from 'hooks/useListFilters';
 import EditableList from 'ui-component/forms/EditableList';
 import SearchInput from 'ui-component/forms/SearchInput';
 import LabelValue from 'ui-component/display/LabelValue';
@@ -35,6 +43,9 @@ import EventCalendar from 'ui-component/calendar/EventCalendar';
 import ChartCard from 'ui-component/charts/ChartCard';
 import { fDateOnly, fDateTime } from 'utils/formatDate';
 import { fMoneyText, fNumber, fPercentText } from 'utils/formatNumber';
+import { STATUS } from 'utils/constants';
+import { green, red, yellow } from 'utils/signal';
+import { includesText } from 'utils/text';
 import { showSuccess } from 'services/ToastService';
 
 const DOCUMENT_TYPES = [
@@ -61,7 +72,13 @@ const sampleEvents = () => {
     { id: 1, title: 'Reunión de seguimiento', start: setHours(today, 9), end: setHours(today, 10), color: 'primary' },
     { id: 2, title: 'Entrega de informe', start: setHours(addDays(today, 1), 14), end: setHours(addDays(today, 1), 15), color: 'success' },
     { id: 3, title: 'Vencimiento de póliza', start: addDays(today, 3), end: addDays(today, 3), allDay: true, color: 'warning' },
-    { id: 4, title: 'Mantenimiento del servidor', start: setHours(addDays(today, 5), 22), end: setHours(addDays(today, 5), 23), color: 'error' },
+    {
+      id: 4,
+      title: 'Mantenimiento del servidor',
+      start: setHours(addDays(today, 5), 22),
+      end: setHours(addDays(today, 5), 23),
+      color: 'error'
+    },
     { id: 5, title: 'Capacitación', start: setHours(addDays(today, -2), 8), end: setHours(addDays(today, -2), 12), color: 'secondary' }
   ];
 };
@@ -75,10 +92,97 @@ const ITEM_COLUMNS = [
     render: (props) => <TextInput {...props} maxLength={80} rules={{ required: 'Escribe la descripción.' }} />
   },
   { name: 'quantity', label: 'Cantidad', width: '110px', render: (props) => <NumberField {...props} min={1} max={999} /> },
-  { name: 'unitValue', label: 'Valor unitario', width: '180px', render: (props) => <MoneyField {...props} rules={{ required: 'Escribe el valor.' }} /> },
+  {
+    name: 'unitValue',
+    label: 'Valor unitario',
+    width: '180px',
+    render: (props) => <MoneyField {...props} rules={{ required: 'Escribe el valor.' }} />
+  },
   { name: 'dueDate', label: 'Vence', width: '190px', render: (props) => <DateField {...props} /> }
 ];
 const NEW_ITEM = () => ({ description: '', quantity: 1, unitValue: '', dueDate: null });
+
+// Listado de ejemplo: cada columna dice su papel en la tarjeta del teléfono (DEC-053) y cada filtro, su columna (DEC-051).
+const LIST_ROWS = [
+  { id: 1, name: 'Comercial Andina', city: 'Bogotá', balance: '0.00', dueDate: '2026-12-01', staId: STATUS.ACTIVE, light: green('Al día') },
+  {
+    id: 2,
+    name: 'Servicios del Norte',
+    city: 'Barranquilla',
+    balance: '1250000.00',
+    dueDate: '2027-01-15',
+    staId: STATUS.ACTIVE,
+    light: yellow('Por vencer')
+  },
+  {
+    id: 3,
+    name: 'Distribuciones El Prado',
+    city: 'Medellín',
+    balance: '480500.50',
+    dueDate: '2026-10-30',
+    staId: STATUS.INACTIVE,
+    light: red('Vencida')
+  }
+];
+const LIST_COLUMNS = [
+  { field: 'name', headerName: 'Cliente', mobile: 'title' },
+  { field: 'city', headerName: 'Ciudad' },
+  { field: 'dueDate', headerName: 'Vence', mobile: 'caption', render: (row) => fDateOnly(row.dueDate) },
+  { field: 'balance', headerName: 'Saldo', align: 'right', mobile: 'summary', render: (row) => fMoneyText(row.balance) },
+  { field: 'status', headerName: 'Estado', mobile: 'badge', render: (row) => <StatusChip staId={row.staId} /> }
+];
+const LIST_FILTERS = [
+  { key: 'name', column: 'name', label: 'Cliente', type: 'text' },
+  {
+    key: 'city',
+    column: 'city',
+    label: 'Ciudad',
+    type: 'select',
+    options: ['Barranquilla', 'Bogotá', 'Medellín'].map((city) => ({ value: city, label: city }))
+  }
+];
+const LIST_COUNTS = { [STATUS.ACTIVE]: 2, [STATUS.INACTIVE]: 1 };
+const LIST_ACTIONS = () => [
+  { label: 'Ver', tone: 'info', icon: <VisibilityIcon fontSize="small" />, onClick: (row) => showSuccess(row.name) }
+];
+const listSignal = (row) => row.light;
+const noop = () => {};
+
+function ListDemo() {
+  const filters = useListFilters();
+  const [staId, setStaId] = useState(null);
+  const { name = '', city } = filters.applied;
+  const rows = LIST_ROWS.filter(
+    (row) => includesText(row.name, name) && (!city || row.city === city) && (staId === null || row.staId === staId)
+  );
+  return (
+    <>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 1 }}
+      >
+        <FilterButton fields={LIST_FILTERS} filters={filters} />
+        <StatusTabs value={staId} onChange={setStaId} counts={LIST_COUNTS} />
+      </Stack>
+      <DataTable
+        columns={LIST_COLUMNS}
+        rows={rows}
+        rowKey="id"
+        total={rows.length}
+        page={0}
+        rowsPerPage={10}
+        onPageChange={noop}
+        onRowsPerPageChange={noop}
+        actions={LIST_ACTIONS}
+        signal={listSignal}
+        filterFields={LIST_FILTERS}
+        filters={filters}
+        emptyMessage="Ningún registro coincide con los filtros."
+      />
+    </>
+  );
+}
 
 function Section({ title, children }) {
   return (
@@ -110,6 +214,7 @@ function FormDemo() {
       priority: 'media',
       dueDate: null,
       meetingAt: null,
+      repeatMonths: '',
       items: [{ itemId: 15, description: 'Cuota de manejo', quantity: 1, unitValue: '18500', dueDate: null }]
     }
   });
@@ -158,15 +263,22 @@ function FormDemo() {
             max={10}
             footer={
               <Typography variant="body2" color="text.secondary">
-                {values.items?.length ?? 0} de 10 ítems. Se guardan junto con el registro; el servidor sincroniza por diferencia (los que traen
-                itemId se actualizan, los nuevos se crean, los que faltan se eliminan).
+                {values.items?.length ?? 0} de 10 ítems. Se guardan junto con el registro; el servidor sincroniza por diferencia (los que
+                traen itemId se actualizan, los nuevos se crean, los que faltan se eliminan).
               </Typography>
             }
           />
 
           <FormSection title="Selección">
             <Grid size={{ xs: 12, md: 6 }}>
-              <SearchSelect name="documentType" label="Tipo de documento" options={DOCUMENT_TYPES} rules={{ required: 'Elige un tipo.' }} />
+              <WithCreateButton label="Nuevo tipo de documento" onCreate={() => showSuccess('Aquí se abriría el formulario para crear.')}>
+                <SearchSelect
+                  name="documentType"
+                  label="Tipo de documento"
+                  options={DOCUMENT_TYPES}
+                  rules={{ required: 'Elige un tipo.' }}
+                />
+              </WithCreateButton>
             </Grid>
             <Grid size={{ xs: 12, md: 6 }}>
               <SearchSelect name="city" label="Ciudad (búsqueda en el servidor)" loadOptions={searchCities} />
@@ -200,6 +312,9 @@ function FormDemo() {
             <Grid size={{ xs: 12, md: 6 }}>
               <DateTimeField name="meetingAt" label="Reunión" />
             </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <IntervalField name="repeatMonths" label="Se repite" emptyLabel="No se repite" />
+            </Grid>
           </FormSection>
 
           <Stack direction={{ xs: 'column-reverse', sm: 'row' }} spacing={1} sx={{ justifyContent: 'flex-end' }}>
@@ -229,7 +344,16 @@ export default function ComponentsPage() {
   const [selectedEvent, setSelectedEvent] = useState(null);
 
   return (
-    <MainCard icon={WidgetsIcon} title="Componentes" description="Muestra de los componentes reutilizables (solo en desarrollo).">
+    <MainCard
+      icon={WidgetsIcon}
+      title="Componentes"
+      description="Muestra de los componentes reutilizables (solo en desarrollo)."
+      hideTitleOnMobile
+    >
+      <Section title="Listado">
+        <ListDemo />
+      </Section>
+
       <Section title="Formularios">
         <FormDemo />
       </Section>
@@ -250,13 +374,35 @@ export default function ComponentsPage() {
       <Section title="Indicadores">
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <StatCard title="Usuarios activos" value={fNumber(1284)} icon={PeopleIcon} trend="up" trendLabel="+8 %" caption="vs. mes anterior" />
+            <StatCard
+              title="Usuarios activos"
+              value={fNumber(1284)}
+              icon={PeopleIcon}
+              trend="up"
+              trendLabel="+8 %"
+              caption="vs. mes anterior"
+            />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <StatCard title="Recaudo del mes" value={fMoneyText('45780320.5')} icon={PaidIcon} color="success" trend="down" trendLabel="-3 %" caption="vs. mes anterior" />
+            <StatCard
+              title="Recaudo del mes"
+              value={fMoneyText('45780320.5')}
+              icon={PaidIcon}
+              color="success"
+              trend="down"
+              trendLabel="-3 %"
+              caption="vs. mes anterior"
+            />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <StatCard title="Eventos de la semana" value={fNumber(events.length)} icon={EventIcon} color="secondary" trend="flat" trendLabel="igual" />
+            <StatCard
+              title="Eventos de la semana"
+              value={fNumber(events.length)}
+              icon={EventIcon}
+              color="secondary"
+              trend="flat"
+              trendLabel="igual"
+            />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <StatCard title="Cargando" loading icon={EventIcon} color="warning" />
@@ -364,7 +510,10 @@ export default function ComponentsPage() {
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
             <SubCard title="Error">
-              <ErrorState message="La base de datos no está disponible. Intenta en unos minutos." onRetry={() => showSuccess('Reintentando…')} />
+              <ErrorState
+                message="La base de datos no está disponible. Intenta en unos minutos."
+                onRetry={() => showSuccess('Reintentando…')}
+              />
             </SubCard>
           </Grid>
         </Grid>

@@ -95,7 +95,7 @@ En `server/test/modules/<área>/<módulo>/`, con mocks de Prisma y `transactionR
 
 - `client/src/api/requests/<módulo>Api.js` sobre `httpCliente`: `pagination<X>API`, `save<X>API(params, idempotencyKey)` con `idempotencyConfig(key)`, `delete<X>API`.
 - Diálogo `components/<X>Dialog.jsx`: `forwardRef` + `useImperativeHandle` con `new<X>()` y `edit<X>(item)`; `BaseDialog`; `react-hook-form` + `GenericFormSection`; clave nueva con `newIdempotencyKey()` al abrir para crear y `null` al editar; `showSuccess` / `showError`.
-- Página `<X>Page.jsx`: `MainCard`; `filterFields` (botón Filtros con `FilterPopper`) y `StatusTabs` con conteo; `DataTable` paginado en el servidor; `StatusChip`; `LastModifiedCell`; acciones con `canDo(perId)` y `confirm` para eliminar; `showError` en todo `catch`.
+- Página `<X>Page.jsx`: `MainCard`; `filterFields` (filtros en el encabezado de la tabla y `FilterButton` en el teléfono, [DEC-051](../decisiones/DEC-051-filtros-en-encabezado.md)); el papel de cada columna en el teléfono, con lo que respondió el usuario ([DEC-053](../decisiones/DEC-053-campos-visibles-en-movil.md)) y `StatusTabs` con conteo; `DataTable` paginado en el servidor; `StatusChip`; `LastModifiedCell`; acciones con `canDo(perId)` y `confirm` para eliminar; `showError` en todo `catch`.
 - Ruta lazy en `client/src/routes/MainRoutes.jsx`, con el mismo path que `pag_url`.
 
 Detalle de la anatomía en [`FRONTEND_STANDARD`](FRONTEND_STANDARD.md).

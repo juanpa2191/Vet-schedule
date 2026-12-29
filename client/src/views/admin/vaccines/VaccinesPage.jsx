@@ -7,13 +7,21 @@ import MasterPage from 'ui-component/extended/MasterPage';
 const speciesOptions = (includeId) => speciesApi.select(includeId ? { includeId } : {}).then(({ data }) => data);
 
 const COLUMNS = [
-  { field: 'name', headerName: 'Nombre', sortable: true },
-  { field: 'speId', headerName: 'Especie', sortable: true, render: (row) => row.speIdName ?? 'Todas' },
-  { field: 'boosterDays', headerName: 'Refuerzo', sortable: true, align: 'right', render: (row) => (row.boosterDays ? `${row.boosterDays} días` : '—') }
+  { field: 'name', headerName: 'Nombre', sortable: true, mobile: 'title' },
+  { field: 'speId', headerName: 'Especie', sortable: true, mobile: 'caption', render: (row) => row.speIdName ?? 'Todas' },
+  {
+    field: 'boosterDays',
+    headerName: 'Refuerzo',
+    sortable: true,
+    align: 'right',
+    mobile: 'summary',
+    render: (row) => (row.boosterDays ? `${row.boosterDays} días` : '—'),
+    renderMobile: (row) => (row.boosterDays ? `Refuerzo: ${row.boosterDays} días` : 'Sin refuerzo')
+  }
 ];
 const FILTER_FIELDS = [
-  { key: 'name', label: 'Nombre', type: 'text' },
-  { key: 'speId', label: 'Especie', type: 'select', loadOptions: speciesOptions }
+  { key: 'name', column: 'name', label: 'Nombre', type: 'text' },
+  { key: 'speId', column: 'speId', label: 'Especie', type: 'select', loadOptions: speciesOptions }
 ];
 const FORM_FIELDS = [
   { name: 'name', label: 'Nombre', required: true, maxLength: 80 },

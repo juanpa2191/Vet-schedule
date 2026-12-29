@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Avatar, Box, Divider, IconButton, ListItemIcon, Menu, MenuItem, Typography } from '@mui/material';
 import LockResetIcon from '@mui/icons-material/LockReset';
 import LogoutIcon from '@mui/icons-material/Logout';
 import useAuth from 'hooks/useAuth';
+import useLogout from 'hooks/useLogout';
 import { initials } from 'utils/initials';
 import ChangePasswordDialog from 'views/account/ChangePasswordDialog';
 
 export default function UserMenu() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
+  const logout = useLogout();
   const [anchor, setAnchor] = useState(null);
   const [passwordOpen, setPasswordOpen] = useState(false);
   if (!user) return null;
@@ -17,7 +17,6 @@ export default function UserMenu() {
   const handleLogout = async () => {
     setAnchor(null);
     await logout();
-    navigate('/login', { replace: true });
   };
 
   return (

@@ -7,14 +7,14 @@ import { fMoneyText } from 'utils/formatNumber';
 import { ATTENTION_OPTIONS, attentionLabel, VAT_OPTIONS, vatLabel } from 'views/billing/billingTerms';
 
 const COLUMNS = [
-  { field: 'name', headerName: 'Nombre', sortable: true },
-  { field: 'price', headerName: 'Precio', sortable: true, align: 'right', render: (row) => fMoneyText(row.price) },
+  { field: 'name', headerName: 'Nombre', sortable: true, mobile: 'title' },
+  { field: 'price', headerName: 'Precio', sortable: true, align: 'right', mobile: 'summary', render: (row) => fMoneyText(row.price) },
   { field: 'vat', headerName: 'IVA', render: (row) => vatLabel(row.vat) },
   { field: 'attention', headerName: 'Se sugiere al cobrar', render: (row) => attentionLabel(row.attention) ?? '—' }
 ];
 const FILTER_FIELDS = [
-  { key: 'name', label: 'Nombre', type: 'text' },
-  { key: 'attention', label: 'Atención', type: 'select', options: ATTENTION_OPTIONS }
+  { key: 'name', column: 'name', label: 'Nombre', type: 'text' },
+  { key: 'attention', column: 'attention', label: 'Atención', type: 'select', options: ATTENTION_OPTIONS }
 ];
 const HALF = { xs: 12, sm: 6 };
 const FORM_FIELDS = [

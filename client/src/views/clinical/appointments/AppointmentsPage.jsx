@@ -90,6 +90,7 @@ export default function AppointmentsPage() {
 
   return (
     <MainCard
+      hideTitleOnMobile
       icon={CalendarMonthIcon}
       title="Agenda"
       description="Citas por veterinario. Sin cruces: el sistema avisa si el veterinario ya tiene otra cita a esa hora."

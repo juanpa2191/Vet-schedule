@@ -23,7 +23,7 @@ export default function SchedulesPage() {
   const [tab, setTab] = useState('clinic');
 
   return (
-    <MainCard icon={ScheduleIcon} title="Horarios" description="Cuándo atiende la clínica y cada veterinario. La agenda solo ofrece horas dentro de este horario.">
+    <MainCard icon={ScheduleIcon} title="Horarios" description="Cuándo atiende la clínica y cada veterinario. La agenda solo ofrece horas dentro de este horario." hideTitleOnMobile>
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
         <Tabs value={tab} onChange={(_event, next) => setTab(next)} variant="scrollable" allowScrollButtonsMobile aria-label="Secciones de horarios">
           {TABS.map((item) => (

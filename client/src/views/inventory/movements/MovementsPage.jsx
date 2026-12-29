@@ -19,10 +19,11 @@ const detailText = (row) =>
     .join(' · ');
 
 const COLUMNS = [
-  { field: 'createdAt', headerName: 'Fecha', render: (row) => fDateTime(row.createdAt) },
+  { field: 'createdAt', headerName: 'Fecha', mobile: 'caption', render: (row) => fDateTime(row.createdAt) },
   {
     field: 'productName',
     headerName: 'Producto',
+    mobile: 'title',
     render: (row) => (
       <div>
         <Typography variant="body2">{row.productName}</Typography>
@@ -37,6 +38,7 @@ const COLUMNS = [
   {
     field: 'quantity',
     headerName: 'Cantidad',
+    mobile: 'summary',
     align: 'right',
     render: (row) => (
       <Typography variant="body2" color={row.quantity.startsWith('-') ? 'error.main' : 'success.main'}>
@@ -72,15 +74,16 @@ export default function MovementsPage() {
 
   const filterFields = useMemo(
     () => [
-      { key: 'prdId', label: 'Producto', type: 'select', options: products },
-      { key: 'type', label: 'Movimiento', type: 'select', options: MOVEMENT_TYPE_OPTIONS },
-      { key: 'date', label: 'Fecha', type: 'dateRange' }
+      { key: 'prdId', column: 'productName', label: 'Producto', type: 'select', options: products },
+      { key: 'type', column: 'type', label: 'Movimiento', type: 'select', options: MOVEMENT_TYPE_OPTIONS },
+      { key: 'dateFrom', column: 'createdAt', label: 'Fecha desde', short: 'Desde', type: 'date' },
+      { key: 'dateTo', column: 'createdAt', label: 'Fecha hasta', short: 'Hasta', type: 'date' }
     ],
     [products]
   );
 
   return (
-    <MainCard icon={SwapVertIcon} title="Movimientos" description="Historial de entradas, salidas, vacunas aplicadas, ajustes y bajas.">
+    <MainCard icon={SwapVertIcon} title="Movimientos" description="Historial de entradas, salidas, vacunas aplicadas, ajustes y bajas." hideTitleOnMobile>
       <Stack direction="row" sx={{ mb: 1 }}>
         <FilterButton fields={filterFields} filters={filters} />
       </Stack>
@@ -96,6 +99,8 @@ export default function MovementsPage() {
         sort={list.sort}
         onSortChange={list.setSort}
         loading={list.loading}
+        filterFields={filterFields}
+        filters={filters}
         emptyMessage={filters.activeCount > 0 ? 'Ningún movimiento coincide con los filtros.' : 'Todavía no hay movimientos.'}
       />
     </MainCard>

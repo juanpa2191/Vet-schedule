@@ -54,7 +54,7 @@ Antes de escribir una función, un hook o un componente, **cuestiona si hace fal
 1. Busca en `engineering/REUSE_CATALOG.md` por lo que necesitas ("fecha", "moneda", "filtro", "diálogo"…): ahí están las funciones, hooks y componentes compartidos del servidor y del cliente, y cómo se usan. Mira también las pantallas de referencia `client/src/views/security/profiles/` y `client/src/views/security/users/`.
 2. Si algo existente sirve, o sirve con los parámetros que ya tiene, **úsalo** como dice el catálogo. Nunca copies una función o un componente para cambiarle un detalle.
 3. Si la ficha pide crear algo que ya existe, o si para cumplirla hace falta algo compartido nuevo o cambiar algo compartido que la ficha no prevé, **para** y entrega `BLOQUEADA` con la propuesta (qué, por qué no sirve lo existente). Cambiar algo compartido afecta a todos sus usuarios: lo decide el orquestador.
-4. Lo que el catálogo lista en "Pendientes" (`money.utils.js`, `fMoneyText`, `MasterPage`, `DateField`, `MoneyField`, `FormSection`, `SearchSelect`…) **todavía no existe**. Si lo necesitas y la ficha no dice crearlo, es el caso 3.
+4. Lo que el catálogo lista en "Pendientes" (`RouteDialog`, `SelectSocket`…) **todavía no existe**. Si lo necesitas y la ficha no dice crearlo, es el caso 3.
 5. Si la ficha te pide crear algo compartido nuevo (en `server/src/common/` o en `client/src/{api/services,hooks,services,ui-component,utils}/`), nómbralo con el patrón de su tipo (`REUSE_CATALOG.md`, "Nombres": `f<Qué>`, `use<Algo>`, `<qué>Rule`, componente en PascalCase…) y agrégale su fila al catálogo en el mismo cambio. El test `reuseCatalog.guard.test.js` falla si lo olvidas.
 6. Lo que usa un solo módulo se queda dentro del módulo (en el cliente, junto a la pantalla en `client/src/views/<área>/<módulo>/`) y no entra al catálogo.
 
@@ -62,11 +62,11 @@ Antes de escribir una función, un hook o un componente, **cuestiona si hace fal
 
 La pantalla se rige por el diseño del frontend, no por gusto propio:
 
-- **Móvil primero** (`DESIGN_SYSTEM.md`, "Móvil primero"; DEC-040): construye primero la vista de 375 px y amplíala hacia arriba. Estilos base para el teléfono y valores por breakpoint (`sx={{ flexDirection: { xs: 'column', md: 'row' } }}`, `Grid size={{ xs: 12, md: 6 }}`, `breakpoints.up`). No escribas el escritorio para corregirlo con `breakpoints.down`. Sin scroll horizontal, áreas táctiles de 44 px, acción principal visible sin desplazarse.
+- **Móvil primero** (`DESIGN_SYSTEM.md`, "Móvil primero"; DEC-040): construye primero la vista de 360 y 390 px y amplíala hacia arriba. Estilos base para el teléfono y valores por breakpoint (`sx={{ flexDirection: { xs: 'column', md: 'row' } }}`, `Grid size={{ xs: 12, md: 6 }}`, `breakpoints.up`). No escribas el escritorio para corregirlo con `breakpoints.down`. Sin scroll horizontal, áreas táctiles de 44 px, acción principal visible sin desplazarse.
 
 - `engineering/standards/FRONTEND_STANDARD.md`: reglas, "Anatomía de una página de listado" y "Anatomía de un diálogo de edición". Copia la estructura de la pantalla de referencia.
 - `engineering/standards/DESIGN_SYSTEM.md`: tokens (colores por clave de la paleta, nunca hex), tipografía, espaciado, botones, los cuatro estados de una pantalla, diálogos y accesibilidad.
-- Antes de entregar, recorre la lista "Antes de entregar una pantalla" de `DESIGN_SYSTEM.md` y deja el resultado en el reporte. Revisa primero a 375 px y después a 1280 px. Lo que no pudiste revisar (por ejemplo, el modo oscuro o el ancho de teléfono sin navegador) se dice, no se marca como hecho.
+- Antes de entregar, recorre la lista "Antes de entregar una pantalla" de `DESIGN_SYSTEM.md` y deja el resultado en el reporte. Revisa primero a 360 y 390 px y después a 768 y 1440 px. Lo que no pudiste revisar (por ejemplo, el modo oscuro o el ancho de teléfono sin navegador) se dice, no se marca como hecho.
 
 Reglas que no se rompen:
 

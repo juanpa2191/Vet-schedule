@@ -1,6 +1,8 @@
 // Selector con buscador (DESIGN_SYSTEM: siempre con buscador; filtra sin tildes ni mayúsculas),
 // conectado a react-hook-form. El formulario guarda el `value` de la opción (o una lista si es
 // `multiple`), nunca el objeto. Con `loadOptions(texto)` busca en el servidor (listas grandes).
+// `onValueChange(valor)` avisa después de guardar la elección, para ajustar otros campos.
+// `onQueryChange(texto)` dice lo que se lleva escrito en el buscador ('' al elegir o salir), para crear lo que falta (DEC-052).
 import PropTypes from 'prop-types';
 import { useEffect, useMemo, useState } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
@@ -19,7 +21,10 @@ export default function SearchSelect({
   helperText,
   placeholder,
   disabled,
-  noOptionsText = 'Sin resultados'
+  noOptionsText = 'Sin resultados',
+  size,
+  onValueChange,
+  onQueryChange
 }) {
   const { control } = useFormContext();
   const { field, fieldState } = useController({ name, control, rules });
@@ -52,25 +57,35 @@ export default function SearchSelect({
     return map;
   }, [available, known]);
 
-  const toOption = (value) => byValue.get(String(value)) ?? null;
-  let selected;
-  if (multiple) selected = (field.value ?? []).map(toOption).filter(Boolean);
-  else selected = field.value === null || field.value === undefined || field.value === '' ? null : toOption(field.value);
+  // Memorizado: Autocomplete borra lo que se va escribiendo si `value` cambia de referencia, y una
+  // lista nueva en cada render (`multiple`) la cambiaría con cada letra.
+  const selected = useMemo(() => {
+    const toOption = (value) => byValue.get(String(value)) ?? null;
+    if (multiple) return (field.value ?? []).map(toOption).filter(Boolean);
+    return field.value === null || field.value === undefined || field.value === '' ? null : toOption(field.value);
+  }, [byValue, field.value, multiple]);
 
   const handleChange = (_event, next) => {
     const chosen = multiple ? next : [next].filter(Boolean);
     setKnown((current) => ({ ...current, ...Object.fromEntries(chosen.map((option) => [String(option.value), option])) }));
-    field.onChange(multiple ? next.map((option) => option.value) : (next?.value ?? null));
+    const value = multiple ? next.map((option) => option.value) : (next?.value ?? null);
+    field.onChange(value);
+    onValueChange?.(value);
   };
 
   return (
     <Autocomplete
       multiple={multiple}
+      disableCloseOnSelect={multiple}
       options={available}
       value={selected}
       onChange={handleChange}
       onBlur={field.onBlur}
-      onInputChange={(_event, text, reason) => reason === 'input' && setQuery(text)}
+      onInputChange={(_event, text, reason) => {
+        const typing = reason === 'input';
+        if (typing) setQuery(text);
+        onQueryChange?.(typing ? text : '');
+      }}
       getOptionLabel={(option) => option?.label ?? ''}
       isOptionEqualToValue={(option, value) => String(option.value) === String(value.value)}
       filterOptions={loadOptions ? (all) => all : (all, state) => all.filter((option) => includesText(option.label, state.inputValue))}
@@ -82,6 +97,7 @@ export default function SearchSelect({
       closeText="Cerrar"
       clearText="Borrar"
       fullWidth
+      size={size}
       renderInput={({ InputProps, inputProps, InputLabelProps, ...params }) => (
         // Autocomplete entrega InputProps (con la ref que ancla la lista desplegable) e inputProps:
         // se pasan completos a slotProps; reemplazarlos deja la lista sin ancla y no se abre.
@@ -117,11 +133,16 @@ SearchSelect.propTypes = {
   name: PropTypes.string.isRequired,
   label: PropTypes.node,
   rules: PropTypes.object,
-  options: PropTypes.arrayOf(PropTypes.shape({ value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]), label: PropTypes.string })),
+  options: PropTypes.arrayOf(
+    PropTypes.shape({ value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]), label: PropTypes.string })
+  ),
   loadOptions: PropTypes.func,
   multiple: PropTypes.bool,
   helperText: PropTypes.node,
   placeholder: PropTypes.string,
   disabled: PropTypes.bool,
-  noOptionsText: PropTypes.string
+  noOptionsText: PropTypes.string,
+  size: PropTypes.oneOf(['small', 'medium']),
+  onValueChange: PropTypes.func,
+  onQueryChange: PropTypes.func
 };

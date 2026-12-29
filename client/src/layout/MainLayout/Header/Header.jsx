@@ -26,13 +26,19 @@ export default function Header({ onToggleSidebar, title }) {
       position="sticky"
       color="transparent"
       elevation={0}
-      sx={(theme) => ({
-        top: 0,
-        backgroundImage: scrolled ? brandGradient(theme) : 'none',
-        boxShadow: scrolled ? theme.shadows[3] : 'none',
-        color: 'brand.contrastText',
-        transition: theme.transitions.create(['box-shadow', 'background-image'])
-      })}
+      sx={(theme) => {
+        const backgroundImage = scrolled ? brandGradient(theme) : 'none';
+        return {
+          top: 0,
+          backgroundImage,
+          // En oscuro, AppBar fija `background-image: none` con su propia regla de esquema; se repite
+          // aquí para que el degradado gane (sin esto el título de la página se veía detrás al bajar).
+          ...theme.applyStyles('dark', { backgroundImage }),
+          boxShadow: scrolled ? theme.shadows[3] : 'none',
+          color: 'brand.contrastText',
+          transition: theme.transitions.create(['box-shadow', 'background-image'])
+        };
+      }}
     >
       <Toolbar sx={{ gap: 1.5 }}>
         <Fab
@@ -47,12 +53,13 @@ export default function Header({ onToggleSidebar, title }) {
           variant="h5"
           component="p"
           noWrap
-          sx={{ flex: 1, opacity: scrolled ? 1 : 0, transition: 'opacity .3s ease' }}
-          aria-hidden={!scrolled}
+          // En el teléfono el título va siempre aquí (el panel no lo repite); desde sm aparece al bajar.
+          sx={{ flex: 1, opacity: { xs: 1, sm: scrolled ? 1 : 0 }, transition: 'opacity .3s ease' }}
+          aria-hidden
         >
           {title}
         </Typography>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 } }}>
           <Tooltip title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
             <IconButton
               color="inherit"

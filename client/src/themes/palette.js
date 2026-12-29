@@ -13,12 +13,14 @@ export const lightPalette = {
   // #B45309 y no el naranja de MUI (#ED6C02, ~3,4:1): el chip "Inactivo" es texto sobre blanco.
   warning: { light: '#FFF8E1', main: '#B45309', dark: '#92400E', contrastText: '#FFFFFF' },
   error: { light: '#FFEBEE', main: '#D32F2F', dark: '#C62828', contrastText: '#FFFFFF' },
+  // Franja de semáforo de las tarjetas del teléfono (DEC-053): solo color de fondo, nunca de texto.
+  signal: { success: '#2E7D32', warning: '#F9A825', error: '#D32F2F' },
   info: { light: '#E1F5FE', main: '#0277BD', dark: '#01579B', contrastText: '#FFFFFF' },
   background: { default: '#FAFAFA', paper: '#FFFFFF' },
   text: { primary: 'rgba(0, 0, 0, 0.87)', secondary: 'rgba(0, 0, 0, 0.6)' },
   divider: 'rgba(0, 0, 0, 0.08)',
   // Degradado Mint de Dandelion oscurecido un tono (#039BE5→#00BCD4 daba 3,1:1 y 2,3:1 con texto
-  // blanco): el título y las migas de pan van en blanco sobre la banda y deben cumplir 4,5:1.
+  // blanco): el título del header va en blanco sobre la banda y debe cumplir 4,5:1.
   brand: { start: '#0277BD', end: '#00838F', contrastText: '#FFFFFF' }
 };
 
@@ -28,6 +30,7 @@ export const darkPalette = {
   success: { light: '#11291A', main: '#66BB6A', dark: '#C8E6C9', contrastText: '#0B1F0F' },
   warning: { light: '#2E2410', main: '#FFA726', dark: '#FFE0B2', contrastText: '#241500' },
   error: { light: '#331515', main: '#FF7B72', dark: '#FFCDD2', contrastText: '#240606' },
+  signal: { success: '#66BB6A', warning: '#FFD54F', error: '#FF7B72' },
   info: { light: '#0B2A3A', main: '#4FC3F7', dark: '#B3E5FC', contrastText: '#062130' },
   background: { default: '#303030', paper: '#292929' },
   text: { primary: '#FFFFFF', secondary: 'rgba(255, 255, 255, 0.7)' },

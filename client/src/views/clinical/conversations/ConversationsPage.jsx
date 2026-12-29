@@ -169,6 +169,7 @@ export default function ConversationsPage() {
 
   return (
     <MainCard
+      hideTitleOnMobile
       icon={WhatsAppIcon}
       title="WhatsApp"
       description="Mensajes de los propietarios al número de la clínica. Se actualiza solo."

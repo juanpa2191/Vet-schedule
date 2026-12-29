@@ -6,13 +6,13 @@ import MasterPage from 'ui-component/extended/MasterPage';
 
 const COLUMNS = [
   { field: 'code', headerName: 'Código DANE', sortable: true },
-  { field: 'name', headerName: 'Municipio', sortable: true },
-  { field: 'department', headerName: 'Departamento', sortable: true }
+  { field: 'name', headerName: 'Municipio', sortable: true, mobile: 'title' },
+  { field: 'department', headerName: 'Departamento', sortable: true, mobile: 'summary' }
 ];
 const FILTER_FIELDS = [
-  { key: 'name', label: 'Municipio', type: 'text' },
-  { key: 'department', label: 'Departamento', type: 'text' },
-  { key: 'code', label: 'Código DANE', type: 'text' }
+  { key: 'name', column: 'name', label: 'Municipio', type: 'text' },
+  { key: 'department', column: 'department', label: 'Departamento', type: 'text' },
+  { key: 'code', column: 'code', label: 'Código DANE', type: 'text' }
 ];
 const FORM_FIELDS = [
   { name: 'code', label: 'Código DANE (5 dígitos)', required: true, maxLength: 5 },

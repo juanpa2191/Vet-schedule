@@ -110,6 +110,8 @@ módulos y archivos afectados · impacto en BD / API / frontend / seguridad
 alternativas · implementación recomendada · riesgos · tests · documentación a actualizar
 ```
 
+Si el cambio trae un **listado nuevo** o cambia sus columnas, **siempre se le pregunta al usuario** qué campos quedan visibles en el teléfono y cuáles van en el detalle, con una recomendación, y se espera su respuesta antes de construir ([DEC-053](decisiones/DEC-053-campos-visibles-en-movil.md)).
+
 La plantilla está en [`templates/CHANGE_PROPOSAL.md`](templates/CHANGE_PROPOSAL.md).
 
 ### Desglose en tareas

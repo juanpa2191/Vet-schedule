@@ -1,4 +1,5 @@
-// Sidebar de Dandelion: translúcido con desenfoque, marca arriba, tarjeta del usuario y el menú.
+// Sidebar de Dandelion: translúcido con desenfoque, marca arriba, tarjeta del usuario, el menú y, fijo abajo,
+// el usuario con "Cerrar sesión".
 // Permanente desde lg (ancho completo o mini); temporal en pantallas chicas.
 import PropTypes from 'prop-types';
 import { Avatar, Box, Drawer, Stack, Typography, useMediaQuery } from '@mui/material';
@@ -8,6 +9,7 @@ import useAuth from 'hooks/useAuth';
 import { initials } from 'utils/initials';
 import { SOFT_SHADOW } from 'themes/overrides';
 import MenuList from './MenuList';
+import SidebarFooter from './SidebarFooter';
 
 function SidebarContent({ menu, collapsed, onNavigate }) {
   const { user } = useAuth();
@@ -71,6 +73,7 @@ function SidebarContent({ menu, collapsed, onNavigate }) {
       <Box sx={{ flex: 1, overflowY: 'auto', pb: 3 }}>
         <MenuList menu={menu} collapsed={collapsed} onNavigate={onNavigate} />
       </Box>
+      <SidebarFooter collapsed={collapsed} />
     </Box>
   );
 }

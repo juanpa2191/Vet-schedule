@@ -149,6 +149,8 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | `MAX_ROWS`, `resolvePagination` | `common/utils/pagination.utils.js` | Tope y normalización de página | Los usa `paginate` |
 | `containsFilter`, `idFilter`, `dateRangeFilter`, `filtersWhere` | `common/utils/pagination.utils.js` | Filtros por campo unidos en `AND` | `filtersWhere(base, [containsFilter("pro_name", f.name), idFilter("pro_id", f.id)])` |
 | `resolveOrderBy` | `common/utils/pagination.utils.js` | Orden desde lista blanca (nunca el campo crudo) | `resolveOrderBy({ name: (d) => ({ pro_name: d }) }, sortField, sortOrder, fallback)` |
+| `amountFilter`, `amountRanges`, `amountFilterRule` | `common/utils/pagination.utils.js`, `common/utils/validation.utils.js` | Filtro de un importe por lo que se escribe: encuentra los que empiezan por eso ([DEC-051](decisiones/DEC-051-filtros-en-encabezado.md)) | `amountFilterRule("total", "Total")` · `filtersWhere(base, [amountFilter("x_total", f.total)])` |
+| `countBy`, `facetOptions`, `withoutFilters` | `common/utils/facets.utils.js` | Opciones de un desplegable de filtro según los datos, con conteo ([DEC-050](decisiones/DEC-050-opciones-filtros-segun-datos.md)) | `facetOptions(await countBy(prisma.tbl_x, listWhere(withoutFilters(f, ["catId"])), "cat_id"), (id) => names.get(id), f.catId)` |
 | `countByStatus` | `common/utils/pagination.utils.js` | Conteos de las pestañas por estado | `countByStatus(prisma.tbl_x, whereSinEstado)` |
 | `USER_NAME_SELECT`, `userFullName` | `common/utils/user.utils.js` | Autor por nombre en listados (nunca un id) | `select: { creator: USER_NAME_SELECT }` · `userFullName(row.creator)` |
 
@@ -181,7 +183,11 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 | Nombre | Dónde | Para qué | Cómo se usa |
 | --- | --- | --- | --- |
 | `useServerList` | `hooks/useServerList.js` | Estado de un listado paginado en el servidor | `const list = useServerList(paginationXAPI, { filters: filters.applied, defaultSort: 'name' })` |
-| `useListFilters` | `hooks/useListFilters.js` | Filtros con espera de 300 ms | `const filters = useListFilters()` |
+| `useListFilters` | `hooks/useListFilters.js` | Filtros con espera de 300 ms; en el teléfono se aplican con "Filtrar" | `const filters = useListFilters()` |
+| `useFilterOptions` | `hooks/useFilterOptions.js` | Opciones de los filtros con `facet: true`, desde el servidor | `useFilterOptions({ request, fields, params: { ...filters.draft, staId: list.staId }, loading: list.loading })` |
+| `useLazyDialog` | `hooks/useLazyDialog.js` | Diálogo que se monta la primera vez que se abre | `const dialog = useLazyDialog(); dialog.openNew({ name })` · `{dialog.mounted && <XDialog ref={dialog.ref} />}` |
+| `useDateDraft` | `hooks/useDateDraft.js` | Conserva la fecha a medio escribir en un calendario | Solo para crear otro campo de fecha compartido |
+| `useLogout` | `hooks/useLogout.js` | Cerrar sesión y volver al login | `const logout = useLogout()` |
 | `useCanDo`, `permissionId` | `hooks/useCanDo.js` | Mostrar u ocultar acciones según permiso | `const canDo = useCanDo(); canDo('security.users.create')` |
 | `useConfirm` | `hooks/useConfirm.js` | Confirmación antes de una acción destructiva | `const confirm = useConfirm(); if (await confirm({ title, confirmText, tone })) …`; en tablas, mejor `confirm` de `TableActions` |
 | `useAuth` | `hooks/useAuth.js` | Usuario y sesión actuales | `const { user, logout } = useAuth()` |
@@ -192,19 +198,22 @@ Un nombre que no encaja en ningún patrón se propone al planificar (ficha) y, s
 
 | Nombre | Dónde | Para qué | Cómo se usa |
 | --- | --- | --- | --- |
-| `MainCard` | `ui-component/cards/MainCard.jsx` | Contenedor de página (uno por página) | `<MainCard title="Perfiles" icon={…} actions={…}>` |
+| `MainCard` | `ui-component/cards/MainCard.jsx` | Contenedor de página (uno por página). `hideTitleOnMobile`: en el teléfono el título va en el header ([DEC-054](decisiones/DEC-054-titulo-sin-migas.md)) | `<MainCard title="Perfiles" icon={…} actions={…} hideTitleOnMobile>` |
 | `SubCard` | `ui-component/cards/SubCard.jsx` | Bloque dentro de una página o diálogo | `<SubCard title="Datos">` |
-| `DataTable` | `ui-component/extended/DataTable.jsx` | Tabla paginada y ordenada en el servidor; tarjetas en móvil | Ver `views/security/profiles/ProfilePage.jsx` (`columns` estables) |
+| `DataTable` | `ui-component/extended/DataTable.jsx` | Tabla paginada y ordenada en el servidor, con filtros en el encabezado; en el teléfono, tarjetas con el papel de cada columna (`mobile`) y semáforo (`signal`); `renderExpanded` para el detalle | Ver `views/security/profiles/ProfilePage.jsx` (`columns` estables) |
 | `TableActions` | `ui-component/extended/TableActions.jsx` | Acciones por fila (botones o menú ⋮, con `confirm`) | `actions={[{ label, icon, tone, onClick, confirm }]}` |
-| `StatusTabs` | `ui-component/extended/StatusTabs.jsx` | Pestañas por estado con conteo; `labels` cambia los nombres ("Activas", "Suspendidas") | `<StatusTabs value={list.staId} onChange={list.setStaId} counts={list.statusCounts} />` |
+| `StatusTabs` | `ui-component/extended/StatusTabs.jsx` | Pestañas por estado con conteo; `labels` cambia los nombres ("Activas", "Suspendidas"); un workflow pasa sus estados en `tabs` | `<StatusTabs value={list.staId} onChange={list.setStaId} counts={list.statusCounts} />` |
 | `StatusChip` | `ui-component/extended/StatusChip.jsx` | Estado de un registro con color y texto | `<StatusChip staId={row.staId} />` |
-| `FilterButton`, `FilterPopper` | `ui-component/extended/` | Botón Filtros con contador y su panel | `<FilterButton fields={FILTER_FIELDS} filters={filters} />` |
+| `FilterButton`, `FilterSheet` | `ui-component/extended/` | Filtros en el teléfono: botón con contador y panel desde abajo ([DEC-051](decisiones/DEC-051-filtros-en-encabezado.md)) | `<FilterButton fields={FILTER_FIELDS} filters={filters} />` |
+| `FilterRow`, `FilterControl` | `ui-component/extended/` | Filtros en el encabezado de la tabla. Los usa `DataTable` | `<DataTable filterFields={FILTER_FIELDS} filters={filters} …>` |
+| `ExportButton` | `ui-component/extended/ExportButton.jsx` | Exportar un listado a Excel o PDF ([DEC-027](decisiones/DEC-027-reportes-listados.md)); el servidor genera el archivo | `<ExportButton request={exportXAPI} params={params} fileName="clientes" />` |
+| `OfflineNotice` | `ui-component/extended/OfflineNotice.jsx` | Aviso sin conexión | Ya está en `MainLayout` |
 | `BaseDialog` | `ui-component/extended/BaseDialog.jsx` | Diálogo de edición (no se cierra con clic afuera); `closable={false}` quita cerrar y cancelar (cambio de contraseña obligatorio) | `<BaseDialog open title onClose onSubmit saving>` |
 | `GenericFormSection` | `ui-component/extended/GenericFormSection.jsx` | Campos de formulario declarados en un arreglo (react-hook-form); `type`: text, email, password, textarea, select o time (HH:MM en pasos de 5 minutos) | `<GenericFormSection fields={[{ name, label, type, rules, grid }]} />` |
 | `LastModifiedCell` | `ui-component/extended/LastModifiedCell.jsx` | Columna "Última modificación" (autor y fecha) | `<LastModifiedCell name={row.updatedByName} date={row.updatedAt} />` |
 | `PermissionsTree`, `collectPermissionIds` | `ui-component/extended/` | Árbol de permisos con selección | Ver `views/security/profiles/components/ProfilePermissionsDialog.jsx` |
 | `Loadable`, `Loader` | `ui-component/extended/` | Carga diferida de rutas e indicador de carga | `const XPage = Loadable(lazy(() => import('views/…')))` |
-| `MasterPage`, `MasterDialog` | `ui-component/extended/` | Pantalla de catálogo declarada: filtros, pestañas por estado, acciones según permiso y diálogo de crear y editar ([DEC-021](decisiones/DEC-021-vista-maestro-cliente.md)) | Ver `views/admin/breeds/BreedsPage.jsx`; `MasterDialog` lo monta `MasterPage`. Con `dialog` (diálogo propio con `newItem` / `editItem`) y `extraActions(row, reload)`, un registro que no es catálogo comparte el listado: ver `views/clinical/pets/PetsPage.jsx` |
+| `MasterPage`, `MasterDialog` | `ui-component/extended/` | Pantalla de catálogo declarada: filtros, pestañas por estado, acciones según permiso y diálogo de crear y editar ([DEC-021](decisiones/DEC-021-vista-maestro-cliente.md)) | Ver `views/admin/breeds/BreedsPage.jsx`; `MasterDialog` lo monta `MasterPage`. Con `dialog` (diálogo propio con `newItem` / `editItem`) y `extraActions(row, reload)`, un registro que no es catálogo comparte el listado: ver `views/clinical/pets/PetsPage.jsx`. `signal`, `exportRequest` y `filterOptionsRequest` son opcionales |
 
 ### Campos de formulario
 
@@ -219,12 +228,15 @@ Todos van dentro de un `FormProvider` de react-hook-form, reciben `name`, `label
 | `DecimalField` | `ui-component/forms/DecimalField.jsx` | Base de `MoneyField` y `PercentField` (escala, formato, mensaje). Una pantalla usa los dos de arriba | Solo para crear otro campo decimal compartido |
 | `MeasureField` | `ui-component/forms/MeasureField.jsx` | Medida con unidad (peso, temperatura): se escribe con coma y guarda el texto canónico ("12.500"); los rangos los valida el servidor | `<MeasureField name="weightKg" label="Peso" unit="kg" scale={3} />` |
 | `SearchSelect` | `ui-component/forms/SearchSelect.jsx` | Elegir de una lista **siempre con buscador** (sin tildes ni mayúsculas). Guarda el `value` (o la lista con `multiple`). Con `loadOptions(texto)` busca en el servidor | `<SearchSelect name="proId" label="Perfil" options={[{ value, label }]} />` · `loadOptions={(q) => searchAPI(q).then(r => r.data)}` |
+| `CreatableSelect` | `ui-component/forms/CreatableSelect.jsx` | `SearchSelect` de un catálogo con "+" para crear lo que falta ([DEC-052](decisiones/DEC-052-crear-desde-desplegable.md)) | `<CreatableSelect catalog={BRANDS} name="brandId" label="Marca" options={brands} onCreated={add} />` |
+| `WithCreateButton` | `ui-component/forms/WithCreateButton.jsx` | El "+" al lado de cualquier desplegable | `<WithCreateButton label="Nuevo cliente" onCreate={open} hidden={!canCreate}><SearchSelect … /></WithCreateButton>` |
+| `IntervalField` | `ui-component/forms/IntervalField.jsx` | Cada cuánto se repite algo, en meses. Guarda texto (`"6"`) o `''` | `<IntervalField name="months" label="Se repite" emptyLabel="No se repite" />` |
 | `CheckboxField` | `ui-component/forms/CheckboxField.jsx` | Marcar o aceptar algo dentro de un formulario. Guarda `true`/`false` | `<CheckboxField name="accepts" label="Acepto los términos" />` |
 | `SwitchField` | `ui-component/forms/SwitchField.jsx` | Activar/desactivar una opción; la etiqueta dice qué se activa | `<SwitchField name="notify" label="Enviar avisos por correo" />` |
 | `RadioGroupField` | `ui-component/forms/RadioGroupField.jsx` | Una entre 2–5 opciones visibles a la vez (más → `SearchSelect`). Guarda el `value` con su tipo | `<RadioGroupField name="priority" label="Prioridad" options={[…]} />` |
 | `DateField` | `ui-component/forms/DateField.jsx` | Fecha sin hora; guarda `"AAAA-MM-DD"` (sin desfase de zona). Calendario en español | `<DateField name="dueDate" label="Vencimiento" minDate="2026-01-01" />` |
 | `DateTimeField` | `ui-component/forms/DateTimeField.jsx` | Fecha y hora local; guarda el ISO en UTC (DEC-009) | `<DateTimeField name="meetingAt" label="Reunión" disablePast />` |
-| `DateRangeField` | `ui-component/forms/DateRangeField.jsx` | Rango controlado `{ from, to }` (fuera de react-hook-form) para filtros; "Hasta" no puede ser anterior a "Desde". En `FilterPopper`: `{ key: 'created', type: 'dateRange' }` → `createdFrom` / `createdTo` | `<DateRangeField value={range} onChange={setRange} />` |
+| `DateRangeField` | `ui-component/forms/DateRangeField.jsx` | Rango controlado `{ from, to }` (fuera de react-hook-form) para filtros; "Hasta" no puede ser anterior a "Desde". En un listado, el rango son dos filtros `date` | `<DateRangeField value={range} onChange={setRange} />` |
 | `FormSection` | `ui-component/forms/FormSection.jsx` | Sección de un formulario con título y, si es colección, el botón "Agregar …" en el encabezado (sin `onAdd`, no aparece). Los hijos van en `Grid` | `<FormSection title="Cuotas" onAdd={canAdd ? add : undefined} addLabel="Agregar cuota"><Grid size={{ xs: 12, md: 6 }}>…</Grid></FormSection>` |
 | `EditableList` | `ui-component/forms/EditableList.jsx` | Colección de filas cortas dentro de un registro (teléfonos, ítems): se agregan y quitan en la misma pantalla y se guardan **con el padre**, en la misma petición (el servidor sincroniza por diferencia: con id se actualiza, sin id se crea, la que falta se elimina). En el teléfono, una tarjeta por fila; desde md, tabla. Sin permiso: `canAdd`/`canRemove` en `false`. `min`, `max`, `footer` | `<EditableList name="items" title="Ítems" rowLabel="Ítem" addLabel="Agregar ítem" columns={ITEM_COLUMNS} newRow={() => ({ description: '', amount: '' })} min={1} />` · columna: `{ name: 'amount', label: 'Valor', width: '180px', render: (p) => <MoneyField {...p} /> }` |
 | `SearchInput` | `ui-component/forms/SearchInput.jsx` | Búsqueda libre fuera de un formulario (encabezado de un listado): avisa 300 ms después, recortada; la ✕ borra | `<SearchInput onSearch={(text) => filters.setValue('name', text)} />` |
@@ -251,15 +263,16 @@ Todos van dentro de un `FormProvider` de react-hook-form, reciben `name`, `label
 | `fDate`, `fDateTime`, `fDateOnly` | `utils/formatDate.js` | Fechas UTC del servidor en hora local | `fDateTime(row.updatedAt)` |
 | `fMoneyText` | `utils/formatNumber.js` | Importe del servidor (texto) → `$ 1.234.567,50`, con BigInt y redondeo medio hacia arriba (DEC-024) | `fMoneyText(row.amount)` · `fMoneyText(x, { symbol: false })` |
 | `fPercentText` | `utils/formatNumber.js` | Porcentaje (texto) → `12,5 %` | `fPercentText(row.rate)` |
-| `downloadBlob`, `blobErrorMessage` | `utils/download.js` | Descargar como archivo un PDF que devuelve la API (`responseType: 'blob'`) y leer el mensaje de error que llega como Blob | `downloadBlob(data, 'rc-1.pdf')` · `showError(await blobErrorMessage(err, 'No se pudo descargar.'))` |
+| `downloadBlob`, `saveBlobResponse`, `blobErrorMessage` | `utils/download.js` | Descargar como archivo un PDF que devuelve la API (`responseType: 'blob'`) y leer el mensaje de error que llega como Blob. `saveBlobResponse` toma el nombre que envía el servidor (lo usa `ExportButton`) | `downloadBlob(data, 'rc-1.pdf')` · `showError(await blobErrorMessage(err, 'No se pudo descargar.'))` |
 | `fNumber` | `utils/formatNumber.js` | Entero con separador de miles (cantidades, no dinero) | `fNumber(row.count)` |
 | `fTerm` | `utils/formatNumber.js` | Plazo con su unidad, en singular o plural | `fTerm(6, 'month')` → `6 meses` |
 | `fFileSize` | `utils/formatNumber.js` | Tamaño en bytes → `820 KB`, `1,5 MB` (base 1024, un decimal). No es dinero | `fFileSize(row.storageBytes)` |
 | `resizeImage` | `utils/resizeImage.js` | Reducir una foto en el navegador antes de subirla ([ADR-0020](adr/0020-attachments.md), decisión 5): JPEG con lado mayor de `maxSide` (2.048 por defecto) al 85 %, sin EXIF; un PDF pasa igual y una imagen que el navegador no lee vuelve sin tocar | `const file = await resizeImage(original)` · `resizeImage(original, { maxSide: 800 })` (foto de perfil) |
 | `parseDecimalInput`, `decimalInputText`, `sanitizeDecimalTyping` | `utils/decimalInput.js` | Captura de decimales: lo escrito ("1.234,5") ↔ texto canónico ("1234.50"). Los usa `DecimalField` | `parseDecimalInput('1.234,5')` → `"1234.50"` |
-| `parseDateOnly`, `toDateOnly`, `parseDateTime`, `toIsoDateTime` | `utils/dateValue.js` | Conversión entre lo que viaja al servidor y lo que usan los selectores de fecha (DEC-009) | `toDateOnly(date)` → `"2026-09-30"` |
+| `parseDateOnly`, `toDateOnly`, `todayDateOnly`, `parseDateTime`, `toIsoDateTime` | `utils/dateValue.js` | Conversión entre lo que viaja al servidor y lo que usan los selectores de fecha (DEC-009) | `toDateOnly(date)` → `"2026-09-30"` |
 | `normalizeText`, `includesText` | `utils/text.js` | Comparar textos sin tildes ni mayúsculas | `includesText(row.name, query)` |
 | `initials` | `utils/initials.js` | Iniciales para avatares | `initials(user.name, user.lastname)` |
+| `green`, `yellow`, `red`, `complete`, `quiet`, `statusSignal`, `documentSignal` | `utils/signal.js` | Semáforo de la tarjeta del teléfono ([DEC-053](decisiones/DEC-053-campos-visibles-en-movil.md)) | `<DataTable signal={statusSignal} …>` |
 | `STATUS`, `STATUS_LABELS`, `ROWS_PER_PAGE_OPTIONS` | `utils/constants.js` | Estados por clave y opciones de filas por página | `STATUS.ACTIVE` |
 
 ## Pendientes

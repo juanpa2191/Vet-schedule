@@ -16,6 +16,7 @@ import DataTable from 'ui-component/extended/DataTable';
 import FilterButton from 'ui-component/extended/FilterButton';
 import LastModifiedCell from 'ui-component/extended/LastModifiedCell';
 import { fMoneyText } from 'utils/formatNumber';
+import { green, red, yellow } from 'utils/signal';
 import { apiErrorMessage, showError } from 'services/ToastService';
 import CreditNoteDialog from './components/CreditNoteDialog';
 import PaymentDialog from './components/PaymentDialog';
@@ -24,18 +25,20 @@ import SaleDialog from './components/SaleDialog';
 import { DOCUMENT_STATUS, SALE_STATE_OPTIONS, saleStateColor, saleStateLabel } from '../billingTerms';
 
 const FILTER_FIELDS = [
-  { key: 'search', label: 'Propietario, mascota o número', type: 'text' },
-  { key: 'state', label: 'Estado', type: 'select', options: SALE_STATE_OPTIONS },
-  { key: 'date', label: 'Fecha', type: 'dateRange' }
+  { key: 'search', column: 'buyerName', label: 'Propietario, mascota o número', type: 'text' },
+  { key: 'state', column: 'state', label: 'Estado', type: 'select', options: SALE_STATE_OPTIONS },
+  { key: 'dateFrom', column: 'createdAt', label: 'Fecha desde', short: 'Desde', type: 'date' },
+  { key: 'dateTo', column: 'createdAt', label: 'Fecha hasta', short: 'Hasta', type: 'date' }
 ];
 
 const COLUMNS = [
-  { field: 'number', headerName: 'Número', render: (row) => row.number ?? '—' },
-  { field: 'buyerName', headerName: 'Comprador', render: (row) => [row.buyerName, row.petName].filter(Boolean).join(' · ') },
-  { field: 'total', headerName: 'Total', align: 'right', render: (row) => fMoneyText(row.total) },
+  { field: 'number', headerName: 'Número', mobile: 'caption', render: (row) => row.number ?? '—' },
+  { field: 'buyerName', headerName: 'Comprador', mobile: 'title', render: (row) => [row.buyerName, row.petName].filter(Boolean).join(' · ') },
+  { field: 'total', headerName: 'Total', align: 'right', mobile: 'summary', render: (row) => fMoneyText(row.total) },
   {
     field: 'state',
     headerName: 'Estado',
+    mobile: 'badge',
     render: (row) => (
       <Stack direction="row" spacing={0.5}>
         <Chip size="small" color={saleStateColor(row.state)} label={saleStateLabel(row.state)} />
@@ -45,8 +48,14 @@ const COLUMNS = [
       </Stack>
     )
   },
-  { field: 'createdAt', headerName: 'Registrada', render: (row) => <LastModifiedCell name={row.createdByName} date={row.paidAt ?? row.createdAt} /> }
+  { field: 'createdAt', headerName: 'Registrada', mobile: 'footer', render: (row) => <LastModifiedCell name={row.createdByName} date={row.paidAt ?? row.createdAt} /> }
 ];
+
+const saleSignal = (row) => {
+  if (row.state === 'OPEN') return yellow('Abierta');
+  if (row.state === 'DISCARDED') return red('Descartada');
+  return green('Pagada');
+};
 
 const fetchSales = ({ dateFrom, dateTo, ...params }) => paginationSalesAPI({ ...params, from: dateFrom, to: dateTo });
 
@@ -110,7 +119,7 @@ export default function SalesPage() {
   const hasFilters = filters.activeCount > 0;
 
   return (
-    <MainCard icon={ReceiptLongIcon} title="Ventas" description="Cobros de servicios y productos, recibos, facturas y notas crédito." actions={createButton}>
+    <MainCard icon={ReceiptLongIcon} title="Ventas" description="Cobros de servicios y productos, recibos, facturas y notas crédito." actions={createButton} hideTitleOnMobile>
       <Stack direction="row" sx={{ mb: 1 }}>
         <FilterButton fields={FILTER_FIELDS} filters={filters} />
       </Stack>
@@ -127,6 +136,9 @@ export default function SalesPage() {
         onSortChange={list.setSort}
         loading={list.loading}
         actions={actions}
+        signal={saleSignal}
+        filterFields={FILTER_FIELDS}
+        filters={filters}
         emptyMessage={hasFilters ? 'Ninguna venta coincide con los filtros.' : 'Todavía no hay ventas.'}
         emptyAction={!hasFilters && createButton}
       />

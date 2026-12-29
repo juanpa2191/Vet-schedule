@@ -24,3 +24,4 @@ La primera pantalla de catálogo tenía unas 280 líneas entre página y diálog
 ## Qué implica
 
 - Una pantalla de catálogo nuevo es su archivo de API más una página declarativa. Lo que `MasterPage` no cubre se agrega a `MasterPage` si sirve a varios, o se compone a mano con el motivo en la spec.
+- **Ampliado el 2026-12-29** con lo traído de la plantilla: `exportRequest` (reporte, [DEC-027](DEC-027-reportes-listados.md)), `filterOptionsRequest` ([DEC-050](DEC-050-opciones-filtros-segun-datos.md)) y `signal` ([DEC-053](DEC-053-campos-visibles-en-movil.md)); los filtros siguen [DEC-051](DEC-051-filtros-en-encabezado.md), no `FilterPopper`. Aquí se conservan los nombres `idField`, `permissions` y `labelPlural` (la plantilla usa `api.idField`, `permissionBase` y `plural`).

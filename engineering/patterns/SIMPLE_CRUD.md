@@ -36,19 +36,19 @@ Cliente ([DEC-021](../decisiones/DEC-021-vista-maestro-cliente.md)):
 
 ```jsx
 // api/requests/xApi.js
-export const xApi = createMasterApi('admin/x', { entity: 'x', plural: 'xs' });
+export const xApi = createMasterApi('/admin/x', { entity: 'x', plural: 'xs', idField: 'xId' });
 
 // views/admin/x/XPage.jsx
+const COLUMNS = [{ field: 'name', headerName: 'Nombre', sortable: true, mobile: 'title' }];
+const FILTER_FIELDS = [{ key: 'name', column: 'name', label: 'Nombre', type: 'text' }]; // uno por cada filter: true del servidor
+const FORM_FIELDS = [{ name: 'name', label: 'Nombre', required: true, maxLength: 80 }];
+
 export default function XPage() {
-  const { permissionsCatalog } = useAuth();
   return (
     <MasterPage
-      title="Clasificación" idField="xId" api={xApi}
-      permissions={permissionsCatalog.admin?.x}
-      columns={[{ id: 'name', label: 'Nombre', sortable: true }]}
-      filterFields={FILTER_FIELDS}          // un campo por cada filter: true del servidor ([DEC-022](../decisiones/DEC-022-filtros-listados.md))
-      formFields={[{ name: 'name', type: 'text', label: 'Nombre', required: true, validation: { required: 'El nombre es requerido' } }]}
-      defaultSort="name" rowLabel={(row) => row.name}
+      title="Clasificaciones" label="clasificación" labelPlural="clasificaciones" feminine
+      idField="xId" api={xApi} permissions="admin.x"
+      columns={COLUMNS} filterFields={FILTER_FIELDS} formFields={FORM_FIELDS}
     />
   );
 }

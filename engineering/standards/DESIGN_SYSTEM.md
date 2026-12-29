@@ -74,26 +74,36 @@ Toda pantalla se diseña y se construye **primero para el teléfono** y después
 
 | Paso | Ancho | Qué se decide |
 | --- | --- | --- |
-| 1. Teléfono | 375 px (`xs`) | Qué ve el usuario, en qué orden, cuál es la acción principal. Listado en tarjetas, formulario en una columna, diálogo largo a pantalla completa |
+| 1. Teléfono | 360 a 390 px (`xs`) | Qué ve el usuario, en qué orden, cuál es la acción principal. Listado en tarjetas, formulario en una columna, diálogo largo a pantalla completa |
 | 2. Tableta | 900 px (`md`) | Qué se agrupa en dos columnas; desde aquí el listado pasa a tabla |
 | 3. Escritorio | 1200 px (`lg`) | Sidebar fijo, columnas extra de la tabla, formularios en varias columnas |
 
 - **Estilos base = teléfono**, ampliados hacia arriba: `sx={{ flexDirection: { xs: 'column', md: 'row' } }}`, `<Grid size={{ xs: 12, md: 6 }}>`, `theme.breakpoints.up('md')`. No se escribe primero el escritorio para corregirlo con `breakpoints.down(...)`.
 - `useMediaQuery` solo para cambiar **qué componente** se muestra (tabla ↔ tarjetas, diálogo a pantalla completa), no para estilos.
 - **Mínimos del teléfono:** sin scroll horizontal de página; áreas táctiles de 44 × 44 px o más; la acción principal visible sin desplazarse; texto de 14 px o más; diálogos largos con `BaseDialog fullScreenOnMobile`.
+- **Nada cortado:** ni botones, ni flechas, ni pestañas. La paginación en el teléfono no muestra "Filas por página".
+- **Los 44 px los pone el tema** con `@media (pointer: coarse)` (`themes/overrides.js`): los `Button` medianos y las filas de `ListItemButton` crecen a 44 px visibles; `IconButton`, `Fab`, `ToggleButton`, `Checkbox`, `Radio` y los `Button` pequeños ganan una zona táctil invisible de 44 × 44 sin mover el diseño. Con mouse no cambia nada. No se repite pantalla por pantalla. Nada depende de pasar el mouse por encima (un `Tooltip` acompaña, no explica).
+- **Qué se ve en el teléfono se pregunta** antes de construir un listado, y la franja izquierda de la tarjeta es un semáforo ([DEC-053](../decisiones/DEC-053-campos-visibles-en-movil.md)).
+- **Listados en tarjetas** bajo `md`: cada columna declara su papel con `mobile` (`title`, `summary`, `caption`, `badge`, `footer`, `hidden`). El título es lo que identifica el registro, no el código; el menú ⋮ va arriba a la derecha; lo demás sale en "Ver detalle"; un dato vacío no ocupa lugar.
+- **Sin repetir el título:** no hay título ni migas de pan sobre la banda; en el teléfono va en el header y el panel lo omite con `hideTitleOnMobile` ([DEC-054](../decisiones/DEC-054-titulo-sin-migas.md)).
+- Las acciones de la cabecera reparten el ancho; los filtros suben en un panel desde abajo y se aplican con "Filtrar" ([DEC-051](../decisiones/DEC-051-filtros-en-encabezado.md)).
+- **Se verifica con toques reales**, no solo capturas, a 360 y 390 px; después, a 768 y 1440 px.
 
 ## Componentes y cuándo usar cada uno
 
 | Necesidad | Componente | Regla |
 | --- | --- | --- |
-| Contenedor de página | `MainCard` | Uno por página. Botones en `title` |
+| Contenedor de página | `MainCard` | Uno por página. Botones en `actions`; `hideTitleOnMobile` si el título es el del header |
 | Sección de un formulario | `FormSection` (sobre `SubCard`) | Título corto en sustantivo. Un formulario con más de ~8 campos o con colecciones se divide en secciones |
 | Grupo dentro de un detalle | `SubCard` | Título corto en sustantivo |
-| Listado | `DataTable` | Paginado y ordenado en el servidor. Tarjetas por debajo de `md` |
+| Listado | `DataTable` | Paginado y ordenado en el servidor. Tarjetas por debajo de `md`, con el papel de cada columna en `mobile` y el semáforo en `signal` |
+| Filtrar un listado | `filterFields` y `filters` de `DataTable` + `FilterButton` | En el encabezado de la tabla; en el teléfono, panel desde abajo ([DEC-051](../decisiones/DEC-051-filtros-en-encabezado.md)) |
 | Estado de un registro | `StatusChip` | Siempre con texto, nunca solo color |
-| Acción por fila | `ActionButton` / `TableActions` | Color por `tone`. Hasta 2 acciones, botones visibles; desde 3, menú ⋮ |
+| Acción por fila | `ActionButton` / `TableActions` | Color por `tone`. Hasta 2 acciones, botones visibles; desde 3, y siempre en el teléfono, menú ⋮ |
 | Crear o editar | `BaseDialog` (+ `MasterDialog` en catálogos) | Un agregado que crece usa `RouteDialog` |
 | Elegir una opción de una lista | `SearchSelect` (catálogos: `SelectSocket`); 2–5 opciones visibles: `RadioGroupField` | Siempre con buscador; filtra sin distinguir tildes ni mayúsculas. Una lista grande busca en el servidor |
+| Crear lo que falta en una lista | `CreatableSelect` (catálogos) o `WithCreateButton` | Un "+" a la derecha del campo, solo con permiso; nunca una opción "Crear…" dentro de la lista ([DEC-052](../decisiones/DEC-052-crear-desde-desplegable.md)) |
+| Cada cuánto se repite algo | `IntervalField` | Plazos comunes y "Otro" en meses |
 | Fecha o importe | `DateField`, `DateTimeField` / `MoneyField`, `PercentField` | Ver "Formatos" |
 | Sí/no dentro de un formulario | `CheckboxField` (marcar, aceptar) / `SwitchField` (activar una opción) | La etiqueta dice qué se marca o activa |
 | Dato de solo lectura en un detalle | `LabelValue` | Vacío → "—"; importes alineados a la derecha |
@@ -175,7 +185,7 @@ Resueltas en la paleta, no en cada pantalla ([DEC-038](../decisiones/DEC-038-dan
 - [ ] Importes con `fMoneyText`, alineados a la derecha, con `tabular-nums`.
 - [ ] Los cuatro estados resueltos (primera carga, recarga, vacío, error).
 - [ ] Botones de solo ícono con `aria-label`; estados con texto.
-- [ ] **Primero a 375 px** (tarjetas, diálogo a pantalla completa, sin scroll horizontal, áreas táctiles de 44 px, acción principal visible) y **después a 1280 px** ("Móvil primero").
+- [ ] **Primero a 360 y 390 px, con toques** (tarjetas con su papel por columna, diálogo a pantalla completa, sin scroll horizontal, áreas táctiles de 44 px, acción principal visible) y **después a 768 y 1440 px** ("Móvil primero").
 - [ ] Textos en español, mayúscula solo al inicio, género correcto.
 - [ ] Toda escritura avisa el resultado; toda acción destructiva confirma.
 - [ ] Secciones con `FormSection`; cada colección se agrega desde el encabezado de su sección.

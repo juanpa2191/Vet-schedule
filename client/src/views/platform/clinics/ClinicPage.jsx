@@ -22,6 +22,7 @@ import StatusTabs from 'ui-component/extended/StatusTabs';
 import { STATUS } from 'utils/constants';
 import { fDate } from 'utils/formatDate';
 import { fFileSize } from 'utils/formatNumber';
+import { green, quiet, yellow } from 'utils/signal';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import ClinicDialog from './components/ClinicDialog';
 import TemporaryPasswordDialog from './components/TemporaryPasswordDialog';
@@ -31,15 +32,15 @@ const STATUS_TAB_LABELS = { all: 'Todas', active: 'Activas', inactive: 'Suspendi
 const CLINIC_STATUS_LABELS = { [STATUS.ACTIVE]: 'Activa', [STATUS.INACTIVE]: 'Suspendida' };
 
 const FILTER_FIELDS = [
-  { key: 'name', label: 'Nombre', type: 'text' },
-  { key: 'taxId', label: 'NIT', type: 'text' },
-  { key: 'city', label: 'Ciudad', type: 'text' }
+  { key: 'name', column: 'name', label: 'Nombre', type: 'text' },
+  { key: 'taxId', column: 'taxId', label: 'NIT', type: 'text' },
+  { key: 'city', column: 'city', label: 'Ciudad', type: 'text' }
 ];
 
 const COLUMNS = [
-  { field: 'name', headerName: 'Nombre', sortable: true },
+  { field: 'name', headerName: 'Nombre', sortable: true, mobile: 'title' },
   { field: 'taxId', headerName: 'NIT' },
-  { field: 'city', headerName: 'Ciudad', sortable: true },
+  { field: 'city', headerName: 'Ciudad', sortable: true, mobile: 'caption' },
   { field: 'usersCount', headerName: 'Usuarios', align: 'right' },
   // Espacio de los adjuntos, activos y anulados (ADR-0020, decisión 11): para decidir si se cobra o limita.
   { field: 'storageBytes', headerName: 'Espacio usado', align: 'right', render: (row) => fFileSize(row.storageBytes ?? 0) },
@@ -48,14 +49,18 @@ const COLUMNS = [
     field: 'status',
     headerName: 'Estado',
     sortable: true,
+    mobile: 'summary',
     render: (row) => <StatusChip staId={row.staId} label={CLINIC_STATUS_LABELS[row.staId] ?? row.statusName} />
   },
   {
     field: 'updatedAt',
     headerName: 'Última modificación',
+    mobile: 'footer',
     render: (row) => <LastModifiedCell name={row.updatedByName} date={row.updatedAt} />
   }
 ];
+
+const clinicSignal = (row) => (row.staId === STATUS.ACTIVE ? green('Activa') : quiet(yellow('Suspendida')));
 
 export default function ClinicPage() {
   const canDo = useCanDo();
@@ -135,6 +140,7 @@ export default function ClinicPage() {
 
   return (
     <MainCard
+      hideTitleOnMobile
       icon={DomainIcon}
       title="Clínicas"
       description="Veterinarias clientes de la plataforma. Cada una ve solo su información."
@@ -163,6 +169,9 @@ export default function ClinicPage() {
         onSortChange={list.setSort}
         loading={list.loading}
         actions={actions}
+        signal={clinicSignal}
+        filterFields={FILTER_FIELDS}
+        filters={filters}
         emptyMessage={hasFilters ? 'Ninguna clínica coincide con los filtros.' : 'Todavía no hay clínicas.'}
         emptyAction={!hasFilters && createButton}
       />

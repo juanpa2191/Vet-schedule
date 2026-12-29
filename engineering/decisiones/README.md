@@ -74,3 +74,8 @@ Desde `DEC-037`.
 | [DEC-047](DEC-047-area-inventory.md) | 2026-12-23 | Área `inventory` para el inventario de la clínica | Obligatoria | 0016 |
 | [DEC-048](DEC-048-area-billing.md) | 2026-12-23 | Área `billing` para la caja y la facturación | Obligatoria | 0017 |
 | [DEC-049](DEC-049-almacenamiento-archivos.md) | 2026-12-25 | Archivos subidos en `FILES_DIR`, detrás de `fileStorage.service`, nunca como estáticos | Obligatoria | 0020 |
+| [DEC-050](DEC-050-opciones-filtros-segun-datos.md) | 2026-12-29 | Los desplegables de filtro ofrecen los valores que hay en los datos | Obligatoria | 0024 |
+| [DEC-051](DEC-051-filtros-en-encabezado.md) | 2026-12-29 | Filtros en el encabezado de la tabla; en el teléfono, panel desde abajo | Obligatoria | 0024 |
+| [DEC-052](DEC-052-crear-desde-desplegable.md) | 2026-12-29 | "+" en los desplegables para crear lo que falta | Obligatoria | 0024 |
+| [DEC-053](DEC-053-campos-visibles-en-movil.md) | 2026-12-29 | Se pregunta qué campos se ven en el teléfono; semáforo en la tarjeta | Obligatoria | 0024 |
+| [DEC-054](DEC-054-titulo-sin-migas.md) | 2026-12-29 | Título en el panel y en el header, sin migas de pan | Obligatoria | 0024 |

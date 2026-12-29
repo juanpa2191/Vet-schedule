@@ -1,5 +1,7 @@
 # DEC-022 — Los listados filtran por campo con un panel de filtros y el estado con pestañas
 
+> **Reemplazada en parte** por [DEC-051](DEC-051-filtros-en-encabezado.md) (2026-12-29): el botón Filtros con `FilterPopper`. Los filtros van en el encabezado de la tabla y, en el teléfono, en `FilterSheet`. Las opciones de los desplegables: [DEC-050](DEC-050-opciones-filtros-segun-datos.md). Lo demás sigue vigente.
+
 **Tipo:** Obligatoria · Base
 
 ## Contexto

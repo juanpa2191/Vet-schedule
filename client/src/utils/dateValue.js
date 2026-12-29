@@ -1,26 +1,41 @@
-// Conversión entre lo que viaja al servidor y lo que usan los selectores de fecha (DEC-009):
-// - Fecha sin hora: texto "AAAA-MM-DD", sin zona horaria (una fecha de un documento no cambia de día).
-// - Fecha y hora: ISO en UTC ("2026-09-30T21:28:00.000Z"); el selector muestra la hora local.
-import { format, isValid, parseISO } from 'date-fns';
+// Conversión entre lo que guarda un formulario y lo que usan los calendarios (DEC-009):
+// - fecha sin hora: "AAAA-MM-DD" ↔ Date local a medianoche (sin desfase de zona);
+// - fecha y hora: ISO en UTC ↔ Date.
 
-/** "2026-09-30" → Date local de ese día (sin desfase de zona). Vacío o inválido → null. */
-export const parseDateOnly = (value) => {
-  if (!value) return null;
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+const isValidDate = (date) => date instanceof Date && !Number.isNaN(date.getTime());
+
+// Mientras se escribe el año, el calendario entrega fechas como el año 2 o el 202: no son fechas
+// completas todavía.
+const MIN_YEAR = 1000;
+const isCompleteDate = (date) => isValidDate(date) && date.getFullYear() >= MIN_YEAR;
+
+/** "2026-12-02" → Date local; null si está vacío o no es una fecha real. */
+export const parseDateOnly = (text) => {
+  const match = DATE_ONLY.exec(String(text ?? '').slice(0, 10));
   if (!match) return null;
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return isValid(date) ? date : null;
+  const [year, month, day] = match.slice(1).map((part) => Number.parseInt(part, 10));
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
 };
 
-/** Date → "2026-09-30". Fecha incompleta o inválida → null. */
-export const toDateOnly = (date) => (date && isValid(date) ? format(date, 'yyyy-MM-dd') : null);
-
-/** ISO del servidor → Date. Vacío o inválido → null. */
-export const parseDateTime = (value) => {
-  if (!value) return null;
-  const date = value instanceof Date ? value : parseISO(String(value));
-  return isValid(date) ? date : null;
+/** Date → "AAAA-MM-DD" con la fecha local; null si no es válida o el año está a medio escribir. */
+export const toDateOnly = (date) => {
+  if (!isCompleteDate(date)) return null;
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 
-/** Date → ISO en UTC para el servidor. Inválido → null. */
-export const toIsoDateTime = (date) => (date && isValid(date) ? date.toISOString() : null);
+/** Hoy como "AAAA-MM-DD" (fecha local). */
+export const todayDateOnly = () => toDateOnly(new Date());
+
+/** ISO (UTC) → Date; null si está vacío o no es válido. */
+export const parseDateTime = (iso) => {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return isValidDate(date) ? date : null;
+};
+
+/** Date → ISO en UTC; null si no es válida o el año está a medio escribir. */
+export const toIsoDateTime = (date) => (isCompleteDate(date) ? date.toISOString() : null);

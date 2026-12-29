@@ -1,4 +1,5 @@
-// Diálogo de crear y editar de MasterPage (DEC-021). Abre con newItem() o editItem(row), desde la ref.
+// Diálogo de crear y editar de MasterPage (DEC-021). Abre con newItem(initial) o editItem(row), desde la ref.
+// `initial` llena campos al crear; `onCreated(id, valores)` avisa solo al crear (DEC-052).
 // `fields`: [{ name, label, type: 'text'|'textarea'|'number'|'money'|'select', required, maxLength, min, max,
 // loadOptions(includeId) u options fijas para 'select', editable: false para lo que no se cambia al editar,
 // grid }]. 'money' es un importe en texto con dos decimales (DEC-024).
@@ -48,7 +49,7 @@ function MasterField({ field, options, disabled }) {
 
 MasterField.propTypes = { field: PropTypes.object.isRequired, options: PropTypes.array, disabled: PropTypes.bool };
 
-const MasterDialog = forwardRef(function MasterDialog({ api, idField, fields, label, feminine = false, onSaved }, ref) {
+const MasterDialog = forwardRef(function MasterDialog({ api, idField, fields, label, feminine = false, onSaved, onCreated }, ref) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [options, setOptions] = useState({});
@@ -65,9 +66,9 @@ const MasterDialog = forwardRef(function MasterDialog({ api, idField, fields, la
   };
 
   useImperativeHandle(ref, () => ({
-    async newItem() {
+    async newItem(initial = {}) {
       idempotencyKey.current = newIdempotencyKey();
-      const empty = emptyValues(idField, fields);
+      const empty = { ...emptyValues(idField, fields), ...initial };
       methods.reset(empty);
       setOpen(true);
       setLoading(true);
@@ -105,7 +106,8 @@ const MasterDialog = forwardRef(function MasterDialog({ api, idField, fields, la
       const { data } = await api.save(values, idempotencyKey.current);
       showSuccess(data.message);
       setOpen(false);
-      onSaved();
+      onSaved?.();
+      if (!values[idField] && data[idField]) onCreated?.(data[idField], values);
     } catch (err) {
       showError(apiErrorMessage(err, `No se pudo guardar ${feminine ? 'la' : 'el'} ${label}.`));
     }
@@ -135,7 +137,8 @@ MasterDialog.propTypes = {
   fields: PropTypes.array.isRequired,
   label: PropTypes.string.isRequired,
   feminine: PropTypes.bool,
-  onSaved: PropTypes.func.isRequired
+  onSaved: PropTypes.func,
+  onCreated: PropTypes.func
 };
 
 export default MasterDialog;

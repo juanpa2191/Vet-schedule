@@ -77,10 +77,7 @@ test('la clínica A no ve el propietario de la clínica B', async () => {
   await expect(row(page, state.ownerA.name)).toBeVisible();
   await expect(row(page, ownerB.name)).toHaveCount(0);
   // Tampoco aparece al buscarlo por su documento.
-  await page.getByRole('button', { name: 'Filtros' }).click();
-  const filters = page.getByRole('dialog', { name: 'Filtros' });
-  await field(filters, 'Documento, nombre o móvil').fill(ownerB.document);
-  await filters.getByRole('button', { name: 'Cerrar' }).click();
+  await page.getByRole('textbox', { name: 'Filtrar por Documento, nombre o móvil' }).fill(ownerB.document);
   await expect(page.getByText('Ningún propietario coincide con los filtros.')).toBeVisible();
   await shot(page, '45-a-admin-no-ve-propietario-de-b');
 });

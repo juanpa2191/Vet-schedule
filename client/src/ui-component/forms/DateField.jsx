@@ -4,9 +4,25 @@
 import PropTypes from 'prop-types';
 import { useController, useFormContext } from 'react-hook-form';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import useDateDraft from 'hooks/useDateDraft';
 import { parseDateOnly, toDateOnly } from 'utils/dateValue';
 
-export default function DateField({ name, label, rules, minDate, maxDate, helperText, disabled, disableFuture, disablePast }) {
+/** Lo que guarda el formulario: "AAAA-MM-DD", null si está vacío o 'invalid' si está a medias. */
+const toStored = (date) => (date === null ? null : (toDateOnly(date) ?? 'invalid'));
+
+export default function DateField({
+  name,
+  label,
+  rules,
+  minDate,
+  maxDate,
+  helperText,
+  disabled,
+  disableFuture,
+  disablePast,
+  size,
+  clearable
+}) {
   const { control } = useFormContext();
   const { field, fieldState } = useController({
     name,
@@ -20,12 +36,16 @@ export default function DateField({ name, label, rules, minDate, maxDate, helper
       }
     }
   });
+  const [value, setDraft] = useDateDraft(field.value, toStored, parseDateOnly);
 
   return (
     <DatePicker
       label={label}
-      value={field.value === 'invalid' ? null : parseDateOnly(field.value)}
-      onChange={(date) => field.onChange(date === null ? null : (toDateOnly(date) ?? 'invalid'))}
+      value={value}
+      onChange={(date) => {
+        setDraft(date);
+        field.onChange(toStored(date));
+      }}
       inputRef={field.ref}
       minDate={parseDateOnly(minDate) ?? undefined}
       maxDate={parseDateOnly(maxDate) ?? undefined}
@@ -39,9 +59,11 @@ export default function DateField({ name, label, rules, minDate, maxDate, helper
           required: Boolean(rules?.required),
           error: Boolean(fieldState.error),
           helperText: fieldState.error?.message ?? helperText,
-          fullWidth: true
+          fullWidth: true,
+          size
         },
-        field: { clearable: !rules?.required }
+        // Sin requerido se puede vaciar con la X; en una tabla angosta se quita (se borra con el teclado).
+        field: { clearable: clearable ?? !rules?.required }
       }}
     />
   );
@@ -56,5 +78,8 @@ DateField.propTypes = {
   helperText: PropTypes.node,
   disabled: PropTypes.bool,
   disableFuture: PropTypes.bool,
-  disablePast: PropTypes.bool
+  disablePast: PropTypes.bool,
+  size: PropTypes.oneOf(['small', 'medium']),
+  /** Botón para vaciar. Por defecto, solo si no es requerido. */
+  clearable: PropTypes.bool
 };

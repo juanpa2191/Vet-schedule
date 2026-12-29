@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, Stack, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import PeopleIcon from '@mui/icons-material/People';
@@ -7,6 +7,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import KeyIcon from '@mui/icons-material/Key';
 import ToggleOnIcon from '@mui/icons-material/ToggleOn';
 import ToggleOffIcon from '@mui/icons-material/ToggleOff';
+import { getProfilesSelectAPI } from 'api/requests/profilesApi';
 import { changeStatusUserAPI, deleteUserAPI, paginationUsersAPI } from 'api/requests/usersApi';
 import useAuth from 'hooks/useAuth';
 import useCanDo from 'hooks/useCanDo';
@@ -19,13 +20,14 @@ import LastModifiedCell from 'ui-component/extended/LastModifiedCell';
 import StatusChip from 'ui-component/extended/StatusChip';
 import StatusTabs from 'ui-component/extended/StatusTabs';
 import { STATUS } from 'utils/constants';
+import { statusSignal } from 'utils/signal';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import UserDialog from './components/UserDialog';
 import UserPermissionsDialog from './components/UserPermissionsDialog';
 
-const FILTER_FIELDS = [
-  { key: 'name', label: 'Nombre o apellido', type: 'text' },
-  { key: 'email', label: 'Correo', type: 'text' }
+const TEXT_FILTERS = [
+  { key: 'name', column: 'name', label: 'Nombre o apellido', type: 'text' },
+  { key: 'email', column: 'name', label: 'Correo', type: 'text' }
 ];
 
 const COLUMNS = [
@@ -33,6 +35,8 @@ const COLUMNS = [
     field: 'name',
     headerName: 'Nombre',
     sortable: true,
+    mobile: 'title',
+    renderMobile: (row) => row.fullName,
     render: (row) => (
       <Stack spacing={0}>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -44,12 +48,14 @@ const COLUMNS = [
       </Stack>
     )
   },
-  { field: 'profile', headerName: 'Perfil', sortable: true, render: (row) => row.profileName },
-  { field: 'status', headerName: 'Estado', render: (row) => <StatusChip staId={row.staId} /> },
+  { field: 'email', headerName: 'Correo', desktop: false },
+  { field: 'profile', headerName: 'Perfil', sortable: true, mobile: 'summary', render: (row) => row.profileName },
+  { field: 'status', headerName: 'Estado', mobile: 'badge', render: (row) => <StatusChip staId={row.staId} /> },
   {
     field: 'updatedAt',
     headerName: 'Última modificación',
     sortable: true,
+    mobile: 'footer',
     render: (row) => <LastModifiedCell name={row.updatedByName} date={row.updatedAt} />
   }
 ];
@@ -62,6 +68,18 @@ export default function UserPage() {
   const filters = useListFilters();
   const list = useServerList(paginationUsersAPI, { filters: filters.applied, defaultSort: 'name' });
   const { reload } = list;
+  const [profiles, setProfiles] = useState([]);
+
+  useEffect(() => {
+    getProfilesSelectAPI()
+      .then(({ data }) => setProfiles(data))
+      .catch((err) => showError(apiErrorMessage(err, 'No se pudieron cargar los perfiles.')));
+  }, []);
+
+  const fields = useMemo(
+    () => [...TEXT_FILTERS, { key: 'proId', column: 'profile', label: 'Perfil', type: 'select', options: profiles }],
+    [profiles]
+  );
 
   const run = useCallback(
     async (request, fallback) => {
@@ -136,13 +154,19 @@ export default function UserPage() {
   );
 
   return (
-    <MainCard icon={PeopleIcon} title="Usuarios" description="Personas con acceso al sistema y su perfil." actions={createButton}>
+    <MainCard
+      icon={PeopleIcon}
+      title="Usuarios"
+      description="Personas con acceso al sistema y su perfil."
+      actions={createButton}
+      hideTitleOnMobile
+    >
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         spacing={2}
         sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 1 }}
       >
-        <FilterButton fields={FILTER_FIELDS} filters={filters} />
+        <FilterButton fields={fields} filters={filters} />
         <Box sx={{ overflowX: 'auto' }}>
           <StatusTabs value={list.staId} onChange={list.setStaId} counts={list.statusCounts} />
         </Box>
@@ -160,6 +184,9 @@ export default function UserPage() {
         onSortChange={list.setSort}
         loading={list.loading}
         actions={actions}
+        signal={statusSignal}
+        filterFields={fields}
+        filters={filters}
         emptyMessage={hasFilters ? 'Ningún usuario coincide con los filtros.' : 'Todavía no hay usuarios.'}
         emptyAction={!hasFilters && createButton}
       />

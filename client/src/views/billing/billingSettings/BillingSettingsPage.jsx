@@ -128,7 +128,7 @@ export default function BillingSettingsPage() {
 
   if (!settings) {
     return (
-      <MainCard icon={RequestQuoteIcon} title="Facturación">
+      <MainCard icon={RequestQuoteIcon} title="Facturación" hideTitleOnMobile>
         <Spinner />
       </MainCard>
     );
@@ -136,7 +136,7 @@ export default function BillingSettingsPage() {
 
   const electronic = settings.mode === 'ELECTRONIC';
   return (
-    <MainCard icon={RequestQuoteIcon} title="Facturación" description="Datos fiscales, recibo o factura electrónica, proveedor y numeraciones de la DIAN.">
+    <MainCard icon={RequestQuoteIcon} title="Facturación" description="Datos fiscales, recibo o factura electrónica, proveedor y numeraciones de la DIAN." hideTitleOnMobile>
       <Stack spacing={2}>
         <Alert severity={electronic ? 'success' : 'info'}>
           {electronic

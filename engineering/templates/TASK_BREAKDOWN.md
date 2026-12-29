@@ -27,7 +27,7 @@ Tareas sin dependencia entre sí se pueden hacer en paralelo.
 | **Objetivo** | Una frase: qué existe o qué cambia cuando la tarea termina |
 | **Archivos que crea o modifica** | Rutas exactas, verificadas (la carpeta padre existe). Máximo 3 de producción, unas 150 líneas nuevas y una sola responsabilidad ([`AGENT_WORKFLOW`](../AGENT_WORKFLOW.md), "Desglose en tareas") |
 | **No tocar** | Archivos y comportamientos fuera del alcance |
-| **Vista móvil** | (fichas del cliente) Cómo se ve a 375 px: qué aparece, en qué orden, cuál es la acción principal. Después, qué cambia en tableta y escritorio ([DEC-040](../decisiones/DEC-040-movil-primero.md)) |
+| **Vista móvil** | (fichas del cliente) Cómo se ve a 360 y 390 px: qué aparece, en qué orden, cuál es la acción principal. Después, qué cambia en tableta y escritorio ([DEC-040](../decisiones/DEC-040-movil-primero.md)) |
 | **Reutiliza** | Funciones, hooks y componentes de [`REUSE_CATALOG`](../REUSE_CATALOG.md) que la ficha usa. Si crea algo compartido nuevo: cuál, dónde va, por qué no sirve uno existente, y su fila en el catálogo |
 | **Copiar la forma de** | Ruta del archivo de referencia (por ejemplo `server/src/modules/security/profiles/profiles.service.js`) |
 | **Reglas que aplican** | Enlaces al estándar, DEC e invariantes concretos (no "seguir engineering/") |
@@ -49,7 +49,7 @@ Tareas sin dependencia entre sí se pueden hacer en paralelo.
 **Criterios de aceptación**
 
 - [ ] Comportamiento verificable 1 (caso válido)
-- [ ] (cliente) Cumple la vista móvil a 375 px y se amplía bien a 1280 px
+- [ ] (cliente) Cumple la vista móvil a 360 y 390 px y se amplía bien a 768 y 1440 px
 - [ ] Comportamiento verificable 2 (caso inválido o sin permiso)
 - [ ] Sin cambios fuera de "Archivos que crea o modifica"
 

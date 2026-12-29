@@ -7,6 +7,8 @@ import { useController, useFormContext } from 'react-hook-form';
 import { InputAdornment, TextField } from '@mui/material';
 import { decimalInputText, parseDecimalInput, sanitizeDecimalTyping } from 'utils/decimalInput';
 
+const ZERO = /^0(\.0*)?$/;
+
 export default function DecimalField({
   name,
   label,
@@ -18,6 +20,7 @@ export default function DecimalField({
   startAdornment,
   endAdornment,
   helperText,
+  onUserChange,
   ...rest
 }) {
   const { control } = useFormContext();
@@ -34,7 +37,10 @@ export default function DecimalField({
   const handleChange = (event) => {
     const next = sanitizeDecimalTyping(event.target.value);
     setTyped(next);
-    field.onChange(parseDecimalInput(next, { scale, allowNegative }));
+    const value = parseDecimalInput(next, { scale, allowNegative });
+    field.onChange(value);
+    // Solo lo que escribe la persona, no un setValue: lo usan los campos enlazados (precio ↔ porcentaje).
+    onUserChange?.(value);
   };
 
   return (
@@ -43,9 +49,14 @@ export default function DecimalField({
       name={field.name}
       inputRef={field.ref}
       value={shown}
-      onFocus={() => {
+      onFocus={(event) => {
         setTyped(decimalInputText(field.value));
         setEditing(true);
+        // Un 0 propuesto queda seleccionado: lo que se escribe lo reemplaza.
+        if (ZERO.test(String(field.value ?? ''))) {
+          const input = event.target;
+          requestAnimationFrame(() => input.select());
+        }
       }}
       onChange={handleChange}
       onBlur={() => {
@@ -78,5 +89,6 @@ DecimalField.propTypes = {
   invalidMessage: PropTypes.string.isRequired,
   startAdornment: PropTypes.node,
   endAdornment: PropTypes.node,
-  helperText: PropTypes.node
+  helperText: PropTypes.node,
+  onUserChange: PropTypes.func
 };

@@ -17,15 +17,17 @@ import MainCard from 'ui-component/cards/MainCard';
 import DataTable from 'ui-component/extended/DataTable';
 import FilterButton from 'ui-component/extended/FilterButton';
 import { fDateTime } from 'utils/formatDate';
+import { green, quiet, red, yellow } from 'utils/signal';
 import { apiErrorMessage, showError, showSuccess } from 'services/ToastService';
 import ReminderMessageDialog from './components/ReminderMessageDialog';
 import { CHANNEL_LABELS, CHANNEL_OPTIONS, STATE_COLORS, STATE_LABELS, STATE_OPTIONS, TYPE_LABELS, TYPE_OPTIONS } from './remindersTerms';
 
 const FILTER_FIELDS = [
-  { key: 'state', label: 'Estado', type: 'select', options: STATE_OPTIONS },
-  { key: 'type', label: 'Tipo', type: 'select', options: TYPE_OPTIONS },
-  { key: 'channel', label: 'Canal', type: 'select', options: CHANNEL_OPTIONS },
-  { key: 'date', label: 'Fecha programada', type: 'dateRange' }
+  { key: 'state', column: 'state', label: 'Estado', type: 'select', options: STATE_OPTIONS },
+  { key: 'type', column: 'type', label: 'Tipo', type: 'select', options: TYPE_OPTIONS },
+  { key: 'channel', column: 'detail', label: 'Canal', type: 'select', options: CHANNEL_OPTIONS },
+  { key: 'dateFrom', column: 'scheduledAt', label: 'Fecha programada desde', short: 'Desde', type: 'date' },
+  { key: 'dateTo', column: 'scheduledAt', label: 'Fecha programada hasta', short: 'Hasta', type: 'date' }
 ];
 
 const detailOf = (row) => {
@@ -36,13 +38,19 @@ const detailOf = (row) => {
 };
 
 const COLUMNS = [
-  { field: 'scheduledAt', headerName: 'Programado', render: (row) => fDateTime(row.scheduledAt) },
+  { field: 'scheduledAt', headerName: 'Programado', mobile: 'caption', render: (row) => fDateTime(row.scheduledAt) },
   { field: 'type', headerName: 'Tipo', render: (row) => TYPE_LABELS[row.type] },
-  { field: 'petName', headerName: 'Mascota' },
+  { field: 'petName', headerName: 'Mascota', mobile: 'title' },
   { field: 'ownerName', headerName: 'Propietario' },
-  { field: 'state', headerName: 'Estado', render: (row) => <Chip size="small" color={STATE_COLORS[row.state]} label={STATE_LABELS[row.state]} /> },
+  { field: 'state', headerName: 'Estado', mobile: 'summary', render: (row) => <Chip size="small" color={STATE_COLORS[row.state]} label={STATE_LABELS[row.state]} /> },
   { field: 'detail', headerName: 'Detalle', render: detailOf }
 ];
+
+const reminderSignal = (row) => {
+  if (row.state === 'FAILED') return quiet(red('Fallido'));
+  if (row.state === 'PENDING') return quiet(yellow('Pendiente'));
+  return green(STATE_LABELS[row.state]);
+};
 
 /** El filtro de fecha viaja como dateFrom/dateTo; el servidor lo recibe como from/to. */
 const fetchReminders = ({ dateFrom, dateTo, ...params }) => paginationRemindersAPI({ ...params, from: dateFrom, to: dateTo });
@@ -118,6 +126,7 @@ export default function RemindersPage() {
 
   return (
     <MainCard
+      hideTitleOnMobile
       icon={NotificationsActiveIcon}
       title="Recordatorios"
       description="Avisos de citas y próximas vacunas a los propietarios, solo por los canales que autorizaron."
@@ -142,6 +151,9 @@ export default function RemindersPage() {
         onSortChange={list.setSort}
         loading={list.loading}
         actions={actions}
+        signal={reminderSignal}
+        filterFields={FILTER_FIELDS}
+        filters={filters}
         emptyMessage={filters.activeCount > 0 ? 'Ningún recordatorio coincide con los filtros.' : 'Todavía no hay recordatorios.'}
       />
       <ReminderMessageDialog ref={messageDialog} />

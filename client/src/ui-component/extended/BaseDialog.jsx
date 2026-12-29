@@ -1,6 +1,6 @@
 // Diálogo de edición (FRONTEND_STANDARD, "Anatomía de un diálogo"): no se cierra con un clic fuera
 // (perdería lo escrito); sí con Cancelar, la ✕ o Esc. `loading` es solo la carga inicial; al guardar,
-// el formulario sigue visible y el botón dice "Guardando…". Con `closable={false}` no se puede cerrar
+// el formulario sigue visible y el botón dice `savingText` ("Guardando…"). Con `closable={false}` no se puede cerrar
 // (sin ✕, sin Cancelar, sin Esc): solo para un paso obligatorio, como cambiar la contraseña temporal.
 // El id del título es propio de cada diálogo (useId): con diálogos anidados (la ficha de la mascota y
 // encima la consulta) cada uno se anuncia con su título, no con el del primero que hay en la página.
@@ -18,6 +18,7 @@ export default function BaseDialog({
   loading = false,
   saving = false,
   submitText = 'Guardar',
+  savingText = 'Guardando…',
   maxWidth = 'sm',
   fullScreenOnMobile = false,
   children,
@@ -32,6 +33,14 @@ export default function BaseDialog({
     onClose();
   };
 
+  // Un diálogo abierto desde otro (DEC-052) es su hijo en React aunque no en la página: sin cortar el
+  // evento, guardar el registro nuevo también enviaría el formulario que hay detrás.
+  const handleSubmit = (event) => {
+    event.stopPropagation();
+    if (onSubmit) onSubmit(event);
+    else event.preventDefault();
+  };
+
   return (
     <Dialog
       open={open}
@@ -42,7 +51,7 @@ export default function BaseDialog({
       disableEscapeKeyDown={!closable}
       aria-labelledby={titleId}
     >
-      <Box component="form" noValidate onSubmit={onSubmit} sx={{ display: 'contents' }}>
+      <Box component="form" noValidate onSubmit={handleSubmit} sx={{ display: 'contents' }}>
         <DialogTitle id={titleId} sx={{ pr: closable ? 6 : 3 }}>
           {title}
         </DialogTitle>
@@ -74,7 +83,7 @@ export default function BaseDialog({
           )}
           {!hideSubmit && (
             <Button type="submit" variant="contained" disabled={loading || saving}>
-              {saving ? 'Guardando…' : submitText}
+              {saving ? savingText : submitText}
             </Button>
           )}
         </DialogActions>
@@ -91,6 +100,7 @@ BaseDialog.propTypes = {
   loading: PropTypes.bool,
   saving: PropTypes.bool,
   submitText: PropTypes.string,
+  savingText: PropTypes.string,
   maxWidth: PropTypes.string,
   fullScreenOnMobile: PropTypes.bool,
   children: PropTypes.node,

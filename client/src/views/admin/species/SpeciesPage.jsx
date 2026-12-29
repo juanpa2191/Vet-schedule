@@ -3,8 +3,8 @@ import PetsIcon from '@mui/icons-material/Pets';
 import { speciesApi } from 'api/requests/speciesApi';
 import MasterPage from 'ui-component/extended/MasterPage';
 
-const COLUMNS = [{ field: 'name', headerName: 'Nombre', sortable: true }];
-const FILTER_FIELDS = [{ key: 'name', label: 'Nombre', type: 'text' }];
+const COLUMNS = [{ field: 'name', headerName: 'Nombre', sortable: true, mobile: 'title' }];
+const FILTER_FIELDS = [{ key: 'name', column: 'name', label: 'Nombre', type: 'text' }];
 const FORM_FIELDS = [{ name: 'name', label: 'Nombre', required: true, maxLength: 80 }];
 
 export default function SpeciesPage() {

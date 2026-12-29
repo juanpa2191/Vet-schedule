@@ -17,6 +17,13 @@ describe('dateValue (DEC-009)', () => {
     expect(parseDateTime('no-es-fecha')).toBeNull();
   });
 
+  it('una fecha que no existe o con el año a medio escribir → null', () => {
+    expect(parseDateOnly('2026-02-31')).toBeNull();
+    const typing = new Date(2026, 0, 15);
+    typing.setFullYear(202);
+    expect(toDateOnly(typing)).toBeNull();
+  });
+
   it('fecha y hora viajan en ISO UTC', () => {
     const iso = '2026-09-30T21:28:00.000Z';
     expect(toIsoDateTime(parseDateTime(iso))).toBe(iso);

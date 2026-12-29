@@ -16,7 +16,7 @@ DEC-038 migró el diseño de Dandelion y dejó los componentes de formulario, fe
 - **Dependencias:** `@mui/x-date-pickers` 9 (selectores de fecha, con `date-fns` y en español), `react-big-calendar` (calendario, con `date-fns`, sin `moment`), `@mui/x-charts` 9 (gráficos, mismo ecosistema que MUI). Todas admiten React 19 y MUI 7.
 - **Contratos con el servidor:** un importe o porcentaje viaja como texto (`"1234.50"`, DEC-024); una fecha sin hora como `"AAAA-MM-DD"`; una fecha y hora como ISO en UTC (DEC-009). Ningún componente pasa un importe por `Number`.
 - **Tests del cliente con Vitest + Testing Library** (`client/test/`, espejo de `src/`, con jsdom). Cada componente y utilidad compartida tiene sus tests; corren en el CI (`npm test` en el job del cliente).
-- **Página de muestra** `/dev/components`, solo en desarrollo (`import.meta.env.DEV`; no entra al build de producción): cada componente con sus variantes y el valor que recibiría el servidor. Se revisa en 375 px y 1280 px, en claro y oscuro.
+- **Página de muestra** `/dev/components`, solo en desarrollo (`import.meta.env.DEV`; no entra al build de producción): cada componente con sus variantes y el valor que recibiría el servidor. Se revisa en 360 y 390 px y 768 y 1440 px, en claro y oscuro.
 - **Todo componente compartido nuevo** sigue este mismo camino: carpeta de su grupo, nombre según el catálogo, tests, fila en [`REUSE_CATALOG`](../REUSE_CATALOG.md) y ejemplo en la página de muestra.
 
 ## Descartado

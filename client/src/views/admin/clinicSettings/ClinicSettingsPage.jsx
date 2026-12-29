@@ -97,7 +97,7 @@ export default function ClinicSettingsPage() {
   });
 
   return (
-    <MainCard icon={StoreIcon} title="Datos de la clínica" description="Salen en la fórmula médica y definen la zona horaria de la agenda.">
+    <MainCard icon={StoreIcon} title="Datos de la clínica" description="Salen en la fórmula médica y definen la zona horaria de la agenda." hideTitleOnMobile>
       {status === 'loading' && <Loader />}
       {status === 'error' && <ErrorState message={error} onRetry={load} />}
       {status === 'ready' && (

@@ -16,11 +16,12 @@ import { ageLabel } from './petTerms';
 const speciesOptions = () => speciesApi.select().then(({ data }) => data);
 
 const COLUMNS = [
-  { field: 'recordNumber', headerName: 'Historia', sortable: true, align: 'right' },
+  { field: 'recordNumber', headerName: 'Historia', sortable: true, align: 'right', mobile: 'summary', renderMobile: (row) => `#${row.recordNumber}` },
   {
     field: 'name',
     headerName: 'Nombre',
     sortable: true,
+    mobile: 'title',
     render: (row) => (
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
         <PetAvatar petId={row.petId} photoAttId={row.photoAttId} name={row.name} size="small" />
@@ -37,11 +38,11 @@ const COLUMNS = [
   },
   { field: 'species', headerName: 'Especie y raza', render: (row) => [row.speciesName, row.breedName].filter(Boolean).join(' · ') },
   { field: 'age', headerName: 'Edad', render: (row) => ageLabel(row.age) },
-  { field: 'owner', headerName: 'Propietario', sortable: true, render: (row) => row.ownerName }
+  { field: 'owner', headerName: 'Propietario', sortable: true, mobile: 'caption', render: (row) => row.ownerName }
 ];
 const FILTER_FIELDS = [
-  { key: 'search', label: 'Nombre, historia, microchip o propietario', type: 'text' },
-  { key: 'speId', label: 'Especie', type: 'select', loadOptions: speciesOptions }
+  { key: 'search', column: 'name', label: 'Nombre, historia, microchip o propietario', type: 'text' },
+  { key: 'speId', column: 'species', label: 'Especie', type: 'select', loadOptions: speciesOptions }
 ];
 
 export default function PetsPage() {

@@ -35,6 +35,7 @@ export default function DashboardPage() {
 
   return (
     <MainCard
+      hideTitleOnMobile
       icon={HomeIcon}
       title={`Hola, ${user?.name ?? ''}`}
       description="Estos son los módulos a los que tienes acceso."

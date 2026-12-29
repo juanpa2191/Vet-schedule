@@ -15,6 +15,7 @@ import FilterButton from 'ui-component/extended/FilterButton';
 import Spinner from 'ui-component/display/Spinner';
 import { fDateTime } from 'utils/formatDate';
 import { fMoneyText } from 'utils/formatNumber';
+import { green, quiet, yellow } from 'utils/signal';
 import { apiErrorMessage, showError } from 'services/ToastService';
 import CashFormDialog from './components/CashFormDialog';
 import CashSessionDetailDialog from './components/CashSessionDetailDialog';
@@ -26,6 +27,7 @@ const downloadSessionPdf = (session) => downloadPdf(() => getCashSessionPdfAPI(s
 const FILTER_FIELDS = [
   {
     key: 'state',
+    column: 'state',
     label: 'Estado',
     type: 'select',
     options: [
@@ -33,21 +35,25 @@ const FILTER_FIELDS = [
       { value: 'CLOSED', label: 'Cerrado' }
     ]
   },
-  { key: 'date', label: 'Apertura', type: 'dateRange' }
+  { key: 'dateFrom', column: 'openedAt', label: 'Apertura desde', short: 'Desde', type: 'date' },
+  { key: 'dateTo', column: 'openedAt', label: 'Apertura hasta', short: 'Hasta', type: 'date' }
 ];
 
 const COLUMNS = [
-  { field: 'openedAt', headerName: 'Apertura', render: (row) => fDateTime(row.openedAt) },
-  { field: 'cashierName', headerName: 'Cajero' },
+  { field: 'openedAt', headerName: 'Apertura', mobile: 'caption', render: (row) => fDateTime(row.openedAt) },
+  { field: 'cashierName', headerName: 'Cajero', mobile: 'title' },
   { field: 'openingAmount', headerName: 'Base', align: 'right', render: (row) => fMoneyText(row.openingAmount) },
   { field: 'countedAmount', headerName: 'Contado', align: 'right', render: (row) => (row.countedAmount ? fMoneyText(row.countedAmount) : '—') },
   { field: 'difference', headerName: 'Diferencia', align: 'right', render: (row) => (row.difference ? fMoneyText(row.difference) : '—') },
   {
     field: 'state',
     headerName: 'Estado',
+    mobile: 'summary',
     render: (row) => <Chip size="small" color={row.state === 'OPEN' ? 'warning' : 'default'} label={row.state === 'OPEN' ? 'Abierto' : 'Cerrado'} />
   }
 ];
+
+const sessionSignal = (row) => (row.state === 'OPEN' ? quiet(yellow('Abierto')) : green('Cerrado'));
 
 const fetchSessions = ({ dateFrom, dateTo, ...params }) => paginationCashSessionsAPI({ ...params, from: dateFrom, to: dateTo });
 
@@ -101,7 +107,7 @@ export default function CashSessionsPage() {
   );
 
   return (
-    <MainCard icon={PointOfSaleIcon} title="Caja" description="Tu turno de caja, el arqueo al cerrar y el historial de turnos." actions={openButton}>
+    <MainCard icon={PointOfSaleIcon} title="Caja" description="Tu turno de caja, el arqueo al cerrar y el historial de turnos." actions={openButton} hideTitleOnMobile>
       <Stack spacing={2}>
         {canOperate && mine.loading && <Spinner />}
         {canOperate && !mine.loading && !session && <Alert severity="info">No tienes un turno abierto. Ábrelo con la base en efectivo para poder cobrar.</Alert>}
@@ -139,6 +145,9 @@ export default function CashSessionsPage() {
           onSortChange={list.setSort}
           loading={list.loading}
           actions={actions}
+          signal={sessionSignal}
+          filterFields={FILTER_FIELDS}
+          filters={filters}
           emptyMessage={filters.activeCount > 0 ? 'Ningún turno coincide con los filtros.' : 'Todavía no hay turnos de caja.'}
         />
       </Stack>
