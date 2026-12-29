@@ -48,12 +48,12 @@ export default defineConfig(({ mode }) => {
       alias: [{ find: new RegExp(`^(${SRC_ROOTS.join('|')})(/|$)`), replacement: `${path.resolve(__dirname, 'src')}/$1$2` }]
     },
     server: {
-      port: 3000,
+      port: 3001,
       strictPort: true,
       // En desarrollo, /api va al servidor: misma origen, cookies httpOnly sin CORS.
-      proxy: { '/api': { target: env.VITE_API_PROXY || 'http://localhost:4000', changeOrigin: false } }
+      proxy: { '/api': { target: env.VITE_API_PROXY || 'http://localhost:4001', changeOrigin: false } }
     },
-    preview: { port: 3000 },
+    preview: { port: 3001 },
     build: { chunkSizeWarningLimit: 1500 },
     // Tests del cliente (TESTING_STANDARD, "Cliente"): carpeta espejo test/ de src/, con jsdom.
     test: {

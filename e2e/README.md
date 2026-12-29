@@ -1,7 +1,7 @@
 # Recorrido en el navegador (Playwright)
 
 Pruebas de punta a punta en Chromium contra la app real: el servidor sirve el build del cliente en
-el mismo origen (`http://localhost:4000`) y usa una base MySQL. No reemplazan los tests unitarios ni
+el mismo origen (`http://localhost:4001`) y usa una base MySQL. No reemplazan los tests unitarios ni
 las pruebas de aislamiento de `server/test/isolation/`: recorren las pantallas como una persona.
 
 ## Qué cubre
@@ -31,7 +31,7 @@ reporte HTML queda en `playwright-report/` y las trazas de los fallos en `test-r
 
 1. MySQL en marcha y `server/.env` con `DATABASE_URL` (ver el `README.md` de la raíz). Mejor una base
    aparte, porque el recorrido crea clínicas y datos de prueba.
-2. Build del cliente y servidor arrancado (sirve `client/dist` en el puerto 4000):
+2. Build del cliente y servidor arrancado (sirve `client/dist` en el puerto 4001):
 
    ```bash
    cd client && npm run build
@@ -49,8 +49,8 @@ reporte HTML queda en `playwright-report/` y las trazas de los fallos en `test-r
    npx playwright show-report playwright-report
    ```
 
-Con `npm run dev` en la raíz el cliente de Vite corre en el puerto 3000: para usarlo,
-`E2E_BASE_URL=http://localhost:3000 npx playwright test`.
+Con `npm run dev` en la raíz el cliente de Vite corre en el puerto 3001: para usarlo,
+`E2E_BASE_URL=http://localhost:3001 npx playwright test`.
 
 El recorrido se puede repetir contra la misma base: los nombres llevan un sufijo por corrida.
 

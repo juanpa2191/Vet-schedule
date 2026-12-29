@@ -1,5 +1,5 @@
 // Recorrido de la aplicación en un navegador real (Chromium). El servidor sirve el build del cliente
-// en el mismo origen (server/app.js), así que la base es la del servidor: http://localhost:4000.
+// en el mismo origen (server/app.js), así que la base es la del servidor: http://localhost:4001.
 // Los archivos de tests/ corren en orden y en un solo worker: cada uno deja en .state/ lo que el
 // siguiente necesita (las clínicas creadas y sus contraseñas de prueba).
 import { defineConfig, devices } from '@playwright/test';
@@ -15,7 +15,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: {
-    baseURL: process.env.E2E_BASE_URL || 'http://localhost:4000',
+    baseURL: process.env.E2E_BASE_URL || 'http://localhost:4001',
     // Como un usuario en Colombia: fechas en español y la hora de Bogotá (la zona de las clínicas).
     locale: 'es-CO',
     timezoneId: 'America/Bogota',

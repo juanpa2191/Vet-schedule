@@ -59,7 +59,7 @@ Las que pide [`TESTING_STANDARD`](standards/TESTING_STANDARD.md) para lo que la 
 npm run qa      # desde la raíz
 ```
 
-Levanta servidor y cliente contra una **BD aparte** (`<bd de desarrollo>_qa`, creada y sembrada sola) en otros puertos: API en `http://localhost:4001/api`, cliente en `http://localhost:3001`. No toca la BD de desarrollo ni los puertos 3000/4000, así que puede correr al mismo tiempo que `npm run dev`. Usuario: `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` de `server/.env`. Las migraciones nuevas se aplican solas al arrancar.
+Levanta servidor y cliente contra una **BD aparte** (`<bd de desarrollo>_qa`, creada y sembrada sola) en otros puertos: API en `http://localhost:4002/api`, cliente en `http://localhost:3002`. No toca la BD de desarrollo ni los puertos 3001/4001, así que puede correr al mismo tiempo que `npm run dev`. Usuario: `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` de `server/.env`. Las migraciones nuevas se aplican solas al arrancar.
 
 - Los datos que crea el verificador llevan un prefijo único de la corrida (`QA-<fecha-hora>`), para no chocar con corridas anteriores.
 - Nunca contra la BD de desarrollo ni de producción.
@@ -77,7 +77,7 @@ Por cada criterio de aceptación de las fichas, más los que apliquen:
 | Id ajeno o inexistente | 404 o 403, nunca datos de otro registro |
 | Reintento | La misma petición con el mismo `Idempotency-Key`: un solo registro ([DEC-016](decisiones/DEC-016-idempotencia-por-clave.md)) |
 | Concurrencia (si la ficha bloquea) | Dos peticiones simultáneas sobre el mismo registro: una gana, la otra recibe el error esperado |
-| Pantalla (si hay cliente) | El flujo en el navegador en `http://localhost:3001`, **primero a 375 px** y después a 1280 px ([DEC-040](decisiones/DEC-040-movil-primero.md)); si el verificador no tiene navegador, la API que usa la pantalla, y el reporte lo dice |
+| Pantalla (si hay cliente) | El flujo en el navegador en `http://localhost:3002`, **primero a 375 px** y después a 1280 px ([DEC-040](decisiones/DEC-040-movil-primero.md)); si el verificador no tiene navegador, la API que usa la pantalla, y el reporte lo dice |
 | Auditoría | La operación dejó su fila en `tbl_audit_log` |
 
 ## Dónde se guarda cada cambio: el ADR de su módulo

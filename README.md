@@ -26,7 +26,7 @@ Todo lo necesario para instalar está en este repositorio. Lo que **no** se sube
 | npm | 10 o superior | Instalar dependencias |
 | MySQL | 8 o superior, en marcha | Base de datos. Hace falta un usuario que pueda **crear bases** |
 
-Los puertos **3000** (cliente) y **4000** (servidor) deben estar libres. Solo para trabajar con un agente de IA: Python 3 y las skills de [`engineering/README.md`](engineering/README.md), "Requisitos".
+Los puertos **3001** (cliente) y **4001** (servidor) deben estar libres. Solo para trabajar con un agente de IA: Python 3 y las skills de [`engineering/README.md`](engineering/README.md), "Requisitos".
 
 ### 2. Clonar e instalar
 
@@ -52,7 +52,7 @@ Los caracteres especiales de la clave van codificados en URL (`@` → `%40`, `#`
 
 ### 4. Entrar
 
-Abre <http://localhost:3000>. El usuario y la contraseña del administrador están en `server/.env`:
+Abre <http://localhost:3001>. El usuario y la contraseña del administrador están en `server/.env`:
 
 ```env
 SEED_ADMIN_EMAIL=admin@template.local
@@ -76,7 +76,7 @@ Si tu `server/.env` es anterior y no tiene esas dos líneas, agrégalas con una 
 npm run dev          # desde la raíz: servidor y cliente juntos
 ```
 
-O por separado, en dos terminales: `cd server && npm run dev` (http://localhost:4000/api) y `cd client && npm run dev` (http://localhost:3000). El cliente no necesita `.env`.
+O por separado, en dos terminales: `cd server && npm run dev` (http://localhost:4001/api) y `cd client && npm run dev` (http://localhost:3001). El cliente no necesita `.env`.
 
 ### Archivos subidos
 
@@ -108,7 +108,7 @@ La bandeja de WhatsApp ([ADR-0023](engineering/adr/0023-conversations.md)) funci
 | `client/` | `npm test` | Tests de componentes y utilidades (Vitest) |
 | `client/` | `npm run lint` / `npm run build` | Lint y build de producción (`client/dist`, lo sirve el servidor) |
 | `client/` | `VITE_PWA=true npm run build` | Build con PWA: la app se puede instalar en el celular o el escritorio ([DEC-039](engineering/decisiones/DEC-039-pwa-opcional.md)). También se activa con `VITE_PWA=true` en `client/.env` |
-| raíz | `npm run qa` | Servidor y cliente contra una BD aparte (`<bd>_qa`) en los puertos 4001 y 3001, para pruebas funcionales sin tocar los datos de desarrollo ([`AGENT_ORCHESTRATION`](engineering/AGENT_ORCHESTRATION.md)) |
+| raíz | `npm run qa` | Servidor y cliente contra una BD aparte (`<bd>_qa`) en los puertos 4002 y 3002, para pruebas funcionales sin tocar los datos de desarrollo ([`AGENT_ORCHESTRATION`](engineering/AGENT_ORCHESTRATION.md)) |
 
 ## Agregar un módulo
 

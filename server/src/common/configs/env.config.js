@@ -43,7 +43,7 @@ if (jwtSecret.length < 32) {
 export const ENV = Object.freeze({
   isProduction,
   nodeEnv: process.env.NODE_ENV || "development",
-  port: Number(process.env.PORT) || 4000,
+  port: Number(process.env.PORT) || 4001,
   appName: process.env.APP_NAME || "template",
   databaseUrl: required("DATABASE_URL"),
   dbAutoSetup: !isProduction && process.env.DB_AUTO_SETUP !== "false",

@@ -42,12 +42,12 @@ jobs:
     env:
       # Valores desechables, solo de esta ejecución (nunca los de desarrollo o producción).
       NODE_ENV: development
-      PORT: 4000
+      PORT: 4001
       TZ: UTC
       DATABASE_URL: mysql://root:ci@127.0.0.1:3306/app_e2e?allowPublicKeyRetrieval=true
       DB_AUTO_SETUP: 'false'
       JWT_SECRET: e2e-only-secret-not-used-anywhere-else-000000
-      CORS_ORIGINS: http://localhost:4000
+      CORS_ORIGINS: http://localhost:4001
       SEED_ADMIN_EMAIL: admin@e2e.local
       SEED_ADMIN_PASSWORD: e2e-only-password-1
       SEED_PLATFORM_EMAIL: plataforma@e2e.local
@@ -92,7 +92,7 @@ jobs:
         run: |
           nohup node server.js > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 1 60); do
-            if curl -fsS http://localhost:4000/api/app/health > /dev/null; then echo "Servidor listo"; exit 0; fi
+            if curl -fsS http://localhost:4001/api/app/health > /dev/null; then echo "Servidor listo"; exit 0; fi
             sleep 1
           done
           echo "::error::El servidor no respondió en /api/app/health"

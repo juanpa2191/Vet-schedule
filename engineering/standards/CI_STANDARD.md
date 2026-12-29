@@ -16,7 +16,7 @@ Node, el del campo `volta` de cada `package.json`. El CI no tiene credenciales d
 
 ### Recorrido en el navegador
 
-`.github/workflows/e2e.yml` ("E2E · navegador") corre en cada push a `main` y a `claude/**`, en cada PR a `main` y a mano. Arma una BD MySQL 8.0 nueva con el aprovisionador, compila el cliente, arranca el servidor (que sirve `client/dist` en el mismo origen, puerto 4000) y recorre la app en Chromium con Playwright (`e2e/`, paquete propio: no suma dependencias a `server/` ni a `client/`). Cubre la plataforma, dos clínicas (primer ingreso, usuarios, perfiles, propietarios, mascotas, consulta, vacunación, fórmula con PDF, agenda) y el aislamiento entre ellas; detalle en [`e2e/README.md`](../../e2e/README.md).
+`.github/workflows/e2e.yml` ("E2E · navegador") corre en cada push a `main` y a `claude/**`, en cada PR a `main` y a mano. Arma una BD MySQL 8.0 nueva con el aprovisionador, compila el cliente, arranca el servidor (que sirve `client/dist` en el mismo origen, puerto 4001) y recorre la app en Chromium con Playwright (`e2e/`, paquete propio: no suma dependencias a `server/` ni a `client/`). Cubre la plataforma, dos clínicas (primer ingreso, usuarios, perfiles, propietarios, mascotas, consulta, vacunación, fórmula con PDF, agenda) y el aislamiento entre ellas; detalle en [`e2e/README.md`](../../e2e/README.md).
 
 | Falla si | Dónde mirar |
 | --- | --- |

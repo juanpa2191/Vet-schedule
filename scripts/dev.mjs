@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
 const QA = process.argv.includes("--qa");
-const QA_PORTS = { server: 4001, client: 3001 };
+const QA_PORTS = { server: 4002, client: 3002 };
 const COLORS = { server: "\x1b[36m", client: "\x1b[35m" };
 const RESET = "\x1b[0m";
 

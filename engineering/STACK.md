@@ -140,8 +140,8 @@ Imports absolutos desde `src` (`paths` de `jsconfig.json` para el editor y el al
 
 ```text
 npm install             instala server/ y client/
-npm run dev             servidor y cliente juntos (4000 y 3000)
-npm run qa              servidor y cliente contra la BD <bd>_qa en 4001 y 3001, para pruebas funcionales (AGENT_ORCHESTRATION)
+npm run dev             servidor y cliente juntos (4001 y 3001)
+npm run qa              servidor y cliente contra la BD <bd>_qa en 4002 y 3002, para pruebas funcionales (AGENT_ORCHESTRATION)
 ```
 
 ### Servidor
@@ -164,7 +164,7 @@ npm run db:setup        bdtemplate.sql + migraciones pendientes + seed, a mano
 
 ```text
 npm ci
-npm run dev             Vite (puerto 3000); /api pasa por el proxy al servidor (4000)
+npm run dev             Vite (puerto 3001); /api pasa por el proxy al servidor (4001)
 npm test                vitest run (componentes y utilidades; carpeta test/)
 npm run test:watch
 npm run build
@@ -187,8 +187,8 @@ Cada proyecto tiene un `.env.template` versionado y un `.env` local que no se ve
 | `JWT_SECRET` | Firma del access token y clave del HMAC de recuperación | **Sin fallback**: el servidor no arranca si falta o tiene menos de 32 caracteres. Se genera solo en el primer arranque de desarrollo |
 | `JWT_EXPIRES_IN` | Vida del access token | `15m` |
 | `JWT_REFRESH_EXPIRES_IN` | Vida del refresh token | `7d`; un valor inválido hace fallar el arranque |
-| `PORT`, `APP_NAME` | Puerto de la API; nombre del servicio en el health check (`<APP_NAME>-api`) | `4000`, `template` |
-| `CORS_ORIGINS` | Orígenes permitidos, separados por coma | `http://localhost:3000` |
+| `PORT`, `APP_NAME` | Puerto de la API; nombre del servicio en el health check (`<APP_NAME>-api`) | `4001`, `template` |
+| `CORS_ORIGINS` | Orígenes permitidos, separados por coma | `http://localhost:3001` |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME`, `SEED_ADMIN_LASTNAME` | Primer usuario (perfil Administrador) de la primera clínica si no tiene usuarios | La contraseña se genera sola en el primer arranque de desarrollo |
 | `SEED_PLATFORM_EMAIL`, `SEED_PLATFORM_PASSWORD` | Primer usuario de la plataforma (crea clínicas, ADR-0015) si la plataforma no tiene usuarios | Opcionales; la contraseña se genera sola en el primer arranque de desarrollo |
 | `FILES_DIR` | Carpeta de los archivos subidos (adjuntos y foto de la mascota) | Ruta absoluta fuera de la carpeta de la aplicación; **se respalda junto con la base de datos**. En desarrollo el primer arranque escribe `server/storage`; si falta, el servidor usa esa ruta y la crea ([DEC-049](decisiones/DEC-049-almacenamiento-archivos.md)) |
@@ -206,7 +206,7 @@ Sin `client/.env`, el cliente usa los valores por defecto de `.env.template`.
 | Variable | Uso |
 | --- | --- |
 | `VITE_API_URL` | Base de la API: `/api` (misma origen; en desarrollo la atiende el proxy de Vite) |
-| `VITE_API_PROXY` | Destino del proxy de desarrollo (`http://localhost:4000`) |
+| `VITE_API_PROXY` | Destino del proxy de desarrollo (`http://localhost:4001`) |
 | `VITE_APP_NAME` | Nombre en el sidebar, el login y el título de la pestaña; también el nombre de la app instalada |
 | `VITE_PWA` | `true` activa la PWA en el build (service worker y manifiesto); por defecto `false` ([DEC-039](decisiones/DEC-039-pwa-opcional.md)) |
 | `VITE_APP_SHORT_NAME` | Nombre corto bajo el ícono instalado; si falta, `VITE_APP_NAME` |
