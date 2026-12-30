@@ -127,7 +127,8 @@ describe("appointments.service (ADR-0013)", () => {
     await expect(service.saveAppointment({ petId: PET, vetId: VET, type: "CONSULTATION", start: START.toISOString(), ctx })).rejects.toMatchObject({ message: "La mascota falleció: no admite citas." });
     prismaMock.tbl_users.findUnique.mockResolvedValueOnce({ cli_id: CLINIC, sta_id: 1, use_professional_card: null });
     await expect(service.saveAppointment({ petId: PET, vetId: VET, type: "CONSULTATION", start: START.toISOString(), ctx })).rejects.toMatchObject({ statusCode: 400 });
-    await expect(service.saveAppointment({ petId: PET, vetId: VET, type: "CONSULTATION", start: new Date(Date.now() - 2 * HOUR).toISOString(), ctx })).rejects.toMatchObject({
+    // Ayer a las 10:00 en Bogotá, no "hace 2 horas": entre la 1:30 y las 2:00 a. m. esa cita cruzaba la medianoche.
+    await expect(service.saveAppointment({ petId: PET, vetId: VET, type: "CONSULTATION", start: new Date(START.getTime() - 48 * HOUR).toISOString(), ctx })).rejects.toMatchObject({
       message: "La cita no puede empezar en el pasado.",
     });
   });
