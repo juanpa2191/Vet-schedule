@@ -12,6 +12,8 @@ node_modules/
 
 # Builds (los regenera `npm run build`)
 dist/
+dist.next/
+dist.prev/
 build/
 server/public/
 
