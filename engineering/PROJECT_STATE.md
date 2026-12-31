@@ -2,7 +2,7 @@
 
 > Se actualiza cuando un cambio altera lo que está hecho, lo que falta o lo que está pendiente de decidir. No es un README: el detalle está en los documentos enlazados.
 
-**Última actualización:** 2026-12-29 (estándares visuales de la plantilla: filtros en el encabezado, tarjetas del teléfono con semáforo y punto decimal al escribir).
+**Última actualización:** 2026-12-30 (despliegue continuo en el VPS, DEC-055; antes, estándares visuales de la plantilla: filtros en el encabezado, tarjetas del teléfono con semáforo y punto decimal al escribir).
 
 ## En una línea
 
@@ -52,6 +52,7 @@ Verificado en el código, con tests unitarios y en vivo contra MySQL 26.7 (2026-
 | Componentes | Campos (texto, número, importe, porcentaje, selector con buscador, casilla, interruptor, opciones, fecha, fecha y hora, rango), secciones, lista editable de filas, datos y estados (vacío, error, carga), indicadores, avatar, calendario de eventos y gráficos; página de muestra `/dev/components` en desarrollo (verificada en 375 y 1440 px, claro y oscuro) | DEC-041, [`REUSE_CATALOG`](REUSE_CATALOG.md) |
 | Tests | Cliente: 68 archivos, 245 tests (Vitest + Testing Library). Servidor: 71 suites, 627 tests unitarios (incluye guardianes de arquitectura, mayúsculas, punto flotante, fichas DEC, catálogos contra migraciones, catálogo de reutilizables, nombres de lo compartido y alcance de clínica), más 439 de aislamiento entre clínicas contra MySQL (`npm run test:isolation`). Recorrido en el navegador: 60 pruebas Playwright en Chromium (`e2e/`) | [`TESTING_STANDARD`](standards/TESTING_STANDARD.md) |
 | CI | Auditoría, lint, tests (servidor y cliente), build, BD armada con el aprovisionador y deriva de Prisma (`.github/workflows/ci.yml`); recorrido en el navegador con capturas de cada pantalla (`.github/workflows/e2e.yml`) | DEC-030, DEC-035, [`CI_STANDARD`](standards/CI_STANDARD.md) |
+| Despliegue (CD) | Job `deploy` del CI: push a `main` en verde → SSH al VPS → `scripts/deploy-vps.sh` (respaldo de la BD y de `FILES_DIR`, build, migraciones, PM2, health check con vuelta atrás). **Falta el primer despliegue por este camino** (secretos `VPS_*` en GitHub) | DEC-055 |
 
 ## Parcial
 

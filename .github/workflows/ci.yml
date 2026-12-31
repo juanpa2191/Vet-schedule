@@ -1,3 +1,6 @@
+# Integración y despliegue continuos. Un push a main que pasa los tres jobs se publica en el VPS por SSH
+# (job "deploy", scripts/deploy-vps.sh, DEC-055).
+#
 # Integración continua (DEC-030): en cada push y PR a main y develop valida
 # que el servidor pase el lint (DEC-032) y sus tests, y que el cliente pase el
 # lint y compile. Cada job publica un resumen con gráficos en la página de la
@@ -17,10 +20,11 @@ on:
     branches: [main, develop]
   workflow_dispatch:
 
-# Un push nuevo a la misma rama o PR cancela la ejecución anterior.
+# Un push nuevo a la misma rama o PR cancela la ejecución anterior, salvo en main: allí la
+# ejecución puede estar desplegando y se deja terminar (DEC-055).
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -195,3 +199,68 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: .
         run: node .github/scripts/ci-summary.mjs client --eslint "$RUNNER_TEMP/eslint-client.json" --dist client/dist
+
+  # Despliegue continuo en el VPS: solo un push a main, y solo si la BD, el servidor y el cliente
+  # pasaron. Entra al VPS por SSH, deja el repositorio del servidor en este commit y corre
+  # scripts/deploy-vps.sh (respaldo de la BD, dependencias, build, migraciones, recarga en PM2 y
+  # health check; si el health check falla, vuelve al commit anterior).
+  # Necesita en GitHub (Settings → Environments → production):
+  #   secretos:  VPS_SSH_KEY (llave privada solo para GitHub Actions) y VPS_KNOWN_HOSTS
+  #              (salida de `ssh-keyscan IP_DEL_VPS`)
+  #   variables: VPS_HOST (IP del VPS, no el dominio: Cloudflare no pasa SSH), VPS_USER y,
+  #              opcional, VPS_PORT (22 por defecto)
+  deploy:
+    name: Despliegue · VPS
+    needs: [database, server, client]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    # Un despliegue a la vez; uno nuevo espera al anterior en lugar de cortarlo.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+      VPS_HOST: ${{ vars.VPS_HOST }}
+      VPS_USER: ${{ vars.VPS_USER }}
+      VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+    steps:
+      - name: Revisar configuración
+        run: |
+          missing=0
+          for name in VPS_SSH_KEY VPS_KNOWN_HOSTS VPS_HOST VPS_USER; do
+            [ -n "${!name}" ] || { echo "::error::Falta $name en GitHub (Settings → Environments → production)."; missing=1; }
+          done
+          exit $missing
+
+      - name: Preparar SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Desplegar en el VPS
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$VPS_USER@$VPS_HOST" "bash -s" <<EOF
+          set -euo pipefail
+          cd ~/apps/vet-schedule
+          PREV=\$(git rev-parse HEAD)
+          git fetch --quiet origin main
+          git reset --hard ${GITHUB_SHA}
+          PREV_COMMIT=\$PREV bash scripts/deploy-vps.sh
+          EOF
+
+      - name: Resumen
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "### Despliegue ✅" >> "$GITHUB_STEP_SUMMARY"
+            echo "Commit \`${GITHUB_SHA::7}\` desplegado en el VPS y health check OK." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Despliegue ❌" >> "$GITHUB_STEP_SUMMARY"
+            echo "Falló el despliegue: si el health check no respondió, el VPS volvió al commit anterior. Detalle en el log del paso." >> "$GITHUB_STEP_SUMMARY"
+          fi

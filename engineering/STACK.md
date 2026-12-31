@@ -42,7 +42,7 @@ Código, tablas, rutas y nombres técnicos **en inglés**; todo lo que ve el usu
 | Ids | `crypto.randomUUID` de Node; `uuid` 11 instalado |
 | Tests | `jest` 29 (ESM con `--experimental-vm-modules`), `supertest` opcional *(al agregar)* |
 | Lint | `eslint` 9 + `@eslint/js` recommended + `eslint-plugin-sonarjs` 4 (advertencias) |
-| Procesos | PM2 (`ecosystem.config.cjs`) *(al desplegar)* |
+| Procesos | PM2 en un VPS con Nginx delante (`ecosystem.config.cjs`, `scripts/deploy-vps.sh`, [DEC-055](decisiones/DEC-055-despliegue-vps.md)) |
 
 ### Cliente (`client/`)
 
@@ -221,7 +221,9 @@ Sin `client/.env`, el cliente usa los valores por defecto de `.env.template`.
 | Code smells | `eslint-plugin-sonarjs` como advertencias ([DEC-034](decisiones/DEC-034-code-smells-sonarjs.md)) | Igual |
 | Nombres de archivo | camelCase con sufijo de capa (`users.service.js`, `money.utils.js`) | Componentes, páginas y contextos en PascalCase; hooks, utils y API en camelCase ([DEC-031](decisiones/DEC-031-mayusculas-nombres-archivo.md)) |
 
-## Despliegue de referencia
+## Despliegue
+
+Un push a `main` con el CI en verde se publica solo en el VPS ([DEC-055](decisiones/DEC-055-despliegue-vps.md)). A mano, solo en una emergencia: `cd ~/apps/vet-schedule && bash scripts/deploy-vps.sh`.
 
 - Servidor Linux con PM2 (`TZ` de la zona local solo para el proceso; la BD va en UTC, [DEC-009](decisiones/DEC-009-zona-horaria-utc.md)).
 - El servidor Express sirve también el build de la SPA (`client/dist/`, si existe) y un fallback para rutas del cliente. Una ruta `/api/*` inexistente responde 404 JSON, nunca el HTML de la SPA.

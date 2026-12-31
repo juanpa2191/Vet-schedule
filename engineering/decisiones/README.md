@@ -79,3 +79,4 @@ Desde `DEC-037`.
 | [DEC-052](DEC-052-crear-desde-desplegable.md) | 2026-12-29 | "+" en los desplegables para crear lo que falta | Obligatoria | 0024 |
 | [DEC-053](DEC-053-campos-visibles-en-movil.md) | 2026-12-29 | Se pregunta qué campos se ven en el teléfono; semáforo en la tarjeta | Obligatoria | 0024 |
 | [DEC-054](DEC-054-titulo-sin-migas.md) | 2026-12-29 | Título en el panel y en el header, sin migas de pan | Obligatoria | 0024 |
+| [DEC-055](DEC-055-despliegue-vps.md) | 2026-12-30 | Despliegue continuo en un VPS propio por SSH desde el CI | Obligatoria | — |

@@ -30,10 +30,13 @@ function SidebarContent({ menu, collapsed, onNavigate }) {
         to="/dashboard"
         sx={{
           height: config.headerHeight,
-          display: 'flex',
+          display: 'grid',
+          // La tercera columna, vacía, compensa el logo: el nombre queda centrado con la tarjeta del usuario.
+          gridTemplateColumns: collapsed ? '30px' : '30px 1fr 30px',
           alignItems: 'center',
           justifyContent: 'center',
           gap: 1.25,
+          px: 1,
           textDecoration: 'none',
           color: 'text.primary',
           flexShrink: 0
@@ -41,7 +44,7 @@ function SidebarContent({ menu, collapsed, onNavigate }) {
       >
         <Box component="img" src="/images/logo.svg" alt="" sx={{ width: 30 }} />
         {!collapsed && (
-          <Typography variant="h5" component="span" sx={{ fontWeight: 600 }}>
+          <Typography variant="h5" component="span" sx={{ fontWeight: 600, textAlign: 'center' }}>
             {APP_NAME}
           </Typography>
         )}
